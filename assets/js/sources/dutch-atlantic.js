@@ -47,20 +47,38 @@ function argumentPlan(schema) {
     limit: pick(['limit', 'max_results', 'maxresults', 'size', 'page_size', 'pagesize', 'per_page', 'rows', 'n', 'count', 'top_k']),
     offset: pick(['offset', 'start', 'skip']),
     page: pick(['page', 'page_number', 'pagenumber']),
-    from: pick(['date_from', 'year_from', 'from_year', 'start_year', 'yearfrom', 'date_start', 'start_date', 'min_year', 'from_date']),
-    to: pick(['date_to', 'year_to', 'to_year', 'end_year', 'yearto', 'date_end', 'end_date', 'max_year', 'to_date']),
+    from: pick(['year_start', 'year_from', 'from_year', 'start_year', 'yearfrom', 'date_from', 'date_start', 'start_date', 'min_year', 'from_date']),
+    to: pick(['year_end', 'year_to', 'to_year', 'end_year', 'yearto', 'date_to', 'date_end', 'end_date', 'max_year', 'to_date']),
+    fuzzy: pick(['fuzzy']),
+    sortBy: pick(['sortby', 'sort_by']),
+    sortOrder: pick(['sortorder', 'sort_order']),
+    types: pick(['types']),
   };
 }
 
 function dateValue(prop, year, end) {
   const type = [].concat(prop?.type);
-  if (type.includes('integer') || type.includes('number')) return year;
+  if (type.includes('integer') || type.includes('number')) {
+    let y = year;
+    if (prop?.maximum != null) y = Math.min(y, prop.maximum);
+    if (prop?.minimum != null) y = Math.max(y, prop.minimum);
+    return y;
+  }
   const isDate = prop?.format === 'date' || /date/i.test(prop?.description || '') || /\d{4}-\d\d/.test(prop?.description || '');
   return isDate ? `${String(year).padStart(4, '0')}-${end ? '12-31' : '01-01'}` : String(year);
 }
 
-function buildArguments(plan, { q, from, to, pageSize, offset }) {
-  const args = { [plan.query]: q };
+function buildArguments(plan, { q, from, to, pageSize, offset, options = {}, filters = [] }) {
+  const variant = filters.find((f) => f.field === 'variant')?.value;
+  const args = { [plan.query]: variant || q };
+  const allowed = (key, value) => !plan.props[key]?.enum || plan.props[key].enum.includes(value);
+  if (plan.fuzzy && options.fuzzy && options.fuzzy !== 'off' && allowed(plan.fuzzy, options.fuzzy)) args[plan.fuzzy] = options.fuzzy;
+  if (plan.sortBy && options.sort && options.sort !== 'relevance') {
+    args[plan.sortBy] = 'source_date';
+    if (plan.sortOrder) args[plan.sortOrder] = options.sort === 'date_desc' ? 'desc' : 'asc';
+  }
+  const types = filters.filter((f) => f.field === 'types').map((f) => f.value);
+  if (plan.types && types.length) args[plan.types] = types;
   let size = pageSize;
   if (plan.limit) {
     const max = plan.props[plan.limit]?.maximum;
@@ -190,6 +208,118 @@ function parseMarkdown(md) {
   return items;
 }
 
+/* ---------- Antwortformat des DAS-MCP-Servers (structuredContent) ---------- */
+
+const names = (v) => String(v || '').split(/\s*;\s*/).filter(Boolean);
+function correspondents(r) {
+  const a = names(r.authors).join('; ');
+  const b = names(r.addressees).join('; ');
+  if (a && b) return [`${a} an ${b}`];
+  if (a) return [`von ${a}`];
+  if (b) return [`an ${b}`];
+  return [];
+}
+
+/** Treffertext: Kontext vor und nach dem Fundwort, auf eine lesbare Länge gekürzt. */
+function transcriptSnippet(r) {
+  const clean = (t) => String(t || '').replace(/<b>(.*?)<\/b>/gi, '**$1**').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+  let before = clean(r.context_before);
+  let after = clean(r.context_after);
+  if (before.length > 200) before = `… ${before.slice(-200).replace(/^\S*\s/, '')}`;
+  if (after.length > 200) after = `${after.slice(0, 200).replace(/\s\S*$/, '')} …`;
+  const word = r.matched_word || r.keyword || '';
+  // Der Server liefert Kontext und Fundwort getrennt; Leerzeichen an den Nahtstellen ergänzen.
+  const gapBefore = before && !/\s$/.test(before) ? ' ' : '';
+  const gapAfter = after && !/^[\s,.;:!?)\]]/.test(after) ? ' ' : '';
+  return markSnippet(`${before}${word ? `${gapBefore}**${word}**${gapAfter}` : ''}${after}`, 1000);
+}
+
+/** 1657-05-16 → 16.05.1657, 1657-11-00 → 11.1657, 1640-00-00 → 1640 */
+function dasDate(value) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(value || '');
+  if (!m) return value || '';
+  if (m[2] === '00') return m[1];
+  if (m[3] === '00') return `${m[2]}.${m[1]}`;
+  return `${m[3]}.${m[2]}.${m[1]}`;
+}
+
+const describe = (r) => r.source_description_en || r.source_description || '';
+const docRef = (r) => [r.repository_name ? '' : r.repository_id, r.collection_id, r.inventory_number ? `Inv.-Nr. ${r.inventory_number}` : '']
+  .filter(Boolean).join(', ');
+
+function mapTranscriptHit(r, sourceUrl, q) {
+  return {
+    title: describe(r) || `Dokument ${r.doc_id}`,
+    subtitle: [r.source_type, r.scan_number ? `Scan ${r.scan_number}` : ''].filter(Boolean).join(', '),
+    date: r.source_date ? dasDate(r.source_date) : [r.source_startdate, r.source_enddate].filter(Boolean).map(dasDate).join('–'),
+    people: correspondents(r),
+    place: r.place_name || '',
+    holder: r.repository_name || '',
+    ref: docRef(r),
+    context: r.collection_name || '',
+    snippetHtml: transcriptSnippet(r),
+    url: sourceUrl || `${BASE}/document/${r.doc_id}?${new URLSearchParams({ scan_id: r.transcript_id, keyword: q })}`,
+  };
+}
+
+function mapMetadataHit(r, sourceUrl) {
+  if (r.type === 'actor' || r.type === 'place') {
+    const count = Number(r.document_count);
+    return {
+      title: r.fullname || r.name || r.id,
+      subtitle: r.type === 'actor' ? 'Person oder Institution' : 'Ort',
+      context: count ? `in ${new Intl.NumberFormat('de-DE').format(count)} ${count === 1 ? 'Dokument' : 'Dokumenten'}` : '',
+      url: sourceUrl || `${BASE}/${r.type}/${r.id}`,
+    };
+  }
+  return {
+    title: describe(r) || `Dokument ${r.doc_id}`,
+    subtitle: [r.document_type || r.source_type, Number(r.has_transcripts) === 0 ? 'noch nicht transkribiert' : ''].filter(Boolean).join(', '),
+    date: dasDate(r.source_date),
+    people: correspondents(r),
+    place: r.place_name || '',
+    holder: r.repository_name || '',
+    ref: docRef(r),
+    url: sourceUrl || `${BASE}/document/${r.doc_id}`,
+  };
+}
+
+function parseDas(toolName, result, q) {
+  const sc = result?.structuredContent;
+  if (!sc || sc.data == null) return null;
+  const urls = asArray(sc.sourceUrls);
+  if (toolName === 'search_transcripts') {
+    const parts = asArray(sc.data);
+    const main = parts.find((p) => p && Array.isArray(p.results));
+    if (!main) return null;
+    const variants = parts.flatMap((p) => asArray(p?.words)).flatMap((w) => asArray(w?.variants)).filter((v) => v?.text);
+    return {
+      items: main.results.map((r, i) => mapTranscriptHit(r, urls[i], q)),
+      total: main.total ?? sc.pagination?.totalResults ?? null,
+      totalNote: main.totalDocuments ? `in ${new Intl.NumberFormat('de-DE').format(main.totalDocuments)} Dokumenten` : '',
+      hasMore: sc.pagination?.hasMore,
+      facets: variants.length
+        ? [{ field: 'variant', single: true, label: 'Andere Schreibweisen im Bestand (Seiten)', activeLabel: 'Gesucht als', values: variants.map((v) => ({ value: v.text, label: v.text, count: Number(v.pages) || 0 })) }]
+        : [],
+    };
+  }
+  if (toolName === 'search_metadata') {
+    const data = sc.data;
+    if (!Array.isArray(data?.results)) return null;
+    const f = data.facets || {};
+    const typeValues = [['actor', 'Personen und Institutionen', f.actors], ['place', 'Orte', f.places], ['document', 'Dokumente', f.documents]]
+      .filter(([, , n]) => Number(n) > 0)
+      .map(([value, label, count]) => ({ value, label, count: Number(count) }));
+    return {
+      items: data.results.map((r, i) => mapMetadataHit(r, urls[i])),
+      total: data.totalCount ?? sc.pagination?.totalResults ?? null,
+      hasMore: sc.pagination?.hasMore,
+      facets: typeValues.length > 1 ? [{ field: 'types', label: 'Art', values: typeValues }] : [],
+    };
+  }
+  return null;
+}
+
 function parseResult(result) {
   const texts = asArray(result?.content).filter((c) => c?.type === 'text').map((c) => c.text);
   let data = result?.structuredContent;
@@ -227,13 +357,30 @@ export const dutchAtlanticSource = {
       label: 'Suchen in',
       type: 'select',
       default: 'transcripts',
+      resetsFilters: true,
       choices: [['transcripts', 'Transkriptionen (Volltext)'], ['metadata', 'Personen, Orten und Dokumentbeschreibungen']],
+    },
+    {
+      key: 'fuzzy',
+      label: 'Schreibweisen',
+      type: 'select',
+      default: 'off',
+      when: (o) => o.tool !== 'metadata',
+      choices: [['off', 'genau wie eingegeben'], ['spelling', 'alle bekannten Schreibweisen'], ['medium', 'bis 1 Buchstabe abweichend'], ['high', 'bis 2 Buchstaben abweichend']],
+    },
+    {
+      key: 'sort',
+      label: 'Sortierung',
+      type: 'select',
+      default: 'relevance',
+      when: (o) => o.tool !== 'metadata',
+      choices: [['relevance', 'Relevanz'], ['date_asc', 'Datum, älteste zuerst'], ['date_desc', 'Datum, neueste zuerst']],
     },
   ],
 
   portalUrl: transcriptionsUrl,
 
-  async search({ q, from, to, options, cursor, pageSize, signal, config }) {
+  async search({ q, from, to, options, filters = [], cursor, pageSize, signal, config }) {
     const proxy = (config?.proxy || '').replace(/\/+$/, '');
     if (!proxy) {
       return {
@@ -258,21 +405,27 @@ export const dutchAtlanticSource = {
 
     const plan = argumentPlan(tool.inputSchema);
     const offset = cursor?.offset ?? 0;
-    const { args, size, paging, dateApplied } = buildArguments(plan, { q, from, to, pageSize, offset });
+    const { args, size, paging, dateApplied } = buildArguments(plan, { q, from, to, pageSize, offset, options, filters });
     const result = await mcp.callTool(tool.name, args, { signal, timeout: 45000 });
     if (result?.isError) {
       const message = asArray(result.content).map((c) => c?.text).filter(Boolean).join(' ').slice(0, 300);
       throw new SourceError(message || 'Das Werkzeug des MCP-Servers meldet einen Fehler.');
     }
 
-    const parsed = parseResult(result);
+    const parsed = parseDas(tool.name, result, args[plan.query]) || parseResult(result);
     const notices = [];
-    if ((from != null || to != null) && !dateApplied) notices.push('Zeitraum hier nicht angewendet: Das Werkzeug bietet keinen Zeitfilter an.');
+    if ((from != null || to != null) && !dateApplied) notices.push(tool.name === TOOLS.metadata
+      ? 'Zeitraum hier nicht angewendet: Die Suche in Personen, Orten und Dokumentbeschreibungen kennt keinen Zeitfilter.'
+      : 'Zeitraum hier nicht angewendet: Das Werkzeug bietet keinen Zeitfilter an.');
     if (parsed.raw) notices.push('Die Antwort des MCP-Servers ließ sich nicht in einzelne Treffer zerlegen; sie steht unten im Wortlaut.');
 
-    const more = paging && parsed.items.length >= size && (parsed.total == null || offset + parsed.items.length < parsed.total);
+    const more = paging && parsed.items.length > 0 && (parsed.hasMore != null
+      ? parsed.hasMore
+      : parsed.items.length >= size && (parsed.total == null || offset + parsed.items.length < parsed.total));
     return {
       total: parsed.total ?? (offset === 0 && !more ? parsed.items.length : null),
+      totalNote: parsed.totalNote || '',
+      facets: offset === 0 ? parsed.facets : undefined,
       items: parsed.items,
       cursor: more ? { offset: offset + parsed.items.length } : null,
       notice: notices.join(' '),
@@ -284,4 +437,4 @@ export const dutchAtlanticSource = {
 };
 
 // Für Tests
-export const dasInternals = { argumentPlan, buildArguments, parseResult, parseMarkdown };
+export const dasInternals = { argumentPlan, buildArguments, parseResult, parseMarkdown, parseDas };

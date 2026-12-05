@@ -664,6 +664,8 @@ legend {
   object-fit: contain;
 }
 .hit-thumb-empty { background: transparent; }
+.hits-text .hit { grid-template-columns: minmax(0, 1fr); }
+.hits-text .hit-thumb { display: none; }
 .hit-thumb-empty img { display: none; }
 
 .hit-body > * { margin: 0; max-width: var(--measure); }

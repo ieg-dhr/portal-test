@@ -16,7 +16,7 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | nein | nein |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | nein | nur Jahr, Jahrzehnt oder Jahrhundert |
 | prometheus | prometheus-API | Konto und Proxy | nein |
-| Dutch Atlantic Sources | MCP-Server des Projekts | nein, aber Proxy nötig | wenn das Werkzeug ihn anbietet |
+| Dutch Atlantic Sources | MCP-Server des Projekts | nein, aber Proxy nötig | nur in den Transkriptionen |
 
 ## Deutsche Digitale Bibliothek
 
@@ -54,11 +54,13 @@ Mit einem kleinen Proxy, etwa einem kostenlosen Cloudflare Worker aus dem Ordner
 
 ## Dutch Atlantic Sources
 
-[Dutch Atlantic Sources](https://dutchatlanticsources.com/en) erschließt transkribierte Quellen der Westindischen Compagnie und der niederländischen Atlantikwelt, vor allem aus dem Nationaal Archief und New Yorker Archiven. Abgefragt wird der öffentliche MCP-Server des Projekts (`https://mcp.dutchatlanticsources.com/mcp`, ohne Konto) mit den Werkzeugen `search_transcripts` (Volltext der Transkriptionen, mit Ausgleich historischer Schreibweisen) und `search_metadata` (Personen, Orte und Dokumentbeschreibungen, auch für noch nicht transkribierte Dokumente). Welches Werkzeug gilt, wählt man im Abschnitt unter „Suchen in“.
+[Dutch Atlantic Sources](https://dutchatlanticsources.com/en) erschließt transkribierte Quellen der Westindischen Compagnie und der niederländischen Atlantikwelt, vor allem aus dem Nationaal Archief und New Yorker Archiven. Abgefragt wird der öffentliche MCP-Server des Projekts (`https://mcp.dutchatlanticsources.com/mcp`, ohne Konto) mit den Werkzeugen `search_transcripts` (Volltext der Transkriptionen) und `search_metadata` (Personen, Orte und Dokumentbeschreibungen, auch für noch nicht transkribierte Dokumente). Welches Werkzeug gilt, wählt man im Abschnitt unter „Suchen in“.
+
+In den Transkriptionen ist ein Treffer eine Fundstelle auf einer Seite; die Zahl in Klammern nennt die Dokumente. Der Ausschnitt zeigt den Text um die Fundstelle, der Link öffnet den Scan mit hervorgehobenem Suchwort. Unter „Schreibweisen“ lässt sich wählen, ob genau das eingegebene Wort gesucht wird, alle im Portal erfassten historischen Schreibweisen oder Wörter, die um einen oder zwei Buchstaben abweichen. Bei der genauen Suche nennt der Abschnitt weitere Schreibweisen aus dem Bestand mit der Zahl ihrer Seiten; ein Klick sucht nach dieser Schreibweise. Sortiert wird nach Relevanz oder Datum. In der Suche nach Personen, Orten und Dokumenten lässt sich die Liste nach diesen drei Arten filtern; einen Zeitfilter gibt es dort nicht.
 
 Der MCP-Server beantwortet keine Anfragen aus Browsern. Die Seite spricht ihn deshalb über denselben Proxy an wie prometheus (Route `/das/mcp`); der Proxy lässt nur diese beiden Suchwerkzeuge zu. Ohne Proxy zeigt der Abschnitt Links in die Suche des Portals.
 
-Die Parameter der Werkzeuge liest die Seite beim ersten Aufruf vom Server (`tools/list`) und richtet Trefferzahl pro Seite, Blättern und Zeitraum danach. Bietet ein Werkzeug keinen Zeitfilter an, weist der Abschnitt darauf hin. „MCP-Aufruf kopieren“ liefert den genauen Aufruf, etwa zur Weiterverwendung in einem eigenen MCP-Client. Der Server erlaubt 90 Anfragen pro Minute und IP-Adresse; über den Proxy teilen sich alle Besucher:innen dieses Kontingent.
+Die Parameter der Werkzeuge liest die Seite beim ersten Aufruf vom Server (`tools/list`) und richtet Trefferzahl pro Seite, Blättern und Zeitraum danach (`year_start`, `year_end`). „MCP-Aufruf kopieren“ liefert den genauen Aufruf, etwa zur Weiterverwendung in einem eigenen MCP-Client. Der Server erlaubt 90 Anfragen pro Minute und IP-Adresse; über den Proxy teilen sich alle Besucher:innen dieses Kontingent.
 
 ## Zeitleiste
 

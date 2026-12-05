@@ -464,6 +464,8 @@ function renderSection(id, { focusNew = false } = {}) {
     list.insertAdjacentHTML('beforeend', fresh.map((item) => renderHit(item)).join(''));
     if (focusNew && fresh.length) list.children[run.rendered]?.querySelector('.hit-title a')?.focus();
     run.rendered = run.items.length;
+    // Reine Textquellen (z. B. Transkriptionen) brauchen keine leere Bildspalte.
+    list.classList.toggle('hits-text', run.items.length > 0 && !run.items.some((item) => item.thumb));
   }
 
   // Fuß: weitere laden
@@ -482,7 +484,7 @@ function renderSection(id, { focusNew = false } = {}) {
 function renderControls(src, run) {
   // Quellen, die nur ins Portal verlinken, brauchen keine Bedienelemente.
   if (run?.mode === 'linkout') return '';
-  const opts = (src.options || []).map((o) => {
+  const opts = (src.options || []).filter((o) => !o.when || o.when(state.options[src.id])).map((o) => {
     const value = state.options[src.id][o.key];
     if (o.type === 'checkbox') {
       return `<label class="opt"><input type="checkbox" data-option="${o.key}" ${value ? 'checked' : ''}> ${esc(o.label)}</label>`;
@@ -500,7 +502,7 @@ function renderControls(src, run) {
   const facetLabel = (field, value) => {
     const f = run?.facets?.find((x) => x.field === field);
     const v = f?.values.find((x) => x.value === value);
-    return { group: f?.label || field, label: v?.label || value };
+    return { group: f?.activeLabel || f?.label || field, label: v?.label || value };
   };
   const activeHtml = active.length
     ? `<div class="filters-active">${active.map((f, i) => {
@@ -598,7 +600,12 @@ sectionsEl.addEventListener('click', async (event) => {
   if (action === 'more') runSource(id, true);
   if (action === 'retry') runSource(id, false);
   if (action === 'filter') {
-    state.filters[id].push({ field: target.dataset.field, value: target.dataset.value });
+    const field = target.dataset.field;
+    // Facetten mit single: true erlauben nur einen Wert (z. B. eine Schreibweise statt des Suchworts).
+    if (state.runs[id]?.facets?.find((f) => f.field === field)?.single) {
+      state.filters[id] = state.filters[id].filter((f) => f.field !== field);
+    }
+    state.filters[id].push({ field, value: target.dataset.value });
     writeUrl(true);
     runSource(id, false);
     refreshTimeline();
@@ -633,6 +640,9 @@ sectionsEl.addEventListener('change', (event) => {
   const id = control.closest('.source')?.dataset.src;
   if (!id) return;
   state.options[id][control.dataset.option] = control.type === 'checkbox' ? control.checked : control.value;
+  // Optionen, die die Art der Suche wechseln, machen die bisherigen Facettenfilter sinnlos.
+  const def = sources.find((s) => s.id === id)?.options?.find((o) => o.key === control.dataset.option);
+  if (def?.resetsFilters) state.filters[id] = [];
   writeUrl(false);
   runSource(id, false);
   refreshTimeline();

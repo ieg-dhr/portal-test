@@ -19,7 +19,7 @@ Die Anfrage wird an jede Quelle in deren eigener Suchsprache weitergegeben. Daru
 | `Lola OR Montez` | eines der Wörter | wird wie beide Wörter behandelt | nicht unterstützt | eines der Wörter |
 | `title:Goethe` | Suche in einem Solr-Feld | nicht unterstützt | nicht unterstützt | nicht unterstützt |
 
-Dutch Atlantic Sources gleicht in der Volltextsuche historische Schreibweisen aus. Begriffe in der Schreibung der Zeit (z. B. `suycker` statt `suiker`) finden trotzdem oft mehr.
+Dutch Atlantic Sources sucht in den Transkriptionen zunächst genau das eingegebene Wort und nennt darunter weitere Schreibweisen aus dem Bestand (z. B. `stuijvesant` zu `Stuyvesant`). Unter „Schreibweisen“ lassen sich alle bekannten Varianten oder ähnlich geschriebene Wörter einbeziehen.
 
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
@@ -36,7 +36,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für die DDB, das Archivportal-D und das Zeitungsportal. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für den Culture Knowledge Graph und prometheus wird er nicht angewendet; der jeweilige Abschnitt weist darauf hin.
+Der Zeitraum gilt für die DDB, das Archivportal-D, das Zeitungsportal und die Transkriptionen von Dutch Atlantic Sources. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für den Culture Knowledge Graph und prometheus wird er nicht angewendet; der jeweilige Abschnitt weist darauf hin.
 
 ## Filter und Optionen
 
