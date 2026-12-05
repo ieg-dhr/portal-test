@@ -1,0 +1,9 @@
+# Konfiguration für das Cloudflare-Kommandozeilenwerkzeug "wrangler".
+# Nur nötig, wenn Sie den Worker per Kommandozeile statt im Dashboard anlegen.
+name = "prometheus-proxy"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Komma-getrennt, ohne Pfad und ohne Schrägstrich am Ende
+ALLOWED_ORIGINS = "https://IHR-NAME.github.io,http://localhost:4000"

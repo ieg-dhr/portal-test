@@ -1,0 +1,68 @@
+---
+layout: default
+---
+<section class="search" aria-labelledby="search-heading">
+  <h1 id="search-heading" class="search-heading">{{ site.tagline }}</h1>
+
+  <form id="search-form" role="search" novalidate>
+    <div class="search-row">
+      <label class="visually-hidden" for="q">Suchbegriff</label>
+      <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Suchbegriff, z. B. Lola Montez" enterkeyhint="search">
+      <button type="submit">Suchen</button>
+    </div>
+
+    <div class="search-settings">
+      <fieldset class="period">
+        <legend>Zeitraum</legend>
+        <label class="visually-hidden" for="from">von Jahr</label>
+        <input id="from" name="von" inputmode="numeric" autocomplete="off" placeholder="von" maxlength="5">
+        <span aria-hidden="true">–</span>
+        <label class="visually-hidden" for="to">bis Jahr</label>
+        <input id="to" name="bis" inputmode="numeric" autocomplete="off" placeholder="bis" maxlength="5">
+      </fieldset>
+
+      <fieldset>
+        <legend>Quellen</legend>
+        <div id="source-toggles" class="toggles"></div>
+      </fieldset>
+    </div>
+  </form>
+
+  <p id="search-status" class="search-status" role="status"></p>
+</section>
+
+<section id="intro" class="intro" aria-labelledby="intro-heading">
+  <h2 id="intro-heading">Durchsuchte Bestände</h2>
+  <ul id="intro-sources" class="intro-sources"></ul>
+
+  <h2>Zum Ausprobieren</h2>
+  <p>
+    <a href="?q=Lola+Montez">Lola Montez</a>,
+    <a href="?q=Kolonialausstellung&amp;von=1890&amp;bis=1900">Kolonialausstellung zwischen 1890 und 1900</a>,
+    <a href="?q=Nachtwacht&amp;quellen=rijks,ckg">Nachtwacht im Rijksmuseum und im Culture Knowledge Graph</a>.
+    Jede Suche hat eine eigene Adresse und lässt sich als Lesezeichen speichern oder weitergeben.
+  </p>
+</section>
+
+<div id="results" class="results" hidden>
+  <aside class="ledger-wrap" aria-labelledby="ledger-heading">
+    <h2 id="ledger-heading" class="ledger-heading">Treffer je Quelle</h2>
+    <ol id="ledger" class="ledger"></ol>
+    <div class="ledger-actions">
+      <button type="button" id="export-csv">Geladene Treffer als CSV</button>
+      <button type="button" id="copy-link">Link zur Suche kopieren</button>
+    </div>
+  </aside>
+  <div class="results-main">
+    <section id="timeline" class="timeline" aria-labelledby="tl-heading" hidden></section>
+    <div id="sections" class="sections"></div>
+  </div>
+</div>
+
+<noscript>
+  <p>Die Suche braucht JavaScript, weil sie die Schnittstellen der Portale direkt aus dem Browser abfragt.</p>
+</noscript>
+
+<script id="site-config" type="application/json">{"page_size": {{ site.quellensuche.page_size | default: 10 }}, "sources": {{ site.data.sources | jsonify }}}</script>
+<script type="module" src="{{ '/assets/js/app.js' | relative_url }}"></script>

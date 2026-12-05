@@ -1,0 +1,39 @@
+# Welche Quellen die Suche anbietet.
+# Reihenfolge = Reihenfolge auf der Seite.
+#   enabled:    false blendet die Quelle komplett aus
+#   default_on: false lässt sie anwählbar, aber beim Start abgewählt
+#
+# Neue Quellen: Adapter in assets/js/sources/ anlegen, in
+# assets/js/sources/index.js eintragen und hier ergänzen (siehe README).
+
+- id: ddb          # Deutsche Digitale Bibliothek
+  enabled: true
+  default_on: true
+
+- id: apd          # Archivportal-D
+  enabled: true
+  default_on: true
+
+- id: zp           # Deutsches Zeitungsportal
+  enabled: true
+  default_on: true
+
+- id: ckg          # Culture Knowledge Graph (NFDI4Culture)
+  enabled: true
+  default_on: true
+
+- id: rijks        # Rijksmuseum Amsterdam
+  enabled: true
+  default_on: true
+
+- id: prometheus   # prometheus-Bildarchiv
+  enabled: true
+  default_on: true
+  # Adresse Ihres CORS-Proxys (siehe proxy/README.md), z. B.
+  # https://prometheus-proxy.<ihr-konto>.workers.dev
+  # Leer lassen: Die Seite verlinkt dann nur auf die Suche in prometheus.
+  proxy: ""
+
+- id: das          # Dutch Atlantic Sources (nur Links ins Portal)
+  enabled: true
+  default_on: true

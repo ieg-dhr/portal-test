@@ -1,0 +1,39 @@
+# Quellensuche – Einstellungen für Jekyll / GitHub Pages
+#
+# Für eine Projektseite (https://<name>.github.io/<repo>/) setzt GitHub Pages
+# die baseurl automatisch. Nur bei lokalem Test oder eigener Domain ggf. anpassen.
+
+title: Quellensuche
+tagline: Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten mit einer Anfrage durchsuchen
+description: Föderierte Suche in der Deutschen Digitalen Bibliothek, im Archivportal-D, im Deutschen Zeitungsportal, im Culture Knowledge Graph, im Rijksmuseum, in prometheus und in Dutch Atlantic Sources.
+lang: de
+
+# baseurl: "/quellensuche"
+
+quellensuche:
+  # Treffer, die pro Quelle auf einmal geladen werden (5 bis 50)
+  page_size: 10
+
+# Rechtliche Seiten (für öffentlich betriebene Seiten in Deutschland erforderlich).
+# Leer lassen, um die Links auszublenden.
+impressum_url: ""
+datenschutz_url: ""
+
+navigation:
+  - title: Suche
+    url: /
+  - title: Quellen
+    url: /quellen/
+  - title: Hilfe
+    url: /hilfe/
+
+markdown: kramdown
+
+exclude:
+  - README.md
+  - LICENSE
+  - Gemfile
+  - Gemfile.lock
+  - proxy/
+  - vendor/
+  - node_modules/

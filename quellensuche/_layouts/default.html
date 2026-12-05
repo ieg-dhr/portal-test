@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'de' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} – {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="preload" href="{{ '/assets/fonts/source-sans-3-var.woff' | relative_url }}" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="{{ '/assets/fonts/bitter-var.woff' | relative_url }}" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='4' width='5' height='24' fill='%232b6f8e'/%3E%3Crect x='10' y='4' width='5' height='24' fill='%2385602c'/%3E%3Crect x='17' y='4' width='5' height='24' fill='%233a7553'/%3E%3Crect x='24' y='4' width='5' height='24' fill='%2367499a'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt springen</a>
+  <header class="site-head">
+    <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+    <nav aria-label="Hauptnavigation">
+      <ul>
+        {%- for item in site.navigation %}
+        <li><a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    {{ content }}
+  </main>
+
+  <footer class="site-foot">
+    <p>Die Suche fragt die Schnittstellen der Anbieter direkt aus Ihrem Browser ab. Metadaten und Abbildungen stehen unter den Lizenzen der jeweiligen Einrichtungen; maßgeblich sind die Angaben im Ursprungsportal.</p>
+    <p>Powered by <a href="https://www.deutsche-digitale-bibliothek.de/">Deutsche Digitale Bibliothek</a>. Weitere Daten: <a href="https://nfdi4culture.de/">NFDI4Culture</a>, <a href="https://data.rijksmuseum.nl/">Rijksmuseum</a>, <a href="https://prometheus-bildarchiv.de/">prometheus</a>.</p>
+    {%- if site.impressum_url != "" or site.datenschutz_url != "" %}
+    <p>
+      {%- if site.impressum_url != "" %}<a href="{{ site.impressum_url }}">Impressum</a>{% endif %}
+      {%- if site.impressum_url != "" and site.datenschutz_url != "" %} | {% endif %}
+      {%- if site.datenschutz_url != "" %}<a href="{{ site.datenschutz_url }}">Datenschutz</a>{% endif %}
+    </p>
+    {%- endif %}
+  </footer>
+</body>
+</html>
