@@ -1,6 +1,8 @@
 /* Quellensuche – Gestaltung
    Schriften: Bitter (Titel von Datensätzen und Überschriften), Source Sans 3 (Oberfläche).
-   Beide unter SIL Open Font License, lokal eingebunden (keine Anfragen an Google). */
+   Beide unter SIL Open Font License, lokal eingebunden (keine Anfragen an Google).
+   Farben aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG):
+   Bordeaux als Auszeichnungsfarbe, warme Grautöne für Flächen und Linien. */
 
 @font-face {
   font-family: "Bitter";
@@ -25,25 +27,27 @@
 }
 
 :root {
-  --paper: #eef1f3;
+  --paper: #efede9;         /* IEG-Warmgrau */
   --surface: #ffffff;
-  --ink: #17202a;
-  --ink-2: #4c5864;
-  --rule: #d3d9de;
-  --rule-strong: #9aa5af;
-  --accent: #1f4f8a;
+  --ink: #2f2e2b;
+  --ink-2: #5f5c56;
+  --rule: #d9d6d0;
+  --rule-strong: #8f8c86;
+  --accent: #8d1c3f;        /* IEG-Bordeaux */
+  --accent-dark: #6d1530;
   --accent-ink: #ffffff;
-  --accent-soft: #e3ebf5;
-  --mark: #ffe27a;
+  --accent-soft: #f6eaee;
+  --mark: #f1d4de;
   --danger: #9b2c1f;
 
-  --c-ddb: #2b6f8e;
-  --c-apd: #85602c;
-  --c-zp: #3a7553;
-  --c-ckg: #67499a;
-  --c-rijks: #9a3b2a;
-  --c-prometheus: #96690c;
-  --c-das: #8a3f6b;
+  /* Quellen: Abstufungen von Bordeaux, Rosé und warmem Grau */
+  --c-ddb: #8d1c3f;
+  --c-apd: #7a6a5c;
+  --c-zp: #b4506e;
+  --c-ckg: #4f4a45;
+  --c-rijks: #5e1229;
+  --c-prometheus: #8f8378;
+  --c-das: #a3687b;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -191,7 +195,7 @@ main {
   border-radius: var(--radius);
   background: var(--surface);
 }
-#q::placeholder { color: #7a858f; }
+#q::placeholder { color: #75726c; }
 
 button[type="submit"],
 .button-link {
@@ -206,7 +210,7 @@ button[type="submit"],
   text-decoration: none;
 }
 button[type="submit"]:hover,
-.button-link:hover { background: #173d6b; border-color: #173d6b; }
+.button-link:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 
 .search-settings {
   display: flex;
@@ -350,7 +354,7 @@ legend {
   grid-column: 1 / -1;
   height: 4px;
   margin-top: 0.35rem;
-  background: rgba(23, 32, 42, 0.06);
+  background: rgba(47, 46, 43, 0.07);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -478,7 +482,7 @@ legend {
   overflow: auto;
   margin: 0.6rem 0 0;
   padding: 0.7rem 0.9rem;
-  background: #f4f6f7;
+  background: #f6f5f2;
   border-radius: var(--radius);
   font-size: 0.85rem;
   white-space: pre-wrap;
@@ -532,17 +536,20 @@ legend {
   padding-top: 0.7rem;
   border-top: 1px solid var(--rule);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   font-size: 0.92rem;
 }
 .opts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: center; }
-.opt { display: inline-flex; align-items: center; gap: 0.4rem; }
+.opt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; max-width: 100%; }
 .opt input[type="checkbox"] { accent-color: var(--c); width: 1rem; height: 1rem; margin: 0; }
 .opt select {
   padding: 0.2rem 0.4rem;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--surface);
+  max-width: 100%;
+  min-width: 0;
 }
 .opt-note { color: var(--ink-2); font-style: italic; }
 
@@ -592,7 +599,7 @@ legend {
   height: 4px;
   border-radius: 2px;
   overflow: hidden;
-  background: rgba(23, 32, 42, 0.08);
+  background: rgba(47, 46, 43, 0.08);
 }
 .loading-bar::after {
   content: "";
@@ -654,7 +661,7 @@ legend {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f4f6f7;
+  background: #f6f5f2;
   border-radius: 3px;
   overflow: hidden;
 }
@@ -692,7 +699,7 @@ legend {
   padding-left: 0.7rem;
   border-left: 2px solid var(--rule);
   font-size: 0.95rem;
-  color: #2d3742;
+  color: #3d3b37;
 }
 mark {
   background: var(--mark);

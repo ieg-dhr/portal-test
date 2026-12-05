@@ -36,6 +36,10 @@ bundle exec jekyll serve
 ## Einstellungen
 
 - `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`) sowie die Links zu Impressum und Datenschutzerklärung. Für eine öffentlich betriebene Seite in Deutschland sind beide in der Regel erforderlich.
+
+### Farben
+
+Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die sieben Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
 - `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für prometheus.
 
 ## prometheus und Dutch Atlantic Sources

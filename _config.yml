@@ -15,7 +15,9 @@ quellensuche:
   page_size: 10
 
 # Rechtliche Seiten (für öffentlich betriebene Seiten in Deutschland erforderlich).
-# Leer lassen, um die Links auszublenden.
+# Leer lassen, um die Links auszublenden. Die Seiten des IEG lauten
+# https://www.ieg-mainz.de/impressum/ und https://www.ieg-mainz.de/datenschutz/;
+# ob sie diese Seite abdecken, klären Sie bitte mit der Öffentlichkeitsarbeit.
 impressum_url: ""
 datenschutz_url: ""
 
