@@ -9,7 +9,7 @@
 //    beantwortet nur Anfragen ohne Origin-Header, wie sie MCP-Clients auf
 //    Servern stellen. Der Worker tritt als solcher Client auf: Er leitet nur
 //    die Suche (search_transcripts, search_metadata) und den nötigen
-//    Protokollrahmen weiter.
+//    Protokollrahmen weiter (MCP-Fassung 2026-07-28, ältere Fassungen auch).
 //
 // Der Worker antwortet nur Websites aus ALLOWED_ORIGINS. Er speichert und
 // protokolliert nichts.
@@ -24,7 +24,9 @@ const PROMETHEUS_PATHS = [
 ];
 
 const DAS_MCP = 'https://mcp.dutchatlanticsources.com/mcp';
-const MCP_METHODS = new Set(['initialize', 'notifications/initialized', 'ping', 'tools/list', 'tools/call']);
+// tools/list, tools/call und server/discover (Protokollfassung 2026-07-28);
+// initialize, notifications/initialized und ping für Server älterer Fassungen.
+const MCP_METHODS = new Set(['server/discover', 'tools/list', 'tools/call', 'initialize', 'notifications/initialized', 'ping']);
 const MCP_TOOLS = new Set(['search_transcripts', 'search_metadata']);
 const MAX_BODY = 16 * 1024;
 
@@ -33,7 +35,7 @@ function corsHeaders(origin, allowed) {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
     'Access-Control-Expose-Headers': 'Mcp-Session-Id',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -83,6 +85,10 @@ async function dasMcp(request, cors) {
     const value = request.headers.get(name);
     if (value) headers[name] = value;
   }
+  // Ab Protokollfassung 2026-07-28 müssen Methode und Werkzeugname auch als
+  // Header mitkommen. Der Worker setzt sie aus dem geprüften Inhalt der Anfrage.
+  headers['Mcp-Method'] = message.method;
+  if (message.method === 'tools/call') headers['Mcp-Name'] = message.params.name;
   let upstream;
   try {
     upstream = await fetch(DAS_MCP, { method: 'POST', headers, body });
