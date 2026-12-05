@@ -28,10 +28,11 @@ export const formatCount = (n) => new Intl.NumberFormat('de-DE').format(n);
 
 /** Fehler, der in der Oberfläche verständlich angezeigt werden kann. */
 export class SourceError extends Error {
-  constructor(message, { status, detail } = {}) {
+  constructor(message, { status, detail, code } = {}) {
     super(message);
     this.status = status;
     this.detail = detail;
+    this.code = code;
   }
 }
 

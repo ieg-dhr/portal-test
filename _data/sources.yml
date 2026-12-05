@@ -34,6 +34,9 @@
   # Leer lassen: Die Seite verlinkt dann nur auf die Suche in prometheus.
   proxy: ""
 
-- id: das          # Dutch Atlantic Sources (nur Links ins Portal)
+- id: das          # Dutch Atlantic Sources (über deren MCP-Server)
   enabled: true
   default_on: true
+  # Derselbe Proxy wie bei prometheus (siehe proxy/README.md).
+  # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Portal.
+  proxy: ""

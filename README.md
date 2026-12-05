@@ -1,0 +1,112 @@
+# Quellensuche
+
+Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gleichzeitig abfragt:
+
+| Quelle | Schnittstelle | Ergebnis auf der Seite |
+|---|---|---|
+| Deutsche Digitale Bibliothek | DDB-API v2, Solr-Index `search` | Trefferliste, Facetten, Zeitraumfilter |
+| Archivportal-D | derselbe Index, Sparte Archiv | Trefferliste mit Signatur und Bestand |
+| Deutsches Zeitungsportal | DDB-API v2, Solr-Index `newspaper-issues` | Zeitungsseiten mit Textausschnitten |
+| Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | Forschungsdaten-Objekte, Facette Datenfeed |
+| Rijksmuseum | Search API, PID-Resolver, IIIF | Objekte mit Abbildung |
+| prometheus | prometheus-API | Link zur Suche; mit Proxy Trefferzahl und, nach Anmeldung, Trefferliste |
+| Dutch Atlantic Sources | MCP-Server des Projekts (über den Proxy) | Trefferliste aus Transkriptionen oder Metadaten; ohne Proxy Links ins Portal |
+
+Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf prometheus und Dutch Atlantic Sources erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
+
+Weitere Funktionen: Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D und Zeitungsportal, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+
+## Auf GitHub Pages veröffentlichen
+
+1. Auf GitHub ein neues Repository anlegen, z. B. `quellensuche`.
+2. Den Inhalt dieses Ordners hochladen (per `git push` oder im Browser über **Add file → Upload files**).
+3. Im Repository **Settings → Pages** öffnen. Unter **Build and deployment** als Quelle **Deploy from a branch** wählen, Branch `main`, Ordner `/ (root)`, speichern.
+4. Nach ein bis zwei Minuten ist die Seite unter `https://<name>.github.io/quellensuche/` erreichbar.
+
+GitHub Pages baut Jekyll-Seiten selbst; es sind keine Actions oder Build-Schritte nötig. GitHub setzt dabei die `baseurl` für Projektseiten automatisch. Fehlen auf der veröffentlichten Seite Schrift und Gestaltung, tragen Sie in `_config.yml` `baseurl: "/quellensuche"` (Name Ihres Repositorys) ein.
+
+## Lokal ansehen
+
+```bash
+bundle install
+bundle exec jekyll serve
+# http://localhost:4000
+```
+
+## Einstellungen
+
+- `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`) sowie die Links zu Impressum und Datenschutzerklärung. Für eine öffentlich betriebene Seite in Deutschland sind beide in der Regel erforderlich.
+- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für prometheus.
+
+## prometheus und Dutch Atlantic Sources
+
+Siehe [`proxy/README.md`](proxy/README.md). Kurz: Ohne Proxy erscheinen für beide Quellen nur Links ins jeweilige Portal. Mit einem kostenlosen Cloudflare Worker (Code liegt bei) zeigt die Seite für Dutch Atlantic Sources die Trefferliste und für prometheus die Trefferzahl sowie, nach Anmeldung mit dem eigenen prometheus-Konto, die Trefferliste. Die Adresse des Workers wird in `_data/sources.yml` bei beiden Quellen eingetragen.
+
+## Aufbau
+
+```
+_config.yml              Website-Einstellungen
+_data/sources.yml        Quellen an/aus, prometheus-Proxy
+_layouts/                Seitengerüst
+index.html               Suchseite
+quellen.md, hilfe.md     Erläuterungen zu Quellen und Suchsyntax
+assets/css/style.css     Gestaltung
+assets/fonts/            Bitter, Source Sans 3 (SIL Open Font License, lokal eingebunden)
+assets/js/app.js         Oberfläche, Zustand in der URL, Export
+assets/js/timeline.js    Zeitleiste (Zählung, Darstellung, Auswahl)
+assets/js/lib/util.js    Hilfsfunktionen
+assets/js/lib/mcp.js     kleiner MCP-Client (Streamable HTTP)
+assets/js/sources/       ein Adapter je Quelle
+proxy/                   optionaler Proxy für prometheus und Dutch Atlantic Sources
+```
+
+## Eine Quelle ergänzen
+
+Ein Adapter ist ein Objekt in `assets/js/sources/`. Er wird in `assets/js/sources/index.js` eingetragen und bekommt einen Eintrag in `_data/sources.yml`.
+
+```js
+export const beispielSource = {
+  id: 'beispiel',                       // Kürzel, auch in URL und sources.yml
+  name: 'Beispielportal',               // Überschrift des Abschnitts
+  short: 'Beispiel',                    // Kurzname in Auswahl und Übersicht
+  description: 'Was hier zu finden ist.',
+  homepage: 'https://example.org/',
+  dateSupport: 'none',                  // 'full' | 'partial' | 'none'
+  options: [                            // optionale Bedienelemente des Abschnitts
+    { key: 'image', label: 'Nur mit Abbildung', type: 'checkbox', default: false },
+  ],
+  portalUrl: (q) => `https://example.org/suche?q=${encodeURIComponent(q)}`,
+
+  async search({ q, from, to, options, filters, cursor, pageSize, signal, config }) {
+    // cursor ist beim ersten Aufruf null, danach der zuletzt zurückgegebene Wert
+    return {
+      total: 123,                       // Trefferzahl oder null
+      items: [{ title, date, subtitle, people, holder, place, ref, context, snippetHtml, thumb, url }],
+      cursor: { page: 2 },              // null, wenn es keine weiteren Treffer gibt
+      facets: [{ field, label, values: [{ value, label, count }] }],
+      apiUrl: 'https://…',              // Link „API-Anfrage“
+    };
+  },
+};
+```
+
+Optional kann ein Adapter `dateHistogram({ q, options, filters, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
+
+Alle Felder eines Treffers außer `title` sind optional. `snippetHtml` muss bereits maskiert sein (siehe `highlightSnippet` in `util.js`). Die Schnittstelle der neuen Quelle muss CORS erlauben; sonst braucht sie wie prometheus einen Proxy.
+
+## Hugo statt Jekyll
+
+Die eigentliche Anwendung ist reines HTML, CSS und JavaScript ohne Build-Schritt. Für Hugo kommen `assets/` nach `static/assets/`, der Inhalt von `index.html` und `_layouts/default.html` wird zu einem Hugo-Template, und der Inhalt von `_data/sources.yml` wird im Template als JSON in das Element `#site-config` geschrieben. Hugo braucht auf GitHub Pages einen Workflow mit GitHub Actions; Jekyll nicht.
+
+## Grenzen
+
+- Die Trefferzahlen der Quellen sind nicht direkt vergleichbar: Das Zeitungsportal zählt Seiten, der Culture Knowledge Graph durchsucht nur Objektbezeichnungen, beim Rijksmuseum ist die Zahl in der Standardeinstellung eine Untergrenze.
+- Die Suchsyntax unterscheidet sich je Quelle (siehe Seite „Hilfe“).
+- Ändert ein Anbieter seine Schnittstelle, muss der jeweilige Adapter angepasst werden. Jeder Abschnitt zeigt dann einen Fehler, die anderen Quellen arbeiten weiter.
+
+## Rechtliches
+
+- DDB-API: Anwendungen sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein; der Seitenfuß enthält diesen Hinweis als Text. Das offizielle Logo finden Sie in den [API-Nutzungsbedingungen](https://www.deutsche-digitale-bibliothek.de/content/terms/api).
+- Metadaten und Abbildungen unterliegen den Bedingungen der jeweiligen Einrichtung.
+- Schriften: Bitter (© The Bitter Project Authors) und Source Sans 3 (© Adobe), beide unter der SIL Open Font License 1.1, Lizenztexte in `assets/fonts/`.
+- Für den Code dieses Repositorys ist noch keine Lizenz festgelegt; ergänzen Sie bei Bedarf eine `LICENSE`-Datei.

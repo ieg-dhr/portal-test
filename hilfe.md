@@ -19,6 +19,8 @@ Die Anfrage wird an jede Quelle in deren eigener Suchsprache weitergegeben. Daru
 | `Lola OR Montez` | eines der Wörter | wird wie beide Wörter behandelt | nicht unterstützt | eines der Wörter |
 | `title:Goethe` | Suche in einem Solr-Feld | nicht unterstützt | nicht unterstützt | nicht unterstützt |
 
+Dutch Atlantic Sources gleicht in der Volltextsuche historische Schreibweisen aus. Begriffe in der Schreibung der Zeit (z. B. `suycker` statt `suiker`) finden trotzdem oft mehr.
+
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
 ## Zeitleiste

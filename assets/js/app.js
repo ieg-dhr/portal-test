@@ -315,6 +315,8 @@ async function runSource(id, append) {
         totalPending: result.total == null && !!result.totalPromise,
         apiUrl: result.apiUrl || '',
         apiQuery: result.apiQuery || '',
+        apiQueryLabel: result.apiQueryLabel || 'SPARQL kopieren',
+        raw: result.raw || '',
         notice: result.notice || '',
         links: result.links || null,
         mode: result.status || 'ok',
@@ -442,7 +444,7 @@ function renderSection(id, { focusNew = false } = {}) {
     <p class="source-links">
       <a href="${esc(src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
       ${run?.apiUrl ? `<a href="${esc(run.apiUrl)}" target="_blank" rel="noopener">API-Anfrage</a>` : ''}
-      ${run?.apiQuery ? '<button type="button" class="linklike" data-action="copy-query">SPARQL kopieren</button>' : ''}
+      ${run?.apiQuery ? `<button type="button" class="linklike" data-action="copy-query">${esc(run.apiQueryLabel)}</button>` : ''}
     </p>`;
 
   // Optionen, aktive Filter, Facetten
@@ -546,7 +548,8 @@ function renderBody(src, run) {
   if (src.id === 'prometheus' && run.mode === 'ok') {
     html += '<p class="small"><button type="button" class="linklike" data-action="logout">Von prometheus abmelden</button></p>';
   }
-  if (run.mode === 'ok' && !run.items.length) {
+  if (run.raw) html += `<pre class="raw">${esc(run.raw.slice(0, 6000))}</pre>`;
+  if (run.mode === 'ok' && !run.items.length && !run.raw) {
     html += '<p class="empty">Keine Treffer. Versuchen Sie einen anderen Begriff, eine Trunkierung mit * oder entfernen Sie Filter.</p>';
   }
   return html;
@@ -619,7 +622,7 @@ sectionsEl.addEventListener('click', async (event) => {
       } catch {
         target.textContent = 'Kopieren nicht möglich';
       }
-      setTimeout(() => { target.textContent = 'SPARQL kopieren'; }, 2000);
+      setTimeout(() => { target.textContent = state.runs[id]?.apiQueryLabel || 'Abfrage kopieren'; }, 2000);
     }
   }
 });

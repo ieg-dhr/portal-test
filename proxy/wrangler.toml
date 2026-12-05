@@ -1,9 +1,11 @@
-# Konfiguration für das Cloudflare-Kommandozeilenwerkzeug "wrangler".
-# Nur nötig, wenn Sie den Worker per Kommandozeile statt im Dashboard anlegen.
-name = "prometheus-proxy"
+# Konfiguration für das Cloudflare-Werkzeug "wrangler" und für Workers Builds
+# (Worker mit dem GitHub-Repository verbunden, Root directory: proxy).
+#
+# Den Namen setzt Workers Builds automatisch auf den Namen Ihres Workers.
+# ALLOWED_ORIGINS bitte im Cloudflare-Dashboard unter
+# Settings → Variables and Secrets eintragen; keep_vars sorgt dafür, dass
+# ein neues Deployment diesen Wert nicht überschreibt.
+name = "quellensuche-proxy"
 main = "cloudflare-worker.js"
 compatibility_date = "2026-11-01"
-
-[vars]
-# Komma-getrennt, ohne Pfad und ohne Schrägstrich am Ende
-ALLOWED_ORIGINS = "https://IHR-NAME.github.io,http://localhost:4000"
+keep_vars = true

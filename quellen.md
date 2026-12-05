@@ -16,7 +16,7 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | nein | nein |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | nein | nur Jahr, Jahrzehnt oder Jahrhundert |
 | prometheus | prometheus-API | Konto und Proxy | nein |
-| Dutch Atlantic Sources | keine nutzbare Schnittstelle, nur Links | – | nein |
+| Dutch Atlantic Sources | MCP-Server des Projekts | nein, aber Proxy nötig | wenn das Werkzeug ihn anbietet |
 
 ## Deutsche Digitale Bibliothek
 
@@ -54,9 +54,11 @@ Mit einem kleinen Proxy, etwa einem kostenlosen Cloudflare Worker aus dem Ordner
 
 ## Dutch Atlantic Sources
 
-[Dutch Atlantic Sources](https://dutchatlanticsources.com/en) erschließt transkribierte Quellen der Westindischen Compagnie zu Neu-Niederland und Niederländisch-Brasilien (1600 bis 1675), vor allem aus dem Nationaal Archief und New Yorker Archiven. Das Projekt bietet keine Schnittstelle, die eine fremde Website aus dem Browser abfragen kann: Die interne Such-API und der für KI-Agenten gedachte Endpunkt `/.well-known/search` erlauben keine Abfragen von anderen Websites, und laut FAQ ist automatisiertes Auslesen der Website nicht gestattet. Für KI-Werkzeuge gibt es einen MCP-Server.
+[Dutch Atlantic Sources](https://dutchatlanticsources.com/en) erschließt transkribierte Quellen der Westindischen Compagnie und der niederländischen Atlantikwelt, vor allem aus dem Nationaal Archief und New Yorker Archiven. Abgefragt wird der öffentliche MCP-Server des Projekts (`https://mcp.dutchatlanticsources.com/mcp`, ohne Konto) mit den Werkzeugen `search_transcripts` (Volltext der Transkriptionen, mit Ausgleich historischer Schreibweisen) und `search_metadata` (Personen, Orte und Dokumentbeschreibungen, auch für noch nicht transkribierte Dokumente). Welches Werkzeug gilt, wählt man im Abschnitt unter „Suchen in“.
 
-Die Quellensuche zeigt deshalb zwei Links, die die Anfrage direkt in der Transkriptionssuche bzw. in der Suche nach Personen, Orten und Dokumenten öffnen. Wer Treffer direkt auf dieser Seite anzeigen möchte, sollte beim Projekt nach einer freigegebenen Schnittstelle fragen.
+Der MCP-Server beantwortet keine Anfragen aus Browsern. Die Seite spricht ihn deshalb über denselben Proxy an wie prometheus (Route `/das/mcp`); der Proxy lässt nur diese beiden Suchwerkzeuge zu. Ohne Proxy zeigt der Abschnitt Links in die Suche des Portals.
+
+Die Parameter der Werkzeuge liest die Seite beim ersten Aufruf vom Server (`tools/list`) und richtet Trefferzahl pro Seite, Blättern und Zeitraum danach. Bietet ein Werkzeug keinen Zeitfilter an, weist der Abschnitt darauf hin. „MCP-Aufruf kopieren“ liefert den genauen Aufruf, etwa zur Weiterverwendung in einem eigenen MCP-Client. Der Server erlaubt 90 Anfragen pro Minute und IP-Adresse; über den Proxy teilen sich alle Besucher:innen dieses Kontingent.
 
 ## Zeitleiste
 
@@ -64,7 +66,7 @@ Für DDB, Archivportal-D und Zeitungsportal zählt die Seite die Treffer je Zeit
 
 ## Datenschutz
 
-Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. prometheus-Zugangsdaten werden nur gespeichert, wenn Sie „Auf diesem Gerät merken“ wählen, und zwar ausschließlich im lokalen Speicher Ihres Browsers.
+Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Anfragen an prometheus und Dutch Atlantic Sources laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite. Der MCP-Server von Dutch Atlantic Sources protokolliert nach eigener Angabe Zeit, gekürzte IP-Adresse, Werkzeug und Suchbegriff und überschreibt diese Daten automatisch. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. prometheus-Zugangsdaten werden nur gespeichert, wenn Sie „Auf diesem Gerät merken“ wählen, und zwar ausschließlich im lokalen Speicher Ihres Browsers.
 
 ## Nutzungsbedingungen
 
