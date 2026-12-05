@@ -32,11 +32,11 @@
   # Adresse Ihres CORS-Proxys (siehe proxy/README.md), z. B.
   # https://prometheus-proxy.<ihr-konto>.workers.dev
   # Leer lassen: Die Seite verlinkt dann nur auf die Suche in prometheus.
-  proxy: ""
+  proxy: "https://portal-test.wuebbena.workers.dev"
 
 - id: das          # Dutch Atlantic Sources (über deren MCP-Server)
   enabled: true
   default_on: true
   # Derselbe Proxy wie bei prometheus (siehe proxy/README.md).
   # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Portal.
-  proxy: ""
+  proxy: "https://portal-test.wuebbena.workers.dev"
