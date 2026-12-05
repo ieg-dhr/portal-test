@@ -98,17 +98,28 @@ async function dasMcp(request, cors) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
+    // Einträge dürfen auch mit Pfad angegeben sein (z. B. https://name.github.io/repo/):
+    // verglichen wird nur der Ursprung (Protokoll und Host).
     const allowedOrigins = String(env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim().replace(/\/+$/, ''))
+      .split(/[,\s]+/)
+      .map((entry) => {
+        try { return new URL(entry.trim().replace(/^["']|["']$/g, '')).origin; } catch { return ''; }
+      })
       .filter(Boolean);
     const originOk = allowedOrigins.includes(origin);
     const cors = corsHeaders(origin, originOk);
 
+    // Vorabanfragen immer beantworten; geprüft wird die eigentliche Anfrage.
+    // So kann die Seite eine verständliche Fehlermeldung anzeigen.
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: originOk ? 204 : 403, headers: cors });
+      return new Response(null, { status: 204, headers: originOk ? cors : { ...corsHeaders('*', true), Vary: 'Origin' } });
     }
-    if (!originOk) return plain('Diese Website ist für den Proxy nicht freigegeben.', 403, cors);
+    if (!originOk) {
+      const detail = !allowedOrigins.length
+        ? ' ALLOWED_ORIGINS ist nicht gesetzt.'
+        : origin ? ` Anfrage kam von ${origin}.` : '';
+      return plain(`Diese Website ist für den Proxy nicht freigegeben.${detail}`, 403, { ...cors, 'Access-Control-Allow-Origin': '*' });
+    }
 
     const url = new URL(request.url);
     if (url.pathname === '/das/mcp') return dasMcp(request, cors);

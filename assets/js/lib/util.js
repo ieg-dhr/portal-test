@@ -61,6 +61,7 @@ export async function fetchJSON(url, { signal, timeout = 30000, ...init } = {}) 
   }
   const text = await response.text();
   if (!response.ok) {
+    if (/Proxy nicht freigegeben/.test(text)) throw new SourceError(text.trim(), { status: response.status });
     const hint = response.status === 401 || response.status === 403
       ? 'Die Quelle verlangt eine Anmeldung.'
       : response.status >= 500

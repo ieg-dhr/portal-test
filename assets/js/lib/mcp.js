@@ -65,6 +65,7 @@ export function createMcpClient(endpoint, { clientInfo = { name: 'quellensuche',
     const reply = replies.find((m) => m && m.id === message.id) || replies.find((m) => m && (m.result || m.error));
 
     if (!response.ok || !reply || reply.error) {
+      if (/Proxy nicht freigegeben/.test(text)) throw new SourceError(text.trim(), { status: response.status });
       const err = reply?.error;
       const hint = response.status === 429
         ? 'Der MCP-Server begrenzt die Zahl der Anfragen. Bitte in einer Minute erneut versuchen.'

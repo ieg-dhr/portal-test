@@ -4,7 +4,7 @@
 //
 // Ablauf je Suche:
 //   1. Übersicht in 50-Jahres-Schritten (500–2049) je Quelle
-//   2. Ansichtsfenster: Spanne, in der 98 % der datierten Treffer liegen
+//   2. Ansichtsfenster: Spanne, in der 96 % der datierten Treffer liegen
 //   3. Feinzählung im Fenster; Schrittweite passt sich der Breite an
 // Die Zählung ignoriert den gewählten Zeitraum, damit man ihn erweitern kann.
 
@@ -89,8 +89,8 @@ export function createTimeline({ root, onSelect }) {
       let last = null;
       counts.forEach((c, i) => {
         acc += c;
-        if (first == null && acc >= total * 0.01) first = i;
-        if (last == null && acc >= total * 0.99) last = i;
+        if (first == null && acc >= total * 0.02) first = i;
+        if (last == null && acc >= total * 0.98) last = i;
       });
       lo = Math.min(lo, OVERVIEW[first][0]);
       hi = Math.max(hi, OVERVIEW[last][1]);
