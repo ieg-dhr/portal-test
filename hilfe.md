@@ -63,6 +63,8 @@ Unter der Überschrift jeder Quelle stehen Facetten wie Sparte, Zeitung oder Dat
 
 Die Kästchen unter dem Suchfeld schalten Quellen ein und aus. Nach einer Suche wirkt das sofort: Eine abgewählte Quelle verschwindet, eine hinzugenommene wird nachgeladen, die übrigen Ergebnisse bleiben stehen.
 
+Die DDB enthält auch das Archivgut des Archivportals-D. Sind beide Quellen ausgewählt, zeigt die DDB es nicht noch einmal: Archivalien stehen dann nur unter Archivportal-D, und der Abschnitt DDB nennt die Zahl der ausgeblendeten Treffer. Mit „Archivgut auch hier zeigen“ im Abschnitt DDB erscheinen sie dort wieder. Ohne Archivportal-D zeigt die DDB ihren ganzen Bestand. Die Zeitleiste zählt die DDB entsprechend ohne Archivgut.
+
 ## Ergebnisse weiterverwenden
 
 „Geladene Treffer als CSV“ speichert alle bisher angezeigten Treffer aller Quellen in einer Tabelle (Semikolon-getrennt, UTF-8), die sich direkt in Excel oder LibreOffice öffnen lässt. Weitere Treffer laden Sie vorher mit „Weitere Treffer laden“.

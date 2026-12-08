@@ -5,7 +5,10 @@
 //   support: {
 //     fields:  { title: true, person: true, place: true },  // fehlt ein Feld: Suche überall
 //     digital: 'filter' | 'all',                            // 'all': alles ist digitalisiert
-//   }
+//     duplicates: { of: 'apd', label: 'Archivgut' },        // Teil des Bestands, den eine andere
+//   }                                                       // Quelle ebenfalls zeigt
+// Ist die andere Quelle ausgewählt, bekommt der Adapter global.dedupe = 'apd'
+// und blendet diesen Teil aus (sofern die Nutzerin ihn nicht wieder einblendet).
 // Hier wird je Quelle entschieden, was der Adapter bekommt und welche Hinweise
 // die Seite dazu anzeigt. So verhalten sich alle Quellen gleich.
 
@@ -22,12 +25,15 @@ export const isField = (v) => FIELDS.some(([k]) => k === v);
 
 /**
  * Plan für eine Quelle.
- * @returns {{ skip: boolean, notices: string[], global: { field, digital, digitalRequested, entity } }}
+ * @returns {{ skip: boolean, notices: string[], global: { field, digital, digitalRequested, entity, dedupe } }}
  */
 export function planFor(src, scope) {
   const support = src.support || {};
   const notices = [];
-  const global = { field: 'all', digital: false, digitalRequested: !!scope.digital, entity: scope.entity || null };
+  const global = { field: 'all', digital: false, digitalRequested: !!scope.digital, entity: scope.entity || null, dedupe: null };
+
+  const dup = support.duplicates;
+  if (dup && dup.of !== src.id && scope.active?.includes(dup.of)) global.dedupe = dup.of;
 
   if (scope.digital) {
     if (support.digital === 'filter') global.digital = true;

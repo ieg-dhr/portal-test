@@ -14,7 +14,7 @@ import { esc, formatCount } from './lib/util.js';
 const OVERVIEW = [];
 for (let y = 500; y < 2050; y += 50) OVERVIEW.push([y, y + 49]);
 const STEPS = [1, 2, 5, 10, 25, 50, 100];
-const DEFAULT_NOTE = 'Treffer nach Anfangsjahr. Ziehen oder Klicken setzt den Zeitraum der Suche.';
+export const DEFAULT_NOTE = 'Treffer nach Anfangsjahr. Ziehen oder Klicken setzt den Zeitraum der Suche.';
 const LANE_H = 34;
 const LANE_GAP = 10;
 const AXIS_H = 22;

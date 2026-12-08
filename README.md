@@ -14,7 +14,7 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 
 Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge und Dutch Atlantic Sources erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal und Friedensverträge (auf der Startseite mit dem Gesamtbestand je Jahrzehnt), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal und Friedensverträge (auf der Startseite mit dem Gesamtbestand je Jahrzehnt), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
 Idee und Konzept: Thorsten Wübbena (Eintrag `concept` in `_config.yml`, erscheint im Seitenfuß).
 
@@ -91,12 +91,15 @@ export const beispielSource = {
   support: {                            // was von den gemeinsamen Eingrenzungen umgesetzt wird
     fields: { title: true, person: true },          // fehlende Felder: Suche überall, mit Hinweis
     digital: 'filter',                             // 'filter' | 'all' (alles digitalisiert)
+    duplicates: { of: 'apd', label: 'Archivgut' }, // optional: Teil des Bestands, den eine andere Quelle auch zeigt
   },
 
   async search({ q, from, to, options, filters, cursor, pageSize, signal, config, global }) {
-    // global = { field, digital, digitalRequested, entity }: bereits auf diese Quelle
+    // global = { field, digital, digitalRequested, entity, dedupe }: bereits auf diese Quelle
     // zugeschnitten (siehe assets/js/lib/scope.js); entity ist ein GND-Datensatz oder null
-    // (Namensformen über entityNames() aus assets/js/lib/gnd.js).
+    // (Namensformen über entityNames() aus assets/js/lib/gnd.js). dedupe ist die id der
+    // Quelle aus support.duplicates, wenn sie mitsucht: Dann soll der Adapter diesen Teil
+    // ausblenden; hidesDuplicates(filters, global, options) sagt der Seite, ob er es tut.
     // cursor ist beim ersten Aufruf null, danach der zuletzt zurückgegebene Wert
     return {
       total: 123,                       // Trefferzahl oder null

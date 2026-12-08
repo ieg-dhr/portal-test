@@ -44,7 +44,7 @@ Der Zeitraumfilter nutzt die Felder `begin_time` und `end_time` des Index. Gefun
 
 ## Archivportal-D
 
-Das Archivportal-D ist das Archiv-Teilportal der DDB. Die Seite fragt denselben Index ab, beschränkt auf die Sparte Archiv (`sector_fct:sec_01`), und verlinkt die Treffer auf die Objektseiten des Archivportals. Zusätzlich angezeigt werden Signatur und Gliederungskontext (Bestand, Klassifikation). Wenn DDB und Archivportal-D gleichzeitig aktiv sind, erscheinen Archivalien in beiden Abschnitten; in der DDB lässt sich das mit der Facette Sparte vermeiden.
+Das Archivportal-D ist das Archiv-Teilportal der DDB. Die Seite fragt denselben Index ab, beschränkt auf die Sparte Archiv (`sector_fct:sec_01`), und verlinkt die Treffer auf die Objektseiten des Archivportals. Zusätzlich angezeigt werden Signatur und Gliederungskontext (Bestand, Klassifikation). Sind DDB und Archivportal-D gleichzeitig ausgewählt, schließt die DDB-Abfrage die Sparte Archiv aus (`fq={!tag=dup}-sector_fct:sec_01`), damit keine Archivalie zweimal erscheint. Dieselbe Anfrage zählt die ausgeblendeten Treffer mit (`facet.query={!ex=dup key=hidden}sector_fct:sec_01`); die Zahl steht im Abschnitt DDB. Die Option „Archivgut auch hier zeigen“ hebt den Ausschluss auf, ebenso ein Filter auf eine Sparte der DDB. Die Zeitleiste der Startseite zieht dafür den Bestand des Archivportals-D vom Bestand der DDB ab.
 
 ## Deutsches Zeitungsportal
 

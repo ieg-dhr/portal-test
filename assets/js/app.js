@@ -2,7 +2,7 @@
 
 import { esc, formatCount } from './lib/util.js';
 import { allSources } from './sources/index.js';
-import { createTimeline } from './timeline.js';
+import { createTimeline, DEFAULT_NOTE } from './timeline.js';
 import { planFor, isField } from './lib/scope.js';
 import { suggest, loadEntity, KIND_LABELS, entityNames } from './lib/gnd.js';
 
@@ -224,6 +224,10 @@ toggles.addEventListener('change', (event) => {
     layoutResults();
     renderLedger();
   }
+  // Quellen, die Doppeltes mit der umgeschalteten Quelle ausblenden (DDB ↔ Archivportal-D), neu suchen.
+  for (const s of activeSources()) {
+    if (s.id !== box.value && s.support?.duplicates?.of === box.value) runSource(s.id, false);
+  }
   refreshTimeline();
 });
 
@@ -325,21 +329,58 @@ function bestandHistogram(data, bins) {
   return Promise.resolve({ counts, before, after, total: data.total });
 }
 
+/** Bestand einer Quelle ohne den Teil, den eine andere Quelle zeigt (DDB ohne Archivgut). */
+function bestandWithout(data, other) {
+  const step = data.step || 10;
+  const counts = data.counts.map((n, i) => {
+    const j = (data.start + i * step - other.start) / (other.step || 10);
+    return Math.max(0, n - (Number.isInteger(j) ? other.counts[j] || 0 : 0));
+  });
+  return {
+    ...data,
+    counts,
+    before: Math.max(0, (data.before || 0) - (other.before || 0)),
+    after: Math.max(0, (data.after || 0) - (other.after || 0)),
+    total: Math.max(0, data.total - other.total),
+  };
+}
+
+/** Wird bei dieser Quelle gerade etwas ausgeblendet, das eine andere Quelle zeigt? */
+function dedupeOf(s, plan = planFor(s, scope())) {
+  const of = plan.global.dedupe;
+  if (!of) return null;
+  if (s.hidesDuplicates && !s.hidesDuplicates(state.filters[s.id] || [], plan.global, state.options[s.id] || {})) return null;
+  return { of, label: s.support.duplicates.label };
+}
+
+/** Satz für die Zeitleiste, wenn eine Spur ohne Doppeltes zählt. */
+function dedupeNote(list) {
+  return list
+    .filter(({ dup }) => dup)
+    .map(({ s, dup }) => ` ${s.short} ohne ${dup.label}, das unter ${byId[dup.of]?.short || dup.of} steht.`)
+    .join('');
+}
+
 function refreshHomeTimeline() {
   homeSlot?.append(timelineEl);
-  const lanes = activeSources().filter((s) => bestand[s.id]?.counts?.length);
+  const lanes = activeSources()
+    .filter((s) => bestand[s.id]?.counts?.length)
+    .map((s) => {
+      const dup = dedupeOf(s);
+      return { s, dup: dup && bestand[dup.of] ? dup : null };
+    });
   timelineEl.hidden = !lanes.length || !homeSlot;
   if (timelineEl.hidden) return;
   timeline.update({
     from: state.from,
     to: state.to,
-    note: `Gesamtbestand je Jahrzehnt nach Anfangsjahr, Stand ${siteConfig.bestand.stand}. Ziehen oder Klicken wählt den Zeitraum der Suche.`,
+    note: `Gesamtbestand je Jahrzehnt nach Anfangsjahr, Stand ${siteConfig.bestand.stand}. Ziehen oder Klicken wählt den Zeitraum der Suche.${dedupeNote(lanes)}`,
     steps: [10, 50, 100],
-    lanes: lanes.map((s) => ({
+    lanes: lanes.map(({ s, dup }) => ({
       id: s.id,
       short: s.short,
-      key: `bestand|${siteConfig.bestand.stand}`,
-      histogram: (bins) => bestandHistogram(bestand[s.id], bins),
+      key: `bestand|${siteConfig.bestand.stand}|${dup?.of || ''}`,
+      histogram: (bins) => bestandHistogram(dup ? bestandWithout(bestand[s.id], bestand[dup.of]) : bestand[s.id], bins),
     })),
   });
 }
@@ -356,10 +397,11 @@ function refreshTimeline() {
   timeline.update({
     from: state.from,
     to: state.to,
+    note: DEFAULT_NOTE + dedupeNote(lanes.map(({ s, plan }) => ({ s, dup: dedupeOf(s, plan) }))),
     lanes: lanes.map(({ s, plan }) => ({
       id: s.id,
       short: s.short,
-      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.digital, plan.global.entity?.id]),
+      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.digital, plan.global.entity?.id, plan.global.dedupe]),
       histogram: (bins) => s.dateHistogram({
         q: state.q, options: state.options[s.id], filters: state.filters[s.id] || [], global: plan.global, bins,
       }),
@@ -806,7 +848,7 @@ $('#copy-link')?.addEventListener('click', async (event) => {
 
 /* ---------- GND: Vorschläge beim Tippen und gewählter Datensatz ---------- */
 
-const scope = () => ({ field: state.field, digital: state.digital, entity: state.entity });
+const scope = () => ({ field: state.field, digital: state.digital, entity: state.entity, active: activeSources().map((s) => s.id) });
 
 function clearEntity() {
   state.entity = null;

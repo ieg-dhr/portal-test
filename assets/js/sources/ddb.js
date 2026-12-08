@@ -25,6 +25,12 @@ function decodeXmlEntities(s) {
   return (s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
 }
 
+// Archivgut, das auch das Archivportal-D zeigt. Die Markierung erlaubt, es in
+// einer Facettenabfrage trotzdem zu zählen (Solr-Parameter tag/ex).
+const ARCHIVE = 'sector_fct:sec_01';
+const HIDE_ARCHIVE = `{!tag=dup}-${ARCHIVE}`;
+const COUNT_HIDDEN = `{!ex=dup key=hidden}${ARCHIVE}`;
+
 // Die DDB speichert GND-Verknüpfungen mit http:// statt https://.
 const ddbGnd = (id) => solrPhrase(gndUri(id).replace('https://', 'http://'));
 
@@ -62,18 +68,31 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
     description,
     homepage,
     dateSupport: 'full',
-    options: [],
+    options: archiveOnly ? [] : [
+      { key: 'archiv', label: 'Archivgut auch hier zeigen', type: 'checkbox', default: false, when: (o, g) => !!g.dedupe },
+    ],
     support: {
       fields: { title: true, person: true, place: true },
       digital: 'filter',
+      ...(archiveOnly ? {} : { duplicates: { of: 'apd', label: 'Archivgut' } }),
+    },
+
+    /**
+     * Doppeltes ausblenden? Nur in der DDB, wenn das Archivportal-D mitsucht,
+     * die Option „Archivgut auch hier zeigen“ aus ist und kein Sparten-Filter gilt.
+     * Dann fehlt hier das Archivgut, das unter Archivportal-D steht.
+     */
+    hidesDuplicates(filters = [], global = {}, options = {}) {
+      return !archiveOnly && !!global.dedupe && !options?.archiv && !filters.some((f) => f.field === 'sector_fct');
     },
 
     portalUrl: (q) => `${portalSearch}${encodeURIComponent(q)}`,
 
     /** Filter ohne Zeitraum (für Suche und Zeitleiste gemeinsam). */
-    baseFilters(filters, global = {}) {
+    baseFilters(filters, global = {}, options = {}) {
       const fq = [];
-      if (archiveOnly) fq.push('sector_fct:sec_01');
+      if (archiveOnly) fq.push(ARCHIVE);
+      if (this.hidesDuplicates(filters, global, options)) fq.push(HIDE_ARCHIVE);
       if (global.digital) fq.push('digitalisat:true');
       for (const f of filters) fq.push(`${f.field}:${solrPhrase(f.value)}`);
       return fq;
@@ -83,14 +102,14 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
      * Treffer je Zeitabschnitt (nach Anfangsdatum) für die Zeitleiste.
      * bins: [[vonJahr, bisJahr], …]; zusätzlich gezählt: davor, danach.
      */
-    async dateHistogram({ q, filters, global, bins, signal }) {
+    async dateHistogram({ q, options, filters, global, bins, signal }) {
       const queries = bins.map(([a, b]) => `begin_time:[${ddbDayFromDate(a, 0, 1)} TO ${ddbDayFromDate(b, 11, 31)}]`);
       const before = `begin_time:[* TO ${ddbDayFromDate(bins[0][0], 0, 1) - 1}]`;
       const after = `begin_time:[${ddbDayFromDate(bins.at(-1)[1], 11, 31) + 1} TO *]`;
       const { json } = await ddbSolr('search', {
         q: ddbQuery(q, global),
         rows: 0,
-        fq: this.baseFilters(filters, global),
+        fq: this.baseFilters(filters, global, options),
         facet: 'true',
         'facet.query': [...queries, before, after],
       }, signal);
@@ -103,9 +122,10 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
       };
     },
 
-    async search({ q, from, to, filters, cursor, pageSize, signal, global }) {
+    async search({ q, from, to, options, filters, cursor, pageSize, signal, global }) {
       const start = cursor?.start ?? 0;
-      const fq = this.baseFilters(filters, global);
+      const hiding = this.hidesDuplicates(filters, global, options);
+      const fq = this.baseFilters(filters, global, options);
       const time = ddbTimeFilter(from, to);
       if (time) fq.push(time);
 
@@ -123,6 +143,7 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
           'facet.limit': 8,
           'facet.mincount': 1,
         });
+        if (hiding) params['facet.query'] = COUNT_HIDDEN;
       }
 
       const { json, url } = await ddbSolr('search', params, signal);
@@ -162,6 +183,14 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
           .filter((f) => f.values.length > 1 || filters.some((x) => x.field === f.field))
         : undefined;
 
+      let notice;
+      if (hiding && start === 0) {
+        const hidden = json.facet_counts?.facet_queries?.hidden;
+        if (hidden == null) notice = 'Archivgut ist hier ausgeblendet, weil es unter Archivportal-D steht.';
+        else if (hidden === 1) notice = '1 Treffer aus einem Archiv ist hier ausgeblendet, weil er unter Archivportal-D steht.';
+        else if (hidden > 1) notice = `${new Intl.NumberFormat('de-DE').format(hidden)} Treffer aus Archiven sind hier ausgeblendet, weil sie unter Archivportal-D stehen.`;
+      }
+
       const next = start + docs.length;
       return {
         total,
@@ -169,6 +198,7 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
         facets,
         cursor: next < total && docs.length ? { start: next } : null,
         apiUrl: url,
+        notice,
       };
     },
   };
