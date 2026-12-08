@@ -361,6 +361,16 @@ function dedupeNote(list) {
     .join('');
 }
 
+/** Spuren, die es nur auf der Startseite gibt (keine Zählung je Suche möglich). */
+function homeOnlyNote(list) {
+  const names = list
+    .filter(({ s }) => typeof s.dateHistogram !== 'function')
+    .map(({ s }) => s.short);
+  if (!names.length) return '';
+  const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0];
+  return ` ${joined} ${names.length > 1 ? 'erscheinen' : 'erscheint'} nur hier, nicht nach einer Suche.`;
+}
+
 function refreshHomeTimeline() {
   homeSlot?.append(timelineEl);
   const lanes = activeSources()
@@ -374,8 +384,11 @@ function refreshHomeTimeline() {
   timeline.update({
     from: state.from,
     to: state.to,
-    note: `Gesamtbestand je Jahrzehnt nach Anfangsjahr, Stand ${siteConfig.bestand.stand}. Ziehen oder Klicken wählt den Zeitraum der Suche.${dedupeNote(lanes)}`,
+    note: `Gesamtbestand je Jahrzehnt nach Anfangsjahr, Stand ${siteConfig.bestand.stand}. Ziehen oder Klicken wählt den Zeitraum der Suche.${dedupeNote(lanes)}${homeOnlyNote(lanes)}`,
     steps: [10, 50, 100],
+    // Fest auf die Neuzeit: Einzelne sehr frühe Datierungen (etwa im Culture KG)
+    // würden die Ansicht sonst bis ins Mittelalter dehnen und vergröbern.
+    window: { start: 1450, end: new Date().getFullYear() },
     lanes: lanes.map(({ s, dup }) => ({
       id: s.id,
       short: s.short,

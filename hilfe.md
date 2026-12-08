@@ -42,9 +42,9 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 ## Zeitleiste
 
-Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von DDB, Archivportal-D, Zeitungsportal und Friedensverträgen je Jahrzehnt. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
+Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von DDB, Archivportal-D, Kalliope, Zeitungsportal, Culture Knowledge Graph, Rijksmuseum und Friedensverträgen je Jahrzehnt. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
 
-Über den Ergebnissen zeigt die Zeitleiste für DDB, Archivportal-D, Zeitungsportal und Friedensverträge je eine Spur mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht.
+Über den Ergebnissen zeigt die Zeitleiste für DDB, Archivportal-D, Zeitungsportal, Culture Knowledge Graph und Friedensverträge je eine Spur mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht.
 
 - Ziehen über die Zeitleiste setzt einen Zeitraum, ein Klick wählt einen einzelnen Abschnitt. Die Suche wird dann für alle Quellen mit Zeitraumfilter neu ausgeführt.
 - „Auf Zeitraum vergrößern“ zeigt den gewählten Zeitraum in feineren Schritten, bis hinunter zu einzelnen Jahren. „Gesamte Zeitspanne zeigen“ kehrt zur Übersicht zurück.
@@ -55,7 +55,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, die Friedensverträge und die Transkriptionen von Dutch Atlantic Sources. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für den Culture Knowledge Graph und EGO wird er nicht angewendet; der Abschnitt weist darauf hin.
+Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die Friedensverträge und die Transkriptionen von Dutch Atlantic Sources. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für EGO wird er nicht angewendet; der Abschnitt weist darauf hin.
 
 ## Filter und Optionen
 

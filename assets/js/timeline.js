@@ -135,8 +135,11 @@ export function createTimeline({ root, onSelect }) {
     render();
   }
 
-  /** Neue Suche oder geänderte Filter: Spuren (neu) laden. */
-  async function update({ lanes: nextLanes, from, to, note = DEFAULT_NOTE, steps: nextSteps = STEPS }) {
+  /**
+   * Neue Suche oder geänderte Filter: Spuren (neu) laden.
+   * window: festes Ansichtsfenster { start, end } statt der automatischen Spanne.
+   */
+  async function update({ lanes: nextLanes, from, to, note = DEFAULT_NOTE, steps: nextSteps = STEPS, window: fixed = null }) {
     range = { from, to };
     noteEl.textContent = note;
     steps = nextSteps;
@@ -155,7 +158,7 @@ export function createTimeline({ root, onSelect }) {
       lanes[i].overview = r.status === 'fulfilled' ? r.value : null;
       lanes[i].error = r.status === 'rejected' ? r.reason : null;
     });
-    auto = autoWindow();
+    auto = fixed || autoWindow();
     await loadDetail();
   }
 

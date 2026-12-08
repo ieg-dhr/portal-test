@@ -11,7 +11,13 @@ const PREFIXES = `PREFIX cto: <https://nfdi4culture.de/ontology/>
 PREFIX nfdi: <https://nfdi.fiz-karlsruhe.de/ontology/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX schema: <http://schema.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 `;
+
+// Datierung (cto:CTO_0001073) ist freier Text: „1530“, „1530-1540“, „April 12, 1530“,
+// „ca. 800“, ISO-Intervalle … Als Jahr gilt die erste drei- oder vierstellige Zahl.
+// Ohne solche Zahl („19. century“, „None“) gilt ein Objekt als undatiert.
+const yearOf = (v) => `xsd:integer(REPLACE(STR(${v}), "^.*?([0-9]{3,4}).*$", "$1"))`;
 
 /**
  * Suchbegriffe zerlegen: "Phrasen in Anführungszeichen" bleiben zusammen,
@@ -38,7 +44,7 @@ function terms(q) {
   return out;
 }
 
-function matchPattern(q, withImage, entity) {
+function matchPattern(q, withImage, entity, from = null, to = null) {
   // Mit GND-Datensatz: Eine der Namensformen muss in der Bezeichnung stehen.
   const names = entity ? entityNames(entity, { order: 'both', max: 8 }).map((n) => n.toLowerCase()) : [];
   const filters = names.length
@@ -47,8 +53,12 @@ function matchPattern(q, withImage, entity) {
       .map((t) => `FILTER(${t.negate ? '!' : ''}CONTAINS(LCASE(STR(?label)), ${sparqlString(t.text)}))`)
       .join('\n    ');
   const image = withImage ? '\n    ?item schema:associatedMedia ?m0 . ?m0 cto:CTO_0001021 ?u0 .' : '';
+  const range = [from != null ? `?yf >= ${Number(from)}` : '', to != null ? `?yf <= ${Number(to)}` : ''].filter(Boolean);
+  const period = range.length
+    ? `\n    ?item cto:CTO_0001073 ?pf . BIND(${yearOf('?pf')} AS ?yf) FILTER(${range.join(' && ')})`
+    : '';
   return `?item a cto:CTO_0001005 ; rdfs:label ?label .
-    ${filters}${image}`;
+    ${filters}${image}${period}`;
 }
 
 async function sparql(query, signal, timeout) {
@@ -67,13 +77,42 @@ async function sparql(query, signal, timeout) {
 
 const val = (b, key) => b[key]?.value || '';
 
+/** Zahl der Treffer je Jahr (ohne Zeitraum, damit die Zeitleiste ihn erweitern kann). */
+const yearCache = new Map();
+function yearCounts(q, filters, global) {
+  const feed = filters.find((f) => f.field === 'feed')?.value;
+  const feedPattern = feed ? `\n    ?item cto:CTO_0001006 <${feed.replace(/[<>"\s]/g, '')}> .` : '';
+  const query = `${PREFIXES}
+SELECT ?y (COUNT(DISTINCT ?item) AS ?n) WHERE {
+    ${matchPattern(q, !!global.digital, global.entity || null)}${feedPattern}
+    OPTIONAL { ?item cto:CTO_0001073 ?p . BIND(${yearOf('?p')} AS ?y) }
+} GROUP BY ?y`;
+  if (!yearCache.has(query)) {
+    if (yearCache.size > 20) yearCache.delete(yearCache.keys().next().value);
+    const promise = sparql(query, undefined, 60000).then((rows) => {
+      const byYear = [];
+      let undated = 0;
+      for (const b of rows) {
+        const n = Number(val(b, 'n')) || 0;
+        const y = Number.parseInt(val(b, 'y'), 10);
+        if (Number.isFinite(y)) byYear.push([y, n]);
+        else undated += n;
+      }
+      return { byYear, undated };
+    });
+    promise.catch(() => yearCache.delete(query));
+    yearCache.set(query, promise);
+  }
+  return yearCache.get(query);
+}
+
 export const ckgSource = {
   id: 'ckg',
   name: 'Culture Knowledge Graph',
   short: 'Culture KG',
   description: 'Forschungsdaten aus den Datenfeeds der NFDI4Culture-Community (SPARQL).',
   homepage: 'https://nfdi4culture.de/resources/knowledge-graph.html',
-  dateSupport: 'none',
+  dateSupport: 'full',
   options: [],
   // Durchsucht wird nur die Bezeichnung; sie entspricht dem Titel.
   // „Nur mit Digitalisat“ heißt hier: mit verknüpfter Abbildung.
@@ -81,7 +120,32 @@ export const ckgSource = {
 
   portalUrl: () => 'https://nfdi4culture.de/resources/knowledge-graph.html',
 
-  async search({ q, filters, cursor, pageSize, signal, global = {} }) {
+  /**
+   * Treffer je Jahr in einer einzigen Abfrage; daraus bildet die Zeitleiste
+   * beliebige Abschnitte. Das Ergebnis wird je Suche zwischengespeichert,
+   * weil die Zeitleiste erst eine Übersicht und dann feinere Abschnitte anfordert.
+   */
+  async dateHistogram({ q, filters = [], global = {}, bins }) {
+    // Nur Operatoren, kein Suchwort: nicht den ganzen Graphen zählen.
+    if (!global.entity && !terms(q).some((t) => !t.negate)) return { counts: bins.map(() => 0), before: 0, after: 0, total: 0 };
+    const years = await yearCounts(q, filters, global);
+    const counts = bins.map(() => 0);
+    let before = 0;
+    let after = 0;
+    let total = years.undated;
+    for (const [y, n] of years.byYear) {
+      total += n;
+      if (y < bins[0][0]) before += n;
+      else if (y > bins.at(-1)[1]) after += n;
+      else {
+        const i = bins.findIndex(([a, b]) => y >= a && y <= b);
+        if (i !== -1) counts[i] += n;
+      }
+    }
+    return { counts, before, after, total };
+  },
+
+  async search({ q, from, to, filters, cursor, pageSize, signal, global = {} }) {
     const withImage = !!global.digital;
     const entity = global.entity || null;
     if (!entity && !terms(q).some((t) => !t.negate)) {
@@ -90,7 +154,7 @@ export const ckgSource = {
     const offset = cursor?.offset ?? 0;
     const feed = filters.find((f) => f.field === 'feed')?.value;
     const feedPattern = feed ? `\n    ?item cto:CTO_0001006 <${feed.replace(/[<>"\s]/g, '')}> .` : '';
-    const match = matchPattern(q, withImage, entity) + feedPattern;
+    const match = matchPattern(q, withImage, entity, from, to) + feedPattern;
 
     const query = `${PREFIXES}
 SELECT ?item ?label (SAMPLE(?url_) AS ?url) (SAMPLE(?feedLabel_) AS ?feedLabel)
@@ -132,7 +196,7 @@ GROUP BY ?item ?label`;
       // sehr häufigen Wörtern einige Sekunden dauern, daher nachgelagert.
       const countQuery = `${PREFIXES}
 SELECT ?feed (SAMPLE(?fl) AS ?feedLabel) (COUNT(DISTINCT ?item) AS ?n) WHERE {
-    ${matchPattern(q, withImage, entity)}
+    ${matchPattern(q, withImage, entity, from, to)}
     OPTIONAL { ?item cto:CTO_0001006 ?feed . OPTIONAL { ?feed rdfs:label ?fl } }
 } GROUP BY ?feed ORDER BY DESC(?n)`;
       const counts = sparql(countQuery, signal, 60000).then((bindings) =>

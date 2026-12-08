@@ -1,6 +1,7 @@
 // Erzeugt _data/bestand.json neu: Objekte je Jahrzehnt für die Zeitleiste der Startseite.
 // Aufruf im Hauptordner des Repositorys (Node 18 oder neuer):  node tools/bestand.mjs
-// Danach die geänderte Datei _data/bestand.json hochladen. Dauer: etwa eine Minute.
+// Danach die geänderte Datei _data/bestand.json hochladen. Dauer: etwa fünf Minuten,
+// fast alles davon für Kalliope (eine Anfrage je Jahrzehnt, jede einige Sekunden).
 
 import { writeFile } from 'node:fs/promises';
 import { ddbDayFromDate } from '../assets/js/sources/ddb-api.js';
@@ -43,6 +44,70 @@ async function zp() {
   return { start: 1600, step: 10, total: j.response.numFound, before: 0, after: 0, counts };
 }
 
+/** Kalliope: eine Zählanfrage (SRU, maximumRecords=0) je Jahrzehnt. Stücke mit
+ *  Laufzeit zählen in jedem Jahrzehnt, das sie berühren. */
+async function kalliope() {
+  const count = async (query) => {
+    const p = new URLSearchParams({ version: '1.2', operation: 'searchRetrieve', query, maximumRecords: '0', recordSchema: 'mods37' });
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const text = await (await fetch(`https://kalliope-verbund.info/sru?${p}`, { signal: AbortSignal.timeout(60000) })).text();
+        const m = /numberOfRecords>(\d+)/.exec(text);
+        if (m) return Number(m[1]);
+      } catch { /* erneut versuchen */ }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    throw new Error(`Kalliope antwortet nicht: ${query}`);
+  };
+  const jobs = [];
+  for (let y = 1000; y < END; y += 10) jobs.push(`ead.unitdate>=${y} AND ead.unitdate<=${y + 9}`);
+  const counts = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < jobs.length) { const i = next++; counts[i] = await count(jobs[i]); }
+  }));
+  const [before, after, total] = await Promise.all([
+    count('ead.unitdate<=999'), count(`ead.unitdate>=${END}`), count('ead.unitdate>=1'),
+  ]);
+  return { start: 1000, step: 10, total, before, after, counts };
+}
+
+/** Rijksmuseum: Search API mit creationDate-Muster je Jahrzehnt („164*“). */
+async function rijks() {
+  const counts = [];
+  for (let y = 1000; y < END; y += 10) {
+    const j = await json(`https://data.rijksmuseum.nl/search/collection?creationDate=${String(y).slice(0, 3)}*`);
+    counts.push(j.partOf?.totalItems ?? 0);
+  }
+  return { start: 1000, step: 10, total: counts.reduce((a, b) => a + b, 0), before: 0, after: 0, counts };
+}
+
+/** Culture Knowledge Graph: Jahre aller Objekte in einer SPARQL-Abfrage. */
+async function ckg() {
+  const query = `PREFIX cto: <https://nfdi4culture.de/ontology/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?y (COUNT(?item) AS ?n) WHERE { ?item a cto:CTO_0001005 .
+  OPTIONAL { ?item cto:CTO_0001073 ?p . BIND(xsd:integer(REPLACE(STR(?p), "^.*?([0-9]{3,4}).*$", "$1")) AS ?y) } } GROUP BY ?y`;
+  const r = await fetch('https://nfdi4culture.de/sparql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/sparql-results+json' },
+    body: new URLSearchParams({ query }),
+  });
+  const rows = (await r.json()).results.bindings;
+  const counts = new Array((END - START) / 10).fill(0);
+  let before = 0; let after = 0; let total = 0;
+  for (const b of rows) {
+    const n = Number(b.n.value);
+    total += n;
+    if (!b.y) continue;
+    const y = Number(b.y.value);
+    if (y < START) before += n;
+    else if (y >= END) after += n;
+    else counts[Math.floor((y - START) / 10)] += n;
+  }
+  return { start: START, step: 10, total, before, after, counts };
+}
+
 /** Friedensverträge: Datendatei des Portals. */
 async function friver() {
   const docs = Object.values(await json('https://friedensvertraege.ieg-mainz.de/data.json'));
@@ -57,11 +122,14 @@ async function friver() {
 const month = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(new Date());
 const out = {
   stand: month,
-  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr, für die Zeitleiste der Startseite. Erzeugt mit einer Abfrage je Quelle; neu erzeugen mit tools/bestand.mjs.',
+  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope: nach Laufzeit), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
   sources: {
     ddb: await ddb(),
     apd: await ddb('sector_fct:sec_01'),
+    kalliope: await kalliope(),
     zp: await zp(),
+    ckg: await ckg(),
+    rijks: await rijks(),
     friver: await friver(),
   },
 };
