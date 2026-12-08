@@ -116,23 +116,30 @@ export function createTimeline({ root, onSelect }) {
 
   async function loadDetail() {
     const win = zoom || auto;
-    if (!win) { bins = []; render(); return; }
+    if (!win) { bins = []; loading = false; render(); return; }
     const my = token;
     const next = makeBins(win);
     const binsKey = `${next[0][0]}-${next.at(-1)[1]}-${next[0][1] - next[0][0] + 1}`;
-    loading = true;
-    render();
-    const results = await Promise.allSettled(lanes.map((lane) => cached(lane, binsKey, next)));
-    if (my !== token) return;
+    // Jede Spur erscheint, sobald ihre Zählung da ist; langsame Quellen
+    // (etwa der Culture Knowledge Graph) halten die übrigen nicht auf.
     bins = next;
-    results.forEach((r, i) => {
-      lanes[i].detail = r.status === 'fulfilled' ? r.value : null;
-      lanes[i].error = r.status === 'rejected' ? r.reason : lanes[i].error;
-    });
-    loading = false;
+    for (const lane of lanes) lane.detail = null;
+    loading = true;
     cursor = null;
     anchor = null;
     render();
+    let pending = lanes.length;
+    await Promise.allSettled(lanes.map((lane) => cached(lane, binsKey, next)
+      .then(
+        (value) => { if (my === token) { lane.detail = value; lane.error = null; } },
+        (error) => { if (my === token) { lane.detail = null; lane.error = error; } },
+      )
+      .finally(() => {
+        if (my !== token) return;
+        pending -= 1;
+        loading = pending > 0;
+        render();
+      })));
   }
 
   /**
@@ -152,12 +159,28 @@ export function createTimeline({ root, onSelect }) {
     bins = [];
     loading = true;
     render();
-    const results = await Promise.allSettled(lanes.map((lane) => cached(lane, 'overview', OVERVIEW)));
-    if (my !== token) return;
-    results.forEach((r, i) => {
-      lanes[i].overview = r.status === 'fulfilled' ? r.value : null;
-      lanes[i].error = r.status === 'rejected' ? r.reason : null;
-    });
+    if (!fixed) {
+      // Übersicht für die automatische Spanne. Höchstens 2,5 Sekunden auf langsame
+      // Spuren warten; sie erscheinen dann später im schon gewählten Fenster.
+      const all = Promise.allSettled(lanes.map((lane) => cached(lane, 'overview', OVERVIEW).then(
+        (value) => { lane.overview = value; },
+        (error) => { lane.error = error; },
+      )));
+      await Promise.race([all, new Promise((resolve) => { setTimeout(resolve, 2500); })]);
+      if (my !== token) return;
+      if (!lanes.some((l) => l.overview)) await all;
+      if (my !== token) return;
+      // Kommt eine Übersicht später und verschiebt die Spanne, neu einteilen
+      // (sofern niemand inzwischen selbst vergrößert hat).
+      all.then(() => {
+        if (my !== token || zoom || fixed) return;
+        const later = autoWindow();
+        if (later && auto && (later.start !== auto.start || later.end !== auto.end)) {
+          auto = later;
+          loadDetail();
+        }
+      });
+    }
     auto = fixed || autoWindow();
     await loadDetail();
   }
