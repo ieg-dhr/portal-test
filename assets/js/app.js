@@ -627,7 +627,7 @@ function renderSection(id, { focusNew = false } = {}) {
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
 
   // Kopf
-  const portalLabel = { ddb: 'In der DDB öffnen', apd: 'Im Archivportal-D öffnen', zp: 'Im Zeitungsportal öffnen', ckg: 'SPARQL-Endpunkt öffnen', rijks: 'Beim Rijksmuseum öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen' }[id] || 'Im Portal öffnen';
+  const portalLabel = { apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
     <h2 id="h-${id}">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>

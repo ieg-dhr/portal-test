@@ -7,6 +7,7 @@ import { ddbSource, apdSource } from './ddb.js';
 import { ckgSource } from './ckg.js';
 import { friverSource } from './friedensvertraege.js';
 import { kalliopeSource } from './kalliope.js';
+import { radar4memorySource } from './radar4memory.js';
 import { rijksmuseumSource } from './rijksmuseum.js';
 import { zeitungsportalSource } from './zeitungsportal.js';
 
@@ -16,6 +17,7 @@ export const allSources = [
   ddbSource,
   friverSource,
   kalliopeSource,
+  radar4memorySource,
   rijksmuseumSource,
   zeitungsportalSource,
 ];

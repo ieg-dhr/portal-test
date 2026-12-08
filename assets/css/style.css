@@ -41,13 +41,14 @@
   --danger: #9b2c1f;
 
   /* Quellen: Abstufungen von Bordeaux, Rosé und warmem Grau */
-  --c-ddb: #8d1c3f;
   --c-apd: #7a6a5c;
-  --c-zp: #b4506e;
   --c-ckg: #4f4a45;
-  --c-rijks: #5e1229;
+  --c-ddb: #8d1c3f;
   --c-friver: #8f8378;
   --c-kalliope: #6f5546;
+  --c-r4m: #a3687b;
+  --c-rijks: #5e1229;
+  --c-zp: #b4506e;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -56,13 +57,14 @@
   --measure: 68ch;
 }
 
-[data-src="ddb"] { --c: var(--c-ddb); }
 [data-src="apd"] { --c: var(--c-apd); }
-[data-src="zp"] { --c: var(--c-zp); }
 [data-src="ckg"] { --c: var(--c-ckg); }
-[data-src="rijks"] { --c: var(--c-rijks); }
+[data-src="ddb"] { --c: var(--c-ddb); }
 [data-src="friver"] { --c: var(--c-friver); }
 [data-src="kalliope"] { --c: var(--c-kalliope); }
+[data-src="r4m"] { --c: var(--c-r4m); }
+[data-src="rijks"] { --c: var(--c-rijks); }
+[data-src="zp"] { --c: var(--c-zp); }
 
 *, *::before, *::after { box-sizing: border-box; }
 

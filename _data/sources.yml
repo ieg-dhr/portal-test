@@ -38,6 +38,14 @@
   # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Katalog.
   proxy: "https://portal-test.wuebbena.workers.dev"
 
+- id: r4m          # RADAR4Memory (Forschungsdaten, FIZ Karlsruhe)
+  enabled: true
+  default_on: true
+  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md):
+  # RADAR erlaubt keine Abfragen aus dem Browser.
+  # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Repositorium.
+  proxy: "https://portal-test.wuebbena.workers.dev"
+
 - id: rijks        # Rijksmuseum Amsterdam
   enabled: true
   default_on: true

@@ -1,11 +1,12 @@
-# Proxy für die Friedensverträge und Kalliope
+# Proxy für die Friedensverträge, Kalliope und RADAR4Memory
 
-Zwei Quellen lassen sich nicht direkt aus dem Browser abfragen:
+Drei Quellen lassen sich nicht direkt aus dem Browser abfragen:
 
 - **Europäische Friedensverträge der Vormoderne (IEG):** Das Portal stellt alle Verträge als eine Datei bereit (`https://friedensvertraege.ieg-mainz.de/data.json`), sendet dafür aber keine CORS-Header. Andere Websites dürfen sie deshalb nicht laden.
 - **Kalliope-Verbund:** Die SRU-Schnittstelle (`https://kalliope-verbund.info/sru`) sendet keine CORS-Header.
+- **RADAR4Memory:** Die Suche der Weboberfläche (`https://radar4memory.radar-service.eu/radar/ajax/searchEntities`) sendet keine CORS-Header.
 
-Der Worker in diesem Ordner übernimmt beide. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
+Der Worker in diesem Ordner übernimmt alle drei. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
 
 ## Einrichtung im Cloudflare-Dashboard (ohne Kommandozeile)
 
@@ -13,7 +14,7 @@ Der Worker in diesem Ordner übernimmt beide. Ohne ihn zeigt die Quellensuche f�
 2. **Workers & Pages** → **Create** → **Create Worker**, einen Namen vergeben (z. B. `quellensuche-proxy`) und **Deploy** wählen.
 3. **Edit code**, den Inhalt von `cloudflare-worker.js` vollständig einfügen und erneut **Deploy** wählen.
 4. Unter **Settings** → **Variables and Secrets** eine Variable `ALLOWED_ORIGINS` anlegen, Wert z. B. `https://ihr-name.github.io,http://localhost:4000`: die Adresse Ihrer GitHub-Pages-Seite ohne Pfad und ohne Schrägstrich am Ende. Speichern und neu deployen.
-5. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver` **und** `kalliope` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
+5. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver`, `kalliope` **und** `r4m` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
 
 Die Bezeichnungen im Cloudflare-Dashboard ändern sich gelegentlich; die Schritte bleiben im Kern gleich.
 
@@ -48,7 +49,8 @@ Die Adresse des Workers mit angehängtem `/friver/data.json` im Browser öffnen,
 - Er beantwortet nur Anfragen von den Websites in `ALLOWED_ORIGINS`.
 - **Friedensverträge:** Er reicht unter `/friver/data.json` genau eine Datei unverändert durch, nur lesend. Ob die Datei seit dem letzten Laden geändert wurde, prüft er beim Portal (ETag), sodass Browser eine schon geladene Kopie weiterverwenden können. Die Suche selbst läuft im Browser.
 - **Kalliope:** Er reicht unter `/kalliope/sru` nur Suchanfragen (`operation=searchRetrieve`) mit den Parametern `version`, `query`, `startRecord`, `maximumRecords` (höchstens 50) und `recordSchema` an die SRU-Schnittstelle weiter, nur lesend. Antwortet Kalliope nicht, versucht er es einmal erneut. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache, sodass wiederholte Suchen Kalliope nicht erneut belasten.
-- Er speichert und protokolliert nichts.
+- **RADAR4Memory:** Er reicht unter `/radar4memory/search` nur die Suche der Weboberfläche mit den Parametern `query`, `maxNumOfRecords` (10, 20, 50 oder 100), `selectedPage`, `offset` und `sort` (Publikationsdatum) weiter, nur lesend. Antwortet RADAR nicht, versucht er es einmal erneut; erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
+- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope und RADAR4Memory im Cache von Cloudflare, eine Stunde lang.
 
 ## Hinweise zu den Friedensverträgen
 
@@ -58,4 +60,4 @@ Einfacher wäre es ohne Proxy: Sendet friedensvertraege.ieg-mainz.de für `data.
 
 ## Andere Infrastruktur
 
-Die Anfragen laufen über Cloudflare. Wenn das in Ihrer Einrichtung nicht gewünscht ist, eignet sich auch ein eigener kleiner Server: Er muss die beiden Pfade wie der Worker weiterleiten und für Ihre Website den Header `Access-Control-Allow-Origin` setzen.
+Die Anfragen laufen über Cloudflare. Wenn das in Ihrer Einrichtung nicht gewünscht ist, eignet sich auch ein eigener kleiner Server: Er muss die drei Pfade wie der Worker weiterleiten und für Ihre Website den Header `Access-Control-Allow-Origin` setzen.

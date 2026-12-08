@@ -11,8 +11,14 @@
 //    Liste von Parametern durch, wiederholt sie einmal, wenn Kalliope nicht
 //    antwortet, und hält Antworten eine Stunde im Cache von Cloudflare.
 //
+// 3. RADAR4Memory (Pfad /radar4memory/search)
+//    Die Suche der Weboberfläche von radar4memory.radar-service.eu liefert nur
+//    Datensätze von RADAR4Memory, sendet aber keine CORS-Header. Der Worker
+//    reicht nur diese Suche mit einer festen Liste von Parametern durch.
+//
 // Der Worker antwortet nur Websites aus ALLOWED_ORIGINS. Er protokolliert
-// nichts; gespeichert werden nur Kalliope-Antworten im Cache (eine Stunde).
+// nichts; gespeichert werden nur Antworten von Kalliope und RADAR4Memory im
+// Cache von Cloudflare (eine Stunde).
 //
 // Einstellung (Umgebungsvariable des Workers):
 //   ALLOWED_ORIGINS = https://ihr-name.github.io,http://localhost:4000
@@ -28,6 +34,49 @@ const SRU_PARAMS = {
   maximumRecords: /^\d{1,3}$/,
   recordSchema: /^(mods37|mods|dc)$/,
 };
+
+const R4M_SEARCH = 'https://radar4memory.radar-service.eu/radar/ajax/searchEntities';
+const R4M_PARAMS = {
+  query: /^[\s\S]{0,500}$/,
+  maxNumOfRecords: /^(10|20|50|100)$/,
+  selectedPage: /^\d{1,4}$/,
+  offset: /^\d{1,6}$/,
+  sort: /^technicalMetadata\.archiveDate\/sort\.(descending|ascending)$/,
+};
+
+/** GET mit festen Parametern durchreichen; einmal wiederholen, Erfolg eine Stunde cachen. */
+async function passThrough(request, cors, { base, rules, accept, contentType, name }) {
+  if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
+  const params = new URLSearchParams();
+  for (const [key, value] of new URL(request.url).searchParams) {
+    if (!rules[key]?.test(value)) return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
+    params.set(key, value);
+  }
+  const init = {
+    headers: { Accept: accept, 'Accept-Language': 'de', 'User-Agent': 'Quellensuche-Proxy (Cloudflare Worker)' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '300-599': 0 } },
+  };
+  let upstream = null;
+  for (let attempt = 0; attempt < 2 && !upstream; attempt += 1) {
+    try {
+      const response = await fetch(`${base}?${params}`, init);
+      if (response.status < 500 || attempt === 1) upstream = response;
+    } catch {
+      upstream = null;
+    }
+  }
+  if (!upstream) return plain(`${name} ist nicht erreichbar.`, 502, cors);
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: { ...cors, 'Content-Type': contentType, 'Cache-Control': 'public, max-age=600' },
+  });
+}
+
+async function radar4memory(request, cors) {
+  return passThrough(request, cors, {
+    base: R4M_SEARCH, rules: R4M_PARAMS, accept: 'text/html', contentType: 'text/html; charset=utf-8', name: 'RADAR4Memory',
+  });
+}
 
 function corsHeaders(origin, allowed) {
   if (!allowed) return { Vary: 'Origin' };
@@ -128,6 +177,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/friver/data.json') return friver(request, cors);
     if (url.pathname === '/kalliope/sru') return kalliope(request, cors);
+    if (url.pathname === '/radar4memory/search') return radar4memory(request, cors);
     return plain('Pfad nicht freigegeben.', 404, cors);
   },
 };

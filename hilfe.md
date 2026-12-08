@@ -10,12 +10,12 @@ permalink: /hilfe/
 
 Die Anfrage wird an jede Quelle in deren eigener Suchsprache weitergegeben. Darum verhalten sich dieselben Eingaben nicht überall gleich.
 
-| Eingabe | DDB, Archivportal-D, Zeitungsportal | Culture Knowledge Graph | Rijksmuseum | Friedensverträge |
+| Eingabe | Archivportal-D, DDB, Zeitungsportal | Culture Knowledge Graph | Friedensverträge | Rijksmuseum |
 |---|---|---|---|---|
-| `Lola Montez` | beide Wörter | beide Zeichenfolgen in der Bezeichnung | ganze Wörter im gewählten Feld | beide Zeichenfolgen |
-| `"Lola Montez"` | Phrase | Phrase | wie ohne Anführungszeichen | Phrase |
-| `Kolonial*` | Trunkierung | findet „Kolonial“ auch innerhalb von Wörtern | keine Trunkierung, der Stern wird ignoriert | findet auch Wortteile, der Stern wird ignoriert |
-| `Bismarck NOT Otto` | Ausschluss | Ausschluss | nicht unterstützt | Ausschluss, auch `-Otto` |
+| `Lola Montez` | beide Wörter | beide Zeichenfolgen in der Bezeichnung | beide Zeichenfolgen | ganze Wörter im gewählten Feld |
+| `"Lola Montez"` | Phrase | Phrase | Phrase | wie ohne Anführungszeichen |
+| `Kolonial*` | Trunkierung | findet „Kolonial“ auch innerhalb von Wörtern | findet auch Wortteile, der Stern wird ignoriert | keine Trunkierung, der Stern wird ignoriert |
+| `Bismarck NOT Otto` | Ausschluss | Ausschluss | Ausschluss, auch `-Otto` | nicht unterstützt |
 | `Lola OR Montez` | eines der Wörter | wird wie beide Wörter behandelt | nicht unterstützt | nicht unterstützt |
 | `title:Goethe` | Suche in einem Solr-Feld | nicht unterstützt | nicht unterstützt | nicht unterstützt |
 
@@ -23,11 +23,13 @@ In den Friedensverträgen zeigt `*` allein alle Verträge; zusammen mit Zeitraum
 
 Kalliope versteht die Suchsprache CQL: Mehrere Wörter müssen alle vorkommen, `"Martin Luther"` ist eine Phrase, `*` trunkiert, `OR` und `NOT` verknüpfen. Eigene Anfragen mit Indizes wie `ead.genre=="Brief" AND Luther` werden unverändert weitergegeben.
 
+RADAR4Memory sucht nach allen eingegebenen Wörtern. `AND`, `OR` und `NOT` beantwortet die Suche mit einem Fehler; die Seite entfernt sie deshalb und weist darauf hin. Phrasen in Anführungszeichen und ein vorangestelltes Minus wirken dort nicht.
+
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
 ## Personen und Orte aus der GND
 
-Beim Tippen ab drei Zeichen schlägt die Seite Personen, Orte und Körperschaften aus der Gemeinsamen Normdatei (GND) vor, abgefragt über [lobid-gnd](https://lobid.org/gnd) des hbz. Ein Vorschlag wird per Klick oder mit Pfeiltasten und Eingabetaste übernommen; Escape schließt die Liste. Dann sucht jede Quelle nach allen Namensformen des Datensatzes in lateinischer Schrift, die DDB, das Archivportal-D und die Friedensverträge zusätzlich nach der GND-Nummer. Für Petrus Stuyvesant etwa findet die Suche so auch „Peter“ und „Pieter Stuyvesant“.
+Beim Tippen ab drei Zeichen schlägt die Seite Personen, Orte und Körperschaften aus der Gemeinsamen Normdatei (GND) vor, abgefragt über [lobid-gnd](https://lobid.org/gnd) des hbz. Ein Vorschlag wird per Klick oder mit Pfeiltasten und Eingabetaste übernommen; Escape schließt die Liste. Dann sucht jede Quelle nach allen Namensformen des Datensatzes in lateinischer Schrift, das Archivportal-D, die DDB, die Friedensverträge und Kalliope zusätzlich nach der GND-Nummer. Für Petrus Stuyvesant etwa findet die Suche so auch „Peter“ und „Pieter Stuyvesant“.
 
 Bekannte Personen erscheinen schneller, wenn Vor- und Nachname eingegeben werden (`Martin Luther` statt `Luther`). Steht unter „Suchen in“ Person oder Ort, schlägt die Seite nur Personen bzw. nur Orte vor. Den Bezug zur GND hebt „GND-Bezug entfernen“ auf, ebenso jede Änderung am Suchtext. Wie jede Quelle die Namensformen verwendet, steht auf der Seite [Quellen]({{ '/quellen/' | relative_url }}#gemeinsame-eingrenzungen).
 
@@ -53,7 +55,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung) und die Friedensverträge. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst.
+Der Zeitraum gilt für das Archivportal-D, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit) und das Zeitungsportal. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory kennt keinen Zeitraum; der Abschnitt weist darauf hin.
 
 ## Filter und Optionen
 
@@ -86,4 +88,4 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `digital` | nur mit Digitalisat | `digital=1` |
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 
-Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `friver` (Friedensverträge), `kalliope` (Kalliope), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).
+Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).
