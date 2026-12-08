@@ -34,16 +34,6 @@ layout: default
               <option value="place">Ort</option>
             </select>
           </label>
-          <label>Art
-            <select id="genre" name="art">
-              <option value="">alle Arten</option>
-              <option value="archiv">Archivgut</option>
-              <option value="schrift">Bücher und Schriften</option>
-              <option value="bild">Bilder</option>
-              <option value="objekt">Objekte</option>
-              <option value="zeitung">Zeitungen</option>
-            </select>
-          </label>
           <label class="check"><input id="digital" name="digital" type="checkbox"> nur mit Digitalisat</label>
         </div>
       </fieldset>
@@ -67,6 +57,9 @@ layout: default
   <p id="search-status" class="search-status" role="status"></p>
 </section>
 
+<!-- Auf der Startseite steht hier die Zeitleiste des Gesamtbestands, nach einer Suche wandert sie zu den Treffern. -->
+<div id="home-timeline" class="home-timeline"></div>
+
 <section id="intro" class="intro" aria-labelledby="intro-heading">
   <h2 id="intro-heading">Durchsuchte Bestände</h2>
   <ul id="intro-sources" class="intro-sources"></ul>
@@ -77,7 +70,7 @@ layout: default
     <a href="?q=Kolonialausstellung&amp;von=1890&amp;bis=1900">Kolonialausstellung zwischen 1890 und 1900</a>,
     <a href="?q=Nachtwacht&amp;quellen=rijks,ckg">Nachtwacht im Rijksmuseum und im Culture Knowledge Graph</a>,
     <a href="?q=Stuyvesant%2C+Petrus&amp;gnd=118757660">Petrus Stuyvesant mit allen Namensformen aus der GND</a>,
-    <a href="?q=M%C3%BCnster&amp;feld=place&amp;art=bild&amp;digital=1">Bilder mit dem Ort Münster</a>.
+    <a href="?q=M%C3%BCnster&amp;feld=place&amp;digital=1">Digitalisate mit dem Ort Münster</a>.
     Jede Suche hat eine eigene Adresse und lässt sich als Lesezeichen speichern oder weitergeben.
   </p>
 </section>
@@ -101,5 +94,5 @@ layout: default
   <p>Die Suche braucht JavaScript, weil sie die Schnittstellen der Portale direkt aus dem Browser abfragt.</p>
 </noscript>
 
-<script id="site-config" type="application/json">{"page_size": {{ site.quellensuche.page_size | default: 10 }}, "sources": {{ site.data.sources | jsonify }}}</script>
+<script id="site-config" type="application/json">{"page_size": {{ site.quellensuche.page_size | default: 10 }}, "sources": {{ site.data.sources | jsonify }}, "bestand": {{ site.data.bestand | jsonify }}}</script>
 <script type="module" src="{{ '/assets/js/app.js' | relative_url }}"></script>

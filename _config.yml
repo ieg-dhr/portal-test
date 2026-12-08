@@ -40,5 +40,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - proxy/
+  - tools/
   - vendor/
   - node_modules/

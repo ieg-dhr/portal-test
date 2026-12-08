@@ -37,7 +37,6 @@ export const zeitungsportalSource = {
   support: {
     fields: { title: true },
     digital: 'all',
-    genres: { zeitung: 'all', archiv: 'none', schrift: 'none', bild: 'none', objekt: 'none' },
   },
 
   portalUrl: (q) => `https://www.deutsche-digitale-bibliothek.de/newspaper/search?${new URLSearchParams({ query: q })}`,

@@ -25,26 +25,6 @@ function decodeXmlEntities(s) {
   return (s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
 }
 
-// Objektarten aus dem Feld objecttype_fct, ermittelt aus den häufigsten Werten des Index (Dezember 2026).
-const IMAGE_TYPES = ['Fotografie', 'Bild', 'Bild / Fotografie', 'Bilder', 'Foto', 'Positiv', 'Negativ', 'Diapositiv',
-  'Glasdiapositiv', 'Kontaktbogen', 'Zeichnung', 'Skizze', 'Druckgrafik', 'Druckgraphik', 'Grafik', 'Gemälde',
-  'Aquarell', 'Postkarte', 'Ansichtskarte', 'Ansichtskarte / Motivkarte', 'Illustration', 'Plakat', 'Porträt',
-  'Einzelporträt', 'Karikatur', 'Lithografie', 'Lithographie', 'Kupferstich', 'Radierung', 'Holzschnitt', 'Luftbild'];
-const PRINT_TYPES = ['Monografie', 'Buch', 'Druck', 'Druckschrift', 'Drucksache', 'Flugblatt', 'Flugschrift',
-  'Broschüre', 'Band (Publikation)', 'Kapitel', 'Abschnitt (Publikation)', 'Aufsatz', 'Aufsatzsammlung', 'Artikel',
-  'Hochschulschrift', 'Konferenzschrift', 'Handschrift', 'Noten (Musik)'];
-const NEWSPAPER_TYPES = ['Zeitungsausgabe', 'Zeitung', 'Zeitschrift', 'Zeitungsausschnitt'];
-const OBJECT_TYPES = ['Münze', 'Medaille', 'Objekt'];
-const anyOf = (field, values) => `${field}:(${values.map(solrPhrase).join(' OR ')})`;
-
-const GENRE_FILTERS = {
-  archiv: 'sector_fct:sec_01',
-  schrift: `(sector_fct:sec_02 OR ${anyOf('objecttype_fct', PRINT_TYPES)})`,
-  bild: anyOf('objecttype_fct', IMAGE_TYPES),
-  objekt: `+(sector_fct:sec_06 OR ${anyOf('objecttype_fct', OBJECT_TYPES)}) -${anyOf('objecttype_fct', IMAGE_TYPES)}`,
-  zeitung: anyOf('objecttype_fct', NEWSPAPER_TYPES),
-};
-
 // Die DDB speichert GND-Verknüpfungen mit http:// statt https://.
 const ddbGnd = (id) => solrPhrase(gndUri(id).replace('https://', 'http://'));
 
@@ -86,9 +66,6 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
     support: {
       fields: { title: true, person: true, place: true },
       digital: 'filter',
-      genres: archiveOnly
-        ? { archiv: 'all', schrift: 'filter', bild: 'filter', objekt: 'filter', zeitung: 'filter' }
-        : { archiv: 'filter', schrift: 'filter', bild: 'filter', objekt: 'filter', zeitung: 'filter' },
     },
 
     portalUrl: (q) => `${portalSearch}${encodeURIComponent(q)}`,
@@ -98,9 +75,6 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
       const fq = [];
       if (archiveOnly) fq.push('sector_fct:sec_01');
       if (global.digital) fq.push('digitalisat:true');
-      if (global.genre && GENRE_FILTERS[global.genre] && !(archiveOnly && global.genre === 'archiv')) {
-        fq.push(GENRE_FILTERS[global.genre]);
-      }
       for (const f of filters) fq.push(`${f.field}:${solrPhrase(f.value)}`);
       return fq;
     },

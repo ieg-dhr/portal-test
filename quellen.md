@@ -20,19 +20,17 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 
 ## Gemeinsame Eingrenzungen
 
-„Suchen in“, „Art“, „nur mit Digitalisat“ und ein gewählter GND-Datensatz gelten für alle Quellen. Die Seite übersetzt sie in die Möglichkeiten der jeweiligen Schnittstelle:
+„Suchen in“, „nur mit Digitalisat“ und ein gewählter GND-Datensatz gelten für alle Quellen. Die Seite übersetzt sie in die Möglichkeiten der jeweiligen Schnittstelle:
 
-| Quelle | Titel | Person | Ort | Art | nur mit Digitalisat | GND-Datensatz |
-|---|---|---|---|---|---|---|
-| DDB | Titel | beteiligte Personen und Körperschaften | Ortsangaben | über Sparte und Objektart | ja | GND-Nummer und Namensformen |
-| Archivportal-D | wie DDB | wie DDB | wie DDB | immer Archivgut; sonst über die Objektart | ja | wie DDB |
-| Zeitungsportal | Titel der Zeitung | Volltext | Volltext | nur Zeitungen | immer digitalisiert | Namensformen im Volltext |
-| Culture KG | Bezeichnung | Bezeichnung | Bezeichnung | nicht eingrenzbar | mit Abbildung | Namensformen in der Bezeichnung |
-| Rijksmuseum | Titel | Künstler:in und dargestellte Person | überall | Bilder (Gemälde, Druckgrafik, Zeichnung, Fotografie); Objekte nicht eingrenzbar | mit Abbildung | bis zu drei Namensformen |
-| Friedensverträge | Vertragstitel | Vertragspartner | Vertragsort | Archivgut | mit Digitalisat | GND-Nummer und Namensformen |
-| Dutch Atlantic Sources | Beschreibungen der Dokumente | Transkriptionen | Transkriptionen | Archivgut | immer gescannt | Familienname bzw. Ortsnamen |
-
-In der DDB zählen als Archivgut alle Objekte der Sparte Archiv, als Bücher und Schriften die Sparte Bibliothek und Objektarten wie Monografie, Druckschrift oder Handschrift, als Bilder Objektarten wie Fotografie, Zeichnung, Druckgrafik, Gemälde oder Postkarte, als Objekte die Sparte Museum ohne die Bilder sowie Münzen und Medaillen, als Zeitungen Zeitungsausgaben, Zeitschriften und Zeitungsausschnitte. Die Liste der Objektarten steht in `assets/js/sources/ddb.js`.
+| Quelle | Titel | Person | Ort | nur mit Digitalisat | GND-Datensatz |
+|---|---|---|---|---|---|
+| DDB | Titel | beteiligte Personen und Körperschaften | Ortsangaben | ja | GND-Nummer und Namensformen |
+| Archivportal-D | wie DDB | wie DDB | wie DDB | ja | wie DDB |
+| Zeitungsportal | Titel der Zeitung | Volltext | Volltext | immer digitalisiert | Namensformen im Volltext |
+| Culture KG | Bezeichnung | Bezeichnung | Bezeichnung | mit Abbildung | Namensformen in der Bezeichnung |
+| Rijksmuseum | Titel | Künstler:in und dargestellte Person | überall | mit Abbildung | bis zu drei Namensformen |
+| Friedensverträge | Vertragstitel | Vertragspartner | Vertragsort | mit Digitalisat | GND-Nummer und Namensformen |
+| Dutch Atlantic Sources | Beschreibungen der Dokumente | Transkriptionen | Transkriptionen | immer gescannt | Familienname bzw. Ortsnamen |
 
 Die Namensformen eines GND-Datensatzes kommen von lobid-gnd. Verwendet werden nur Formen in lateinischer Schrift, je nach Quelle in der Reihenfolge der GND („Stuyvesant, Petrus“), in natürlicher Reihenfolge („Petrus Stuyvesant“) oder beides. Die DDB verknüpft viele Datensätze selbst mit der GND (Felder `affiliate_fct_normdata` und `place_fct_normdata`); dort findet die GND-Nummer auch Objekte mit abweichender Namensschreibung. Dasselbe gilt für Vertragspartner und Orte der Friedensverträge. In den Transkriptionen von Dutch Atlantic Sources stehen Personen meist nur mit Familiennamen; gesucht wird deshalb danach, auf Wunsch mit allen Schreibweisen (Option „Schreibweisen“).
 
@@ -87,6 +85,8 @@ Die Parameter der Werkzeuge liest die Seite beim ersten Aufruf vom Server (`tool
 ## Zeitleiste
 
 Für DDB, Archivportal-D und Zeitungsportal zählt die Seite die Treffer je Zeitabschnitt mit Facettenabfragen (`facet.query`) an denselben Solr-Indizes. Gezählt wird nach Anfangsdatum (`begin_time`) bzw. Erscheinungsdatum (`publication_date`). Zuerst entsteht eine Übersicht in 50-Jahres-Schritten von 500 bis 2049; daraus wählt die Seite die Spanne, in der 96 Prozent der datierten Treffer liegen; Treffer außerhalb nennt die Zeile unter der Zeitleiste, und zählt dort feiner, je nach verfügbarer Breite in 1-, 2-, 5-, 10-, 25-, 50- oder 100-Jahres-Schritten. Die Zählung berücksichtigt die Facettenfilter der jeweiligen Quelle, nicht aber den gewählten Zeitraum, damit dieser sich wieder erweitern lässt. Für die Friedensverträge zählt die Seite selbst, nach dem Vertragsdatum.
+
+Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jedem Aufruf zu zählen, würde die Schnittstellen bis zu 20 Sekunden beschäftigen. Die Zahlen liegen deshalb in `_data/bestand.json` (Stand Dezember 2026); erzeugt werden sie mit einer Bereichsfacette (`facet.range`) über `begin_time` für DDB und Archivportal-D, mit einer Facettenabfrage je Jahrzehnt für das Zeitungsportal und aus der Datendatei für die Friedensverträge. Das Skript `tools/bestand.mjs` erneuert die Datei.
 
 ## Datenschutz
 

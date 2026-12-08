@@ -356,7 +356,6 @@ export const friverSource = {
   support: {
     fields: { title: true, person: true, place: true },
     digital: 'filter',
-    genres: { archiv: 'all', schrift: 'none', bild: 'none', objekt: 'none', zeitung: 'none' },
   },
   options: [
     {

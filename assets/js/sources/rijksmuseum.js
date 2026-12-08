@@ -22,19 +22,17 @@ const FIELD_SETS = {
   title: ['title'],
   person: ['creator', 'aboutActor'],
 };
-// Objektarten für „Bilder“ (Parameter type, je Abfrage ein Wert).
-const IMAGE_TYPES = ['painting', 'print', 'drawing', 'photograph'];
 const MAX_STREAMS = 8;
 
-/** Alle Kombinationen aus Feld, Suchwort und Objektart, höchstens MAX_STREAMS. */
-function plan(fields, terms, types) {
+/** Alle Kombinationen aus Feld und Suchwort, höchstens MAX_STREAMS. */
+function plan(fields, terms) {
   let t = terms;
   let f = fields;
-  const size = () => f.length * t.length * types.length;
-  if (size() > MAX_STREAMS) t = t.slice(0, Math.max(1, Math.floor(MAX_STREAMS / (f.length * types.length))));
-  if (size() > MAX_STREAMS) f = f.slice(0, Math.max(1, Math.floor(MAX_STREAMS / (t.length * types.length))));
+  const size = () => f.length * t.length;
+  if (size() > MAX_STREAMS) t = t.slice(0, Math.max(1, Math.floor(MAX_STREAMS / f.length)));
+  if (size() > MAX_STREAMS) f = f.slice(0, Math.max(1, Math.floor(MAX_STREAMS / t.length)));
   const out = [];
-  for (const type of types) for (const term of t) for (const field of f) out.push({ field, term, type });
+  for (const term of t) for (const field of f) out.push({ field, term });
   return out.slice(0, MAX_STREAMS);
 }
 
@@ -127,7 +125,6 @@ export const rijksmuseumSource = {
   support: {
     fields: { title: true, person: true },
     digital: 'filter',
-    genres: { bild: 'filter', archiv: 'none', schrift: 'none', zeitung: 'none' },
   },
 
   portalUrl: (q) => `https://www.rijksmuseum.nl/nl/collectie/zoeken?query=${encodeURIComponent(q)}`,
@@ -143,22 +140,20 @@ export const rijksmuseumSource = {
         if (!terms.length) terms = [q];
         if (!global.field || global.field === 'all') fields = ['creator', 'aboutActor', 'title', 'description'];
       }
-      const types = global.genre === 'bild' ? IMAGE_TYPES : [null];
       const pattern = creationDatePattern(from, to);
       if ((from != null || to != null) && !pattern) {
         notice = 'Zeitraum hier nicht angewendet: Das Rijksmuseum filtert nur nach einem Jahr, einem Jahrzehnt (z. B. 1640–1649) oder einem Jahrhundert (z. B. 1600–1699).';
       }
       cursor = {
         seen: new Set(),
-        streams: plan(fields, terms, types).map(({ field, term, type }) => {
+        streams: plan(fields, terms).map(({ field, term }) => {
           const sp = new URLSearchParams({ [field]: term });
-          if (type) sp.set('type', type);
           if (global.digital) sp.set('imageAvailable', 'true');
           if (pattern) sp.set('creationDate', pattern);
           return { field, next: `${SEARCH}?${sp}`, buffer: [], total: null };
         }),
       };
-      cursor.byField = types.length === 1 && terms.length === 1;
+      cursor.byField = terms.length === 1;
     }
     const firstUrl = cursor.firstUrl || cursor.streams[0].next;
     cursor.firstUrl = firstUrl;

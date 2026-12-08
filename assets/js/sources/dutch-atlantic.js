@@ -396,7 +396,6 @@ export const dutchAtlanticSource = {
     // „Titel“ sucht in den Beschreibungen der Dokumente (search_metadata, Art „document“).
     fields: { title: true },
     digital: 'all',
-    genres: { archiv: 'all', schrift: 'none', bild: 'none', objekt: 'none', zeitung: 'none' },
   },
 
   async search({ q, from, to, options, filters = [], cursor, pageSize, signal, config, global = {} }) {

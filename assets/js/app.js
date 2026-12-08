@@ -3,7 +3,7 @@
 import { esc, formatCount } from './lib/util.js';
 import { allSources } from './sources/index.js';
 import { createTimeline } from './timeline.js';
-import { planFor, isField, isGenre } from './lib/scope.js';
+import { planFor, isField } from './lib/scope.js';
 import { suggest, loadEntity, KIND_LABELS, entityNames } from './lib/gnd.js';
 
 /* ---------- Konfiguration (aus _config.yml und _data/sources.yml) ---------- */
@@ -33,7 +33,6 @@ const state = {
   from: null,
   to: null,
   field: 'all',     // überall | title | person | place
-  genre: '',        // '' | archiv | schrift | bild | objekt | zeitung
   digital: false,
   entityId: null,   // GND-Nummer aus der URL oder aus einem Vorschlag
   entity: null,     // geladener GND-Datensatz mit Namensformen
@@ -71,7 +70,6 @@ function readUrl() {
   state.to = parseYear(p.get('bis'));
   if (state.from != null && state.to != null && state.from > state.to) [state.from, state.to] = [state.to, state.from];
   state.field = isField(p.get('feld')) ? p.get('feld') : 'all';
-  state.genre = isGenre(p.get('art')) ? p.get('art') : '';
   state.digital = p.get('digital') === '1';
   const gnd = (p.get('gnd') || '').replace(/[^0-9Xx-]/g, '');
   if (gnd !== state.entityId) state.entity = null;
@@ -104,7 +102,6 @@ function writeUrl(push) {
   if (state.from != null) p.set('von', state.from);
   if (state.to != null) p.set('bis', state.to);
   if (state.field !== 'all') p.set('feld', state.field);
-  if (state.genre) p.set('art', state.genre);
   if (state.digital) p.set('digital', '1');
   if (state.entityId) p.set('gnd', state.entityId);
   const defaults = sources.filter((s) => s.defaultOn).map((s) => s.id).join(',');
@@ -138,7 +135,6 @@ const fromInput = $('#from');
 const toInput = $('#to');
 const toggles = $('#source-toggles');
 const fieldSelect = $('#field');
-const genreSelect = $('#genre');
 const digitalBox = $('#digital');
 const gndChip = $('#gnd-chip');
 const gndPopup = $('#gnd-popup');
@@ -165,7 +161,6 @@ function syncForm() {
   fromInput.value = state.from ?? '';
   toInput.value = state.to ?? '';
   if (fieldSelect) fieldSelect.value = state.field;
-  if (genreSelect) genreSelect.value = state.genre;
   if (digitalBox) digitalBox.checked = state.digital;
   renderEntityChip();
   for (const box of toggles.querySelectorAll('input')) box.checked = state.active.has(box.value);
@@ -176,7 +171,6 @@ function readForm() {
   // Wer den Suchtext nach der Wahl eines GND-Vorschlags ändert, sucht wieder frei.
   if (state.entityId && state.q !== state.entityQuery) clearEntity();
   if (fieldSelect) state.field = isField(fieldSelect.value) ? fieldSelect.value : 'all';
-  if (genreSelect) state.genre = isGenre(genreSelect.value) ? genreSelect.value : '';
   if (digitalBox) state.digital = digitalBox.checked;
   state.from = parseYear(fromInput.value);
   state.to = parseYear(toInput.value);
@@ -205,7 +199,7 @@ form.addEventListener('submit', (event) => {
 });
 
 // Eingrenzungen gelten für alle Quellen: nach einer Suche sofort neu suchen.
-for (const control of [fieldSelect, genreSelect, digitalBox]) {
+for (const control of [fieldSelect, digitalBox]) {
   control?.addEventListener('change', () => {
     readForm();
     if (!state.searched || !state.q) return;
@@ -219,7 +213,7 @@ toggles.addEventListener('change', (event) => {
   if (!box) return;
   if (box.checked) state.active.add(box.value);
   else state.active.delete(box.value);
-  if (!state.searched) return;
+  if (!state.searched) { refreshTimeline(); return; }
   writeUrl(false);
   if (box.checked) {
     layoutResults();
@@ -281,13 +275,13 @@ async function runAll() {
   document.body.classList.toggle('has-results', !!state.q);
   if (!state.q) {
     state.searched = false;
-    timelineEl.hidden = true;
     resultsEl.hidden = true;
     intro.hidden = false;
     sectionsEl.innerHTML = '';
     ledgerEl.innerHTML = '';
     statusEl.textContent = '';
     updateTitle();
+    refreshTimeline();
     return;
   }
   state.searched = true;
@@ -310,12 +304,54 @@ async function runAll() {
 
 const timeline = createTimeline({ root: timelineEl, onSelect: applyDateRange });
 
+/* Zeitleiste der Startseite: Gesamtbestand je Jahrzehnt aus _data/bestand.json. */
+const bestand = siteConfig.bestand?.sources || {};
+const homeSlot = $('#home-timeline');
+const resultsMain = $('.results-main');
+
+function bestandHistogram(data, bins) {
+  const step = data.step || 10;
+  const decade = (i) => data.start + i * step;
+  const counts = bins.map(() => 0);
+  let before = data.before || 0;
+  let after = data.after || 0;
+  data.counts.forEach((n, i) => {
+    const y = decade(i);
+    if (y < bins[0][0]) { before += n; return; }
+    if (y > bins.at(-1)[1]) { after += n; return; }
+    const b = bins.findIndex(([a, z]) => y >= a && y <= z);
+    if (b !== -1) counts[b] += n;
+  });
+  return Promise.resolve({ counts, before, after, total: data.total });
+}
+
+function refreshHomeTimeline() {
+  homeSlot?.append(timelineEl);
+  const lanes = activeSources().filter((s) => bestand[s.id]?.counts?.length);
+  timelineEl.hidden = !lanes.length || !homeSlot;
+  if (timelineEl.hidden) return;
+  timeline.update({
+    from: state.from,
+    to: state.to,
+    note: `Gesamtbestand je Jahrzehnt nach Anfangsjahr, Stand ${siteConfig.bestand.stand}. Ziehen oder Klicken wählt den Zeitraum der Suche.`,
+    steps: [10, 50, 100],
+    lanes: lanes.map((s) => ({
+      id: s.id,
+      short: s.short,
+      key: `bestand|${siteConfig.bestand.stand}`,
+      histogram: (bins) => bestandHistogram(bestand[s.id], bins),
+    })),
+  });
+}
+
 function refreshTimeline() {
+  if (!state.q) { refreshHomeTimeline(); return; }
+  if (resultsMain && timelineEl.parentElement !== resultsMain) resultsMain.prepend(timelineEl);
   const lanes = activeSources()
     .filter((s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false)
     .map((s) => ({ s, plan: planFor(s, scope()) }))
     .filter(({ plan }) => !plan.skip);
-  timelineEl.hidden = !state.q || !lanes.length;
+  timelineEl.hidden = !lanes.length;
   if (timelineEl.hidden) return;
   timeline.update({
     from: state.from,
@@ -323,7 +359,7 @@ function refreshTimeline() {
     lanes: lanes.map(({ s, plan }) => ({
       id: s.id,
       short: s.short,
-      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.genre, plan.global.digital, plan.global.entity?.id]),
+      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.digital, plan.global.entity?.id]),
       histogram: (bins) => s.dateHistogram({
         q: state.q, options: state.options[s.id], filters: state.filters[s.id] || [], global: plan.global, bins,
       }),
@@ -336,9 +372,15 @@ function applyDateRange(from, to) {
   state.from = from;
   state.to = to;
   syncForm();
-  writeUrl(true);
+  writeUrl(!!state.q); // auf der Startseite keinen neuen Verlaufseintrag
   timeline.setRange(from, to);
   const label = from == null && to == null ? 'aufgehoben' : `${from ?? '…'}–${to ?? '…'}`;
+  if (!state.q) {
+    statusEl.textContent = from == null && to == null
+      ? 'Zeitraum aufgehoben.'
+      : `Zeitraum ${label} gewählt. Er gilt für die nächste Suche.`;
+    return;
+  }
   statusEl.textContent = `Zeitraum ${label}. Die Treffer werden aktualisiert.`;
   for (const s of activeSources()) {
     if (s.dateSupport && s.dateSupport !== 'none') runSource(s.id, false);
@@ -764,7 +806,7 @@ $('#copy-link')?.addEventListener('click', async (event) => {
 
 /* ---------- GND: Vorschläge beim Tippen und gewählter Datensatz ---------- */
 
-const scope = () => ({ field: state.field, genre: state.genre, digital: state.digital, entity: state.entity });
+const scope = () => ({ field: state.field, digital: state.digital, entity: state.entity });
 
 function clearEntity() {
   state.entity = null;

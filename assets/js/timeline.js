@@ -1,6 +1,7 @@
 // Zeitleiste: Treffer je Zeitabschnitt für alle Quellen, die das anbieten
-// (DDB, Archivportal-D, Zeitungsportal). Eine Spur je Quelle mit eigenem
-// Maßstab auf gemeinsamer Zeitachse. Ziehen oder Klicken wählt den Zeitraum.
+// (DDB, Archivportal-D, Zeitungsportal, Friedensverträge). Eine Spur je Quelle
+// mit eigenem Maßstab auf gemeinsamer Zeitachse. Ziehen oder Klicken wählt den
+// Zeitraum. Auf der Startseite zeigt sie den Gesamtbestand nach Jahrzehnten.
 //
 // Ablauf je Suche:
 //   1. Übersicht in 50-Jahres-Schritten (500–2049) je Quelle
@@ -13,6 +14,7 @@ import { esc, formatCount } from './lib/util.js';
 const OVERVIEW = [];
 for (let y = 500; y < 2050; y += 50) OVERVIEW.push([y, y + 49]);
 const STEPS = [1, 2, 5, 10, 25, 50, 100];
+const DEFAULT_NOTE = 'Treffer nach Anfangsjahr. Ziehen oder Klicken setzt den Zeitraum der Suche.';
 const LANE_H = 34;
 const LANE_GAP = 10;
 const AXIS_H = 22;
@@ -25,7 +27,7 @@ export function createTimeline({ root, onSelect }) {
   root.innerHTML = `
     <div class="tl-head">
       <h2 id="tl-heading">Zeitleiste</h2>
-      <p class="tl-note">Treffer nach Anfangsjahr. Ziehen oder Klicken setzt den Zeitraum der Suche.</p>
+      <p class="tl-note">${DEFAULT_NOTE}</p>
       <p class="tl-actions">
         <button type="button" class="linklike" data-tl="zoom">Auf Zeitraum vergrößern</button>
         <button type="button" class="linklike" data-tl="overview">Gesamte Zeitspanne zeigen</button>
@@ -45,6 +47,8 @@ export function createTimeline({ root, onSelect }) {
   const plot = root.querySelector('.tl-plot');
   const svg = root.querySelector('svg');
   const readout = root.querySelector('.tl-readout');
+  const noteEl = root.querySelector('.tl-note');
+  let steps = STEPS;       // erlaubte Schrittweiten in Jahren
   const buttons = Object.fromEntries([...root.querySelectorAll('[data-tl]')].map((b) => [b.dataset.tl, b]));
 
   const cache = new Map();
@@ -102,7 +106,7 @@ export function createTimeline({ root, onSelect }) {
   function makeBins(win) {
     const span = win.end - win.start + 1;
     const maxBins = Math.max(12, Math.min(60, Math.floor((width || 600) / 9)));
-    const size = STEPS.find((s) => Math.ceil(span / s) <= maxBins) || 100;
+    const size = steps.find((s) => Math.ceil(span / s) <= maxBins) || steps.at(-1);
     const start = Math.floor(win.start / size) * size;
     const end = Math.ceil((win.end + 1) / size) * size - 1;
     const list = [];
@@ -132,8 +136,10 @@ export function createTimeline({ root, onSelect }) {
   }
 
   /** Neue Suche oder geänderte Filter: Spuren (neu) laden. */
-  async function update({ lanes: nextLanes, from, to }) {
+  async function update({ lanes: nextLanes, from, to, note = DEFAULT_NOTE, steps: nextSteps = STEPS }) {
     range = { from, to };
+    noteEl.textContent = note;
+    steps = nextSteps;
     const nextSignature = nextLanes.map((l) => `${l.id}|${l.key}`).join('||');
     if (nextSignature === signature) { render(); return; }
     signature = nextSignature;

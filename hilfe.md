@@ -36,12 +36,11 @@ Bekannte Personen erscheinen schneller, wenn Vor- und Nachname eingegeben werden
 Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. Jede Quelle setzt sie so um, wie es ihre Schnittstelle erlaubt; wo das nicht geht, sagt der Abschnitt der Quelle es ausdrücklich.
 
 - **Suchen in** beschränkt die Suche auf Titel, Personen oder Orte. Quellen ohne ein solches Feld suchen überall.
-- **Art** wählt Archivgut, Bücher und Schriften, Bilder, Objekte oder Zeitungen. Quellen, die nichts von dieser Art haben, werden nicht durchsucht und erscheinen in der Übersicht mit „–“; Quellen, die sich nicht nach Art eingrenzen lassen, zeigen alle Treffer mit einem Hinweis.
 - **nur mit Digitalisat** zeigt nur Treffer mit Abbildung oder Scan.
 
-Die Zuordnung der Arten ist eine Annäherung: In der DDB beruht sie auf Sparte und Objektart, die die Einrichtungen sehr unterschiedlich vergeben.
-
 ## Zeitleiste
+
+Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von DDB, Archivportal-D, Zeitungsportal und Friedensverträgen je Jahrzehnt. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
 
 Über den Ergebnissen zeigt die Zeitleiste für DDB, Archivportal-D, Zeitungsportal und Friedensverträge je eine Spur mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht.
 
@@ -82,7 +81,6 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `f` | Facettenfilter: Quelle, Feld, Wert | <code>f=ddb&#124;sector_fct&#124;sec_06</code> |
 | `o` | Option einer Quelle: Quelle, Option, Wert | <code>o=das&#124;fuzzy&#124;spelling</code> |
 | `feld` | Suchen in: `title`, `person` oder `place` | `feld=person` |
-| `art` | Art: `archiv`, `schrift`, `bild`, `objekt` oder `zeitung` | `art=bild` |
 | `digital` | nur mit Digitalisat | `digital=1` |
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 

@@ -907,3 +907,7 @@ mark {
   .source { border: 0; padding: 0; break-inside: avoid-page; }
   body { background: #fff; }
 }
+
+/* Zeitleiste des Gesamtbestands auf der Startseite */
+.home-timeline { max-width: 52rem; }
+.home-timeline .timeline { margin-bottom: 2rem; }
