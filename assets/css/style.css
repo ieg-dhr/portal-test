@@ -47,7 +47,6 @@
   --c-ckg: #4f4a45;
   --c-rijks: #5e1229;
   --c-friver: #8f8378;
-  --c-das: #a3687b;
   --c-kalliope: #6f5546;
   --c-ego: #c48a9b;
 
@@ -64,7 +63,6 @@
 [data-src="ckg"] { --c: var(--c-ckg); }
 [data-src="rijks"] { --c: var(--c-rijks); }
 [data-src="friver"] { --c: var(--c-friver); }
-[data-src="das"] { --c: var(--c-das); }
 [data-src="kalliope"] { --c: var(--c-kalliope); }
 [data-src="ego"] { --c: var(--c-ego); }
 

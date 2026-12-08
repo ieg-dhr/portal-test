@@ -23,8 +23,6 @@ In den Friedensverträgen zeigt `*` allein alle Verträge; zusammen mit Zeitraum
 
 Kalliope versteht die Suchsprache CQL: Mehrere Wörter müssen alle vorkommen, `"Martin Luther"` ist eine Phrase, `*` trunkiert, `OR` und `NOT` verknüpfen. Eigene Anfragen mit Indizes wie `ead.genre=="Brief" AND Luther` werden unverändert weitergegeben. EGO sucht nach allen eingegebenen Wörtern und trunkiert mit `*`; Phrasen kennt EGO nicht.
 
-Dutch Atlantic Sources sucht in den Transkriptionen zunächst genau das eingegebene Wort und nennt darunter weitere Schreibweisen aus dem Bestand (z. B. `stuijvesant` zu `Stuyvesant`). Unter „Schreibweisen“ lassen sich alle bekannten Varianten oder ähnlich geschriebene Wörter einbeziehen.
-
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
 ## Personen und Orte aus der GND
@@ -42,9 +40,9 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 ## Zeitleiste
 
-Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von DDB, Archivportal-D, Kalliope, Zeitungsportal, Culture Knowledge Graph, Rijksmuseum und Friedensverträgen je Jahrzehnt. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
+Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträgen, Kalliope, Rijksmuseum und Zeitungsportal je Jahrzehnt, in dieser alphabetischen Reihenfolge. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
 
-Über den Ergebnissen zeigt die Zeitleiste für DDB, Archivportal-D, Zeitungsportal, Culture Knowledge Graph und Friedensverträge je eine Spur mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht.
+Über den Ergebnissen zeigt die Zeitleiste für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal je eine Spur, ebenfalls alphabetisch, mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht.
 
 - Ziehen über die Zeitleiste setzt einen Zeitraum, ein Klick wählt einen einzelnen Abschnitt. Die Suche wird dann für alle Quellen mit Zeitraumfilter neu ausgeführt.
 - „Auf Zeitraum vergrößern“ zeigt den gewählten Zeitraum in feineren Schritten, bis hinunter zu einzelnen Jahren. „Gesamte Zeitspanne zeigen“ kehrt zur Übersicht zurück.
@@ -55,7 +53,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die Friedensverträge und die Transkriptionen von Dutch Atlantic Sources. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für EGO wird er nicht angewendet; der Abschnitt weist darauf hin.
+Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung) und die Friedensverträge. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für EGO wird er nicht angewendet; der Abschnitt weist darauf hin.
 
 ## Filter und Optionen
 
@@ -81,11 +79,11 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 |---|---|---|
 | `q` | Suchbegriff | `q=Lola+Montez` |
 | `von`, `bis` | Zeitraum in Jahren | `von=1840&bis=1850` |
-| `quellen` | Auswahl der Quellen: `ddb`, `apd`, `kalliope`, `zp`, `ckg`, `rijks`, `friver`, `ego`, `das` | `quellen=ddb,zp` |
+| `quellen` | Auswahl der Quellen | `quellen=ddb,zp` |
 | `f` | Facettenfilter: Quelle, Feld, Wert | <code>f=ddb&#124;sector_fct&#124;sec_06</code> |
-| `o` | Option einer Quelle: Quelle, Option, Wert | <code>o=das&#124;fuzzy&#124;spelling</code> |
+| `o` | Option einer Quelle: Quelle, Option, Wert | <code>o=ego&#124;area&#124;threads</code> |
 | `feld` | Suchen in: `title`, `person` oder `place` | `feld=person` |
 | `digital` | nur mit Digitalisat | `digital=1` |
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 
-Kürzel der Quellen: `ddb`, `apd`, `zp`, `ckg`, `rijks`, `friver`, `das`.
+Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `ego` (Europäische Geschichte Online), `friver` (Friedensverträge), `kalliope` (Kalliope), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).

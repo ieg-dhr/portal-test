@@ -329,6 +329,9 @@ function bestandHistogram(data, bins) {
   return Promise.resolve({ counts, before, after, total: data.total });
 }
 
+/** Spuren der Zeitleiste alphabetisch nach ihrer Beschriftung. */
+const byShortName = (a, b) => a.short.localeCompare(b.short, 'de');
+
 /** Bestand einer Quelle ohne den Teil, den eine andere Quelle zeigt (DDB ohne Archivgut). */
 function bestandWithout(data, other) {
   const step = data.step || 10;
@@ -375,6 +378,7 @@ function refreshHomeTimeline() {
   homeSlot?.append(timelineEl);
   const lanes = activeSources()
     .filter((s) => bestand[s.id]?.counts?.length)
+    .sort(byShortName)
     .map((s) => {
       const dup = dedupeOf(s);
       return { s, dup: dup && bestand[dup.of] ? dup : null };
@@ -403,6 +407,7 @@ function refreshTimeline() {
   if (resultsMain && timelineEl.parentElement !== resultsMain) resultsMain.prepend(timelineEl);
   const lanes = activeSources()
     .filter((s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false)
+    .sort(byShortName)
     .map((s) => ({ s, plan: planFor(s, scope()) }))
     .filter(({ plan }) => !plan.skip);
   timelineEl.hidden = !lanes.length;
@@ -622,7 +627,7 @@ function renderSection(id, { focusNew = false } = {}) {
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
 
   // Kopf
-  const portalLabel = { ddb: 'In der DDB öffnen', apd: 'Im Archivportal-D öffnen', zp: 'Im Zeitungsportal öffnen', ckg: 'SPARQL-Endpunkt öffnen', rijks: 'Beim Rijksmuseum öffnen', friver: 'In den Friedensverträgen öffnen', das: 'Bei Dutch Atlantic Sources öffnen' }[id] || 'Im Portal öffnen';
+  const portalLabel = { ddb: 'In der DDB öffnen', apd: 'Im Archivportal-D öffnen', zp: 'Im Zeitungsportal öffnen', ckg: 'SPARQL-Endpunkt öffnen', rijks: 'Beim Rijksmuseum öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', ego: 'In EGO öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
     <h2 id="h-${id}">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>

@@ -12,9 +12,8 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Europäische Friedensverträge (IEG) | Datendatei des Portals, Suche im Browser (über den Proxy) | Verträge mit Facetten und Zeitleiste; ohne Proxy Link ins Portal |
 | Kalliope-Verbund | SRU-Schnittstelle, CQL, MODS 3.7 (über den Proxy) | Nachlässe, Briefe, Autographen mit Verfasser:in, Adressat:in, Einrichtung und Signatur; ohne Proxy Link in den Katalog |
 | Europäische Geschichte Online (IEG) | Suchseite des Portals (erlaubt Abfragen aus dem Browser) | Beiträge und Medien mit Autor:in, Thread und Bildnachweis |
-| Dutch Atlantic Sources | MCP-Server des Projekts (über den Proxy) | Trefferliste aus Transkriptionen oder Metadaten; ohne Proxy Links ins Portal |
 
-Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und Dutch Atlantic Sources erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
+Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge und Kalliope erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
 Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal, Culture Knowledge Graph und Friedensverträge (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
@@ -40,15 +39,15 @@ bundle exec jekyll serve
 ## Einstellungen
 
 - `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`) sowie die Links zu Impressum und Datenschutzerklärung. Für eine öffentlich betriebene Seite in Deutschland sind beide in der Regel erforderlich.
-- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für die Friedensverträge und Dutch Atlantic Sources.
+- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für die Friedensverträge und Kalliope.
 
 ### Farben
 
-Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die neun Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
+Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die acht Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
 
-## Friedensverträge, Kalliope und Dutch Atlantic Sources
+## Friedensverträge und Kalliope
 
-Siehe [`proxy/README.md`](proxy/README.md). Kurz: Ohne Proxy erscheinen für diese drei Quellen nur Links ins jeweilige Portal. Mit einem kostenlosen Cloudflare Worker (Code liegt bei) zeigt die Seite die Trefferlisten. Die Adresse des Workers wird in `_data/sources.yml` bei allen drei Quellen eingetragen.
+Siehe [`proxy/README.md`](proxy/README.md). Kurz: Ohne Proxy erscheinen für diese beiden Quellen nur Links ins jeweilige Portal. Mit einem kostenlosen Cloudflare Worker (Code liegt bei) zeigt die Seite die Trefferlisten. Die Adresse des Workers wird in `_data/sources.yml` bei beiden Quellen eingetragen.
 
 Die Friedensverträge haben keine Such-API. Der Adapter lädt wie das Portal selbst die Datendatei mit allen Verträgen (`data.json`, rund 4 MB) einmal je Sitzung und sucht im Browser. Sendet friedensvertraege.ieg-mainz.de für diese Datei eines Tages den Header `Access-Control-Allow-Origin`, geht es auch ohne Proxy: `proxy` leer lassen und `data_url: "https://friedensvertraege.ieg-mainz.de/data.json"` eintragen. Da das Portal zum IEG gehört, lässt sich das vielleicht mit der IT des Instituts klären.
 
@@ -66,11 +65,10 @@ assets/fonts/            Bitter, Source Sans 3 (SIL Open Font License, lokal ein
 assets/js/app.js         Oberfläche, Zustand in der URL, Export
 assets/js/timeline.js    Zeitleiste (Zählung, Darstellung, Auswahl)
 assets/js/lib/util.js    Hilfsfunktionen
-assets/js/lib/mcp.js     kleiner MCP-Client (Streamable HTTP)
 assets/js/lib/gnd.js     GND-Vorschläge und Namensformen (lobid-gnd)
 assets/js/lib/scope.js   gemeinsame Eingrenzungen: was jede Quelle davon umsetzt
 assets/js/sources/       ein Adapter je Quelle
-proxy/                   optionaler Proxy für Friedensverträge, Kalliope und Dutch Atlantic Sources
+proxy/                   optionaler Proxy für Friedensverträge und Kalliope
 tools/bestand.mjs        erneuert _data/bestand.json (node tools/bestand.mjs)
 ```
 

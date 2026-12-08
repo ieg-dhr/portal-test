@@ -18,7 +18,6 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Rijksmuseum | Search API, PID-Resolver, IIIF | nein | nur Jahr, Jahrzehnt oder Jahrhundert |
 | Europäische Friedensverträge | Datendatei des Portals (`data.json`) | nein, aber Proxy nötig | ja, nach Vertragsdatum |
 | Europäische Geschichte Online | Suchseite des Portals | nein | nein |
-| Dutch Atlantic Sources | MCP-Server des Projekts | nein, aber Proxy nötig | nur in den Transkriptionen |
 
 ## Gemeinsame Eingrenzungen
 
@@ -34,9 +33,8 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Rijksmuseum | Titel | Künstler:in und dargestellte Person | überall | mit Abbildung | bis zu drei Namensformen |
 | Friedensverträge | Vertragstitel | Vertragspartner | Vertragsort | mit Digitalisat | GND-Nummer und Namensformen |
 | EGO | Titel | Volltext | Volltext | alles online | Familienname bzw. Ortsname im Volltext |
-| Dutch Atlantic Sources | Beschreibungen der Dokumente | Transkriptionen | Transkriptionen | immer gescannt | Familienname bzw. Ortsnamen |
 
-Die Namensformen eines GND-Datensatzes kommen von lobid-gnd. Verwendet werden nur Formen in lateinischer Schrift, je nach Quelle in der Reihenfolge der GND („Stuyvesant, Petrus“), in natürlicher Reihenfolge („Petrus Stuyvesant“) oder beides. Die DDB verknüpft viele Datensätze selbst mit der GND (Felder `affiliate_fct_normdata` und `place_fct_normdata`); dort findet die GND-Nummer auch Objekte mit abweichender Namensschreibung. Dasselbe gilt für Vertragspartner und Orte der Friedensverträge. In den Transkriptionen von Dutch Atlantic Sources stehen Personen meist nur mit Familiennamen; gesucht wird deshalb danach, auf Wunsch mit allen Schreibweisen (Option „Schreibweisen“).
+Die Namensformen eines GND-Datensatzes kommen von lobid-gnd. Verwendet werden nur Formen in lateinischer Schrift, je nach Quelle in der Reihenfolge der GND („Stuyvesant, Petrus“), in natürlicher Reihenfolge („Petrus Stuyvesant“) oder beides. Die DDB verknüpft viele Datensätze selbst mit der GND (Felder `affiliate_fct_normdata` und `place_fct_normdata`); dort findet die GND-Nummer auch Objekte mit abweichender Namensschreibung. Dasselbe gilt für Vertragspartner und Orte der Friedensverträge.
 
 ## Deutsche Digitale Bibliothek
 
@@ -92,27 +90,17 @@ Die Abfrage aller Verträge lässt sich mit „Datendatei“ direkt laden, etwa 
 
 Unter „Inhalt“ lässt sich die Suche auf Beiträge beschränken, unter „Sprache“ auf deutsche oder englische Fassungen; sortiert wird nach Relevanz oder Datum. Mehrere Wörter müssen alle vorkommen, `*` trunkiert. Wortgruppen in Anführungszeichen kennt EGO nicht; die Anführungszeichen werden entfernt. Einen Zeitfilter bietet die Suchseite nicht. Weil die Seite das HTML der Suchseite ausliest, kann eine Umgestaltung von EGO die Anbindung unterbrechen; der Abschnitt meldet das dann.
 
-## Dutch Atlantic Sources
-
-[Dutch Atlantic Sources](https://dutchatlanticsources.com/en) erschließt transkribierte Quellen der Westindischen Compagnie und der niederländischen Atlantikwelt, vor allem aus dem Nationaal Archief und New Yorker Archiven. Abgefragt wird der öffentliche MCP-Server des Projekts (`https://mcp.dutchatlanticsources.com/mcp`, ohne Konto) mit den Werkzeugen `search_transcripts` (Volltext der Transkriptionen) und `search_metadata` (Personen, Orte und Dokumentbeschreibungen, auch für noch nicht transkribierte Dokumente). Welches Werkzeug gilt, wählt man im Abschnitt unter „Suchen in“.
-
-In den Transkriptionen ist ein Treffer eine Fundstelle auf einer Seite; die Zahl in Klammern nennt die Dokumente. Der Ausschnitt zeigt den Text um die Fundstelle, der Link öffnet den Scan mit hervorgehobenem Suchwort. Unter „Schreibweisen“ lässt sich wählen, ob genau das eingegebene Wort gesucht wird, alle im Portal erfassten historischen Schreibweisen oder Wörter, die um einen oder zwei Buchstaben abweichen. Bei der genauen Suche nennt der Abschnitt weitere Schreibweisen aus dem Bestand mit der Zahl ihrer Seiten; ein Klick sucht nach dieser Schreibweise. Sortiert wird nach Relevanz oder Datum. In der Suche nach Personen, Orten und Dokumenten lässt sich die Liste nach diesen drei Arten filtern; einen Zeitfilter gibt es dort nicht.
-
-Der MCP-Server beantwortet keine Anfragen aus Browsern. Die Seite spricht ihn deshalb über denselben Proxy an wie die Friedensverträge (Route `/das/mcp`); der Proxy lässt nur diese beiden Suchwerkzeuge zu. Ohne Proxy zeigt der Abschnitt Links in die Suche des Portals.
-
-Die Parameter der Werkzeuge liest die Seite beim ersten Aufruf vom Server (`tools/list`) und richtet Trefferzahl pro Seite, Blättern und Zeitraum danach (`year_start`, `year_end`). „MCP-Aufruf kopieren“ liefert den genauen Aufruf, etwa zur Weiterverwendung in einem eigenen MCP-Client. Der Server erlaubt 90 Anfragen pro Minute und IP-Adresse; über den Proxy teilen sich alle Besucher:innen dieses Kontingent.
-
 ## Zeitleiste
 
 Für DDB, Archivportal-D und Zeitungsportal zählt die Seite die Treffer je Zeitabschnitt mit Facettenabfragen (`facet.query`) an denselben Solr-Indizes. Gezählt wird nach Anfangsdatum (`begin_time`) bzw. Erscheinungsdatum (`publication_date`). Zuerst entsteht eine Übersicht in 50-Jahres-Schritten von 500 bis 2049; daraus wählt die Seite die Spanne, in der 96 Prozent der datierten Treffer liegen; Treffer außerhalb nennt die Zeile unter der Zeitleiste, und zählt dort feiner, je nach verfügbarer Breite in 1-, 2-, 5-, 10-, 25-, 50- oder 100-Jahres-Schritten. Die Zählung berücksichtigt die Facettenfilter der jeweiligen Quelle, nicht aber den gewählten Zeitraum, damit dieser sich wieder erweitern lässt. Für die Friedensverträge zählt die Seite selbst, nach dem Vertragsdatum. Für den Culture Knowledge Graph zählt eine einzige SPARQL-Abfrage die Treffer je Jahr; daraus bildet die Seite alle Abschnitte.
 
-Kalliope, Rijksmuseum, Dutch Atlantic Sources und EGO fehlen in der Zeitleiste nach einer Suche. Kalliope und das Rijksmuseum könnten nur eine Zeitspanne je Anfrage zählen; eine Zeitleiste bräuchte 40 bis über 100 Anfragen pro Suche, bei Kalliope je einige Sekunden. Dutch Atlantic Sources erlaubt 90 Anfragen pro Minute für alle Besucher:innen zusammen, und die Treffer in EGO haben keine Datierung.
+Kalliope, Rijksmuseum und EGO fehlen in der Zeitleiste nach einer Suche. Kalliope und das Rijksmuseum könnten nur eine Zeitspanne je Anfrage zählen; eine Zeitleiste bräuchte 40 bis über 100 Anfragen pro Suche, bei Kalliope je einige Sekunden. Die Treffer in EGO haben keine Datierung. Die Spuren stehen alphabetisch nach ihrer Beschriftung.
 
 Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jedem Aufruf zu zählen, würde die Schnittstellen bis zu 20 Sekunden beschäftigen. Die Zahlen liegen deshalb in `_data/bestand.json` (Stand Dezember 2026); erzeugt werden sie mit einer Bereichsfacette (`facet.range`) über `begin_time` für DDB und Archivportal-D, mit einer Facettenabfrage je Jahrzehnt für das Zeitungsportal, aus der Datendatei für die Friedensverträge, mit einer SPARQL-Abfrage für den Culture Knowledge Graph und mit je einer Zählanfrage pro Jahrzehnt für Kalliope (`ead.unitdate`) und das Rijksmuseum (`creationDate`, etwa `164*`). Kalliope und das Rijksmuseum erscheinen deshalb nur auf der Startseite. Bei Kalliope zählen Stücke mit einer Laufzeit, etwa Briefsammlungen, in jedem Jahrzehnt, das sie berühren; beim Culture Knowledge Graph zählen Objekte mit mehreren Datierungen mehrfach. Das Skript `tools/bestand.mjs` erneuert die Datei.
 
 ## Datenschutz
 
-Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Die Datendatei der Friedensverträge und die Anfragen an Kalliope und Dutch Atlantic Sources laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite; die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt. Der MCP-Server von Dutch Atlantic Sources protokolliert nach eigener Angabe Zeit, gekürzte IP-Adresse, Werkzeug und Suchbegriff und überschreibt diese Daten automatisch. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. Für die Vorschläge aus der GND geht der eingegebene Text ab drei Zeichen an lobid-gnd des Hochschulbibliothekszentrums NRW (hbz).
+Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Die Datendatei der Friedensverträge und die Anfragen an Kalliope laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite; die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. Für die Vorschläge aus der GND geht der eingegebene Text ab drei Zeichen an lobid-gnd des Hochschulbibliothekszentrums NRW (hbz).
 
 ## Nutzungsbedingungen
 

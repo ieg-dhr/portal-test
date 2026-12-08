@@ -48,10 +48,3 @@
 - id: ego          # Europäische Geschichte Online (IEG), ohne Proxy
   enabled: true
   default_on: true
-
-- id: das          # Dutch Atlantic Sources (über deren MCP-Server)
-  enabled: true
-  default_on: true
-  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md).
-  # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Portal.
-  proxy: "https://portal-test.wuebbena.workers.dev"
