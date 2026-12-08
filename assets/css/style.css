@@ -48,7 +48,6 @@
   --c-rijks: #5e1229;
   --c-friver: #8f8378;
   --c-kalliope: #6f5546;
-  --c-ego: #c48a9b;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -64,7 +63,6 @@
 [data-src="rijks"] { --c: var(--c-rijks); }
 [data-src="friver"] { --c: var(--c-friver); }
 [data-src="kalliope"] { --c: var(--c-kalliope); }
-[data-src="ego"] { --c: var(--c-ego); }
 
 *, *::before, *::after { box-sizing: border-box; }
 

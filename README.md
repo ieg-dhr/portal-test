@@ -11,13 +11,12 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Rijksmuseum | Search API, PID-Resolver, IIIF | Objekte mit Abbildung |
 | Europäische Friedensverträge (IEG) | Datendatei des Portals, Suche im Browser (über den Proxy) | Verträge mit Facetten und Zeitleiste; ohne Proxy Link ins Portal |
 | Kalliope-Verbund | SRU-Schnittstelle, CQL, MODS 3.7 (über den Proxy) | Nachlässe, Briefe, Autographen mit Verfasser:in, Adressat:in, Einrichtung und Signatur; ohne Proxy Link in den Katalog |
-| Europäische Geschichte Online (IEG) | Suchseite des Portals (erlaubt Abfragen aus dem Browser) | Beiträge und Medien mit Autor:in, Thread und Bildnachweis |
 
 Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge und Kalliope erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
 Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal, Culture Knowledge Graph und Friedensverträge (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
-Idee und Konzept: Thorsten Wübbena (Eintrag `concept` in `_config.yml`, erscheint im Seitenfuß).
+ThW 2026 (Eintrag `credit` in `_config.yml`, erscheint im Seitenfuß und unter „Quellen“).
 
 ## Auf GitHub Pages veröffentlichen
 
@@ -43,7 +42,7 @@ bundle exec jekyll serve
 
 ### Farben
 
-Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die acht Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
+Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die sieben Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
 
 ## Friedensverträge und Kalliope
 

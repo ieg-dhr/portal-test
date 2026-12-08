@@ -5,11 +5,11 @@
 
 title: Quellensuche
 tagline: Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten mit einer Anfrage durchsuchen
-description: Föderierte Suche in der Deutschen Digitalen Bibliothek, im Archivportal-D, im Kalliope-Verbund, im Deutschen Zeitungsportal, im Culture Knowledge Graph, im Rijksmuseum, in den Europäischen Friedensverträgen der Vormoderne und in EGO | Europäische Geschichte Online (beide IEG).
+description: Föderierte Suche in der Deutschen Digitalen Bibliothek, im Archivportal-D, im Kalliope-Verbund, im Deutschen Zeitungsportal, im Culture Knowledge Graph, im Rijksmuseum und in den Europäischen Friedensverträgen der Vormoderne (IEG).
 lang: de
 
-# Verantwortlich für Idee und Konzept (erscheint im Seitenfuß und unter „Quellen“)
-concept: Thorsten Wübbena
+# Vermerk im Seitenfuß und unter „Quellen“ (leer lassen: kein Vermerk)
+credit: ThW 2026
 
 # baseurl: "/quellensuche"
 

@@ -21,7 +21,7 @@ Die Anfrage wird an jede Quelle in deren eigener Suchsprache weitergegeben. Daru
 
 In den Friedensverträgen zeigt `*` allein alle Verträge; zusammen mit Zeitraum und Facetten lässt sich der Bestand so auch ohne Suchbegriff durchsehen.
 
-Kalliope versteht die Suchsprache CQL: Mehrere Wörter müssen alle vorkommen, `"Martin Luther"` ist eine Phrase, `*` trunkiert, `OR` und `NOT` verknüpfen. Eigene Anfragen mit Indizes wie `ead.genre=="Brief" AND Luther` werden unverändert weitergegeben. EGO sucht nach allen eingegebenen Wörtern und trunkiert mit `*`; Phrasen kennt EGO nicht.
+Kalliope versteht die Suchsprache CQL: Mehrere Wörter müssen alle vorkommen, `"Martin Luther"` ist eine Phrase, `*` trunkiert, `OR` und `NOT` verknüpfen. Eigene Anfragen mit Indizes wie `ead.genre=="Brief" AND Luther` werden unverändert weitergegeben.
 
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
@@ -53,7 +53,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung) und die Friedensverträge. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für EGO wird er nicht angewendet; der Abschnitt weist darauf hin.
+Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung) und die Friedensverträge. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst.
 
 ## Filter und Optionen
 
@@ -81,9 +81,9 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `von`, `bis` | Zeitraum in Jahren | `von=1840&bis=1850` |
 | `quellen` | Auswahl der Quellen | `quellen=ddb,zp` |
 | `f` | Facettenfilter: Quelle, Feld, Wert | <code>f=ddb&#124;sector_fct&#124;sec_06</code> |
-| `o` | Option einer Quelle: Quelle, Option, Wert | <code>o=ego&#124;area&#124;threads</code> |
+| `o` | Option einer Quelle: Quelle, Option, Wert | <code>o=friver&#124;sort&#124;date_asc</code> |
 | `feld` | Suchen in: `title`, `person` oder `place` | `feld=person` |
 | `digital` | nur mit Digitalisat | `digital=1` |
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 
-Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `ego` (Europäische Geschichte Online), `friver` (Friedensverträge), `kalliope` (Kalliope), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).
+Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `friver` (Friedensverträge), `kalliope` (Kalliope), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).
