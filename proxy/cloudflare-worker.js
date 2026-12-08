@@ -12,6 +12,12 @@
 //    die Suche (search_transcripts, search_metadata) und den nötigen
 //    Protokollrahmen weiter (MCP-Fassung 2026-07-28, ältere Fassungen auch).
 //
+// 3. Kalliope-Verbundkatalog (Pfad /kalliope/sru)
+//    Die SRU-Schnittstelle von kalliope-verbund.info sendet keine CORS-Header.
+//    Der Worker reicht nur Suchanfragen (searchRetrieve) mit einer festen
+//    Liste von Parametern durch, wiederholt sie einmal, wenn Kalliope nicht
+//    antwortet, und hält Antworten eine Stunde im Cache von Cloudflare.
+//
 // Der Worker antwortet nur Websites aus ALLOWED_ORIGINS. Er speichert und
 // protokolliert nichts.
 //
@@ -26,6 +32,16 @@ const DAS_MCP = 'https://mcp.dutchatlanticsources.com/mcp';
 const MCP_METHODS = new Set(['server/discover', 'tools/list', 'tools/call', 'initialize', 'notifications/initialized', 'ping']);
 const MCP_TOOLS = new Set(['search_transcripts', 'search_metadata']);
 const MAX_BODY = 16 * 1024;
+
+const KALLIOPE_SRU = 'https://kalliope-verbund.info/sru';
+const SRU_PARAMS = {
+  version: /^1\.[12]$/,
+  operation: /^searchRetrieve$/,
+  query: /^[\s\S]{1,2000}$/,
+  startRecord: /^\d{1,7}$/,
+  maximumRecords: /^\d{1,3}$/,
+  recordSchema: /^(mods37|mods|dc)$/,
+};
 
 function corsHeaders(origin, allowed) {
   if (!allowed) return { Vary: 'Origin' };
@@ -61,6 +77,40 @@ async function friver(request, cors) {
     if (value) out[name] = value;
   }
   return new Response(upstream.status === 304 ? null : upstream.body, { status: upstream.status, headers: out });
+}
+
+async function kalliope(request, cors) {
+  if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
+  const params = new URLSearchParams();
+  for (const [key, value] of new URL(request.url).searchParams) {
+    if (!SRU_PARAMS[key]?.test(value)) return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
+    params.set(key, value);
+  }
+  if (params.get('operation') !== 'searchRetrieve' || !params.get('query')) {
+    return plain('Nur Suchanfragen (operation=searchRetrieve mit query) sind freigegeben.', 400, cors);
+  }
+  if (Number(params.get('maximumRecords') || 10) > 50) params.set('maximumRecords', '50');
+
+  const target = `${KALLIOPE_SRU}?${params}`;
+  const init = {
+    headers: { Accept: 'application/xml', 'User-Agent': 'Quellensuche-Proxy (Cloudflare Worker)' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '300-599': 0 } },
+  };
+  // Kalliope bricht Verbindungen gelegentlich ab: einmal wiederholen.
+  let upstream = null;
+  for (let attempt = 0; attempt < 2 && !upstream; attempt += 1) {
+    try {
+      const response = await fetch(target, init);
+      if (response.status < 500 || attempt === 1) upstream = response;
+    } catch {
+      upstream = null;
+    }
+  }
+  if (!upstream) return plain('Kalliope ist nicht erreichbar.', 502, cors);
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: { ...cors, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' },
+  });
 }
 
 async function dasMcp(request, cors) {
@@ -131,6 +181,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/das/mcp') return dasMcp(request, cors);
     if (url.pathname === '/friver/data.json') return friver(request, cors);
+    if (url.pathname === '/kalliope/sru') return kalliope(request, cors);
     return plain('Pfad nicht freigegeben.', 404, cors);
   },
 };

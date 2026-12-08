@@ -1,11 +1,12 @@
-# Proxy für die Friedensverträge und Dutch Atlantic Sources
+# Proxy für die Friedensverträge, Kalliope und Dutch Atlantic Sources
 
-Zwei Quellen lassen sich nicht direkt aus dem Browser abfragen:
+Drei Quellen lassen sich nicht direkt aus dem Browser abfragen:
 
 - **Europäische Friedensverträge der Vormoderne (IEG):** Das Portal stellt alle Verträge als eine Datei bereit (`https://friedensvertraege.ieg-mainz.de/data.json`), sendet dafür aber keine CORS-Header. Andere Websites dürfen sie deshalb nicht laden.
+- **Kalliope-Verbund:** Die SRU-Schnittstelle (`https://kalliope-verbund.info/sru`) sendet keine CORS-Header.
 - **Dutch Atlantic Sources:** Der MCP-Server (`https://mcp.dutchatlanticsources.com/mcp`) lehnt Anfragen aus Browsern grundsätzlich ab („Origin not allowed“). Er beantwortet nur Anfragen, wie sie MCP-Clients auf Servern stellen.
 
-Der Worker in diesem Ordner übernimmt beides. Ohne ihn zeigt die Quellensuche für beide Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie für beide die Trefferliste.
+Der Worker in diesem Ordner übernimmt alle drei. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
 
 ## Einrichtung im Cloudflare-Dashboard (ohne Kommandozeile)
 
@@ -13,7 +14,7 @@ Der Worker in diesem Ordner übernimmt beides. Ohne ihn zeigt die Quellensuche f
 2. **Workers & Pages** → **Create** → **Create Worker**, einen Namen vergeben (z. B. `quellensuche-proxy`) und **Deploy** wählen.
 3. **Edit code**, den Inhalt von `cloudflare-worker.js` vollständig einfügen und erneut **Deploy** wählen.
 4. Unter **Settings** → **Variables and Secrets** eine Variable `ALLOWED_ORIGINS` anlegen, Wert z. B. `https://ihr-name.github.io,http://localhost:4000`: die Adresse Ihrer GitHub-Pages-Seite ohne Pfad und ohne Schrägstrich am Ende. Speichern und neu deployen.
-5. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver` **und** bei `das` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur eine der beiden Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
+5. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver`, `kalliope` **und** `das` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
 
 Die Bezeichnungen im Cloudflare-Dashboard ändern sich gelegentlich; die Schritte bleiben im Kern gleich.
 
@@ -47,6 +48,7 @@ Die Adresse des Workers mit angehängtem `/friver/data.json` im Browser öffnen,
 
 - Er beantwortet nur Anfragen von den Websites in `ALLOWED_ORIGINS`.
 - **Friedensverträge:** Er reicht unter `/friver/data.json` genau eine Datei unverändert durch, nur lesend. Ob die Datei seit dem letzten Laden geändert wurde, prüft er beim Portal (ETag), sodass Browser eine schon geladene Kopie weiterverwenden können. Die Suche selbst läuft im Browser.
+- **Kalliope:** Er reicht unter `/kalliope/sru` nur Suchanfragen (`operation=searchRetrieve`) mit den Parametern `version`, `query`, `startRecord`, `maximumRecords` (höchstens 50) und `recordSchema` an die SRU-Schnittstelle weiter, nur lesend. Antwortet Kalliope nicht, versucht er es einmal erneut. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache, sodass wiederholte Suchen Kalliope nicht erneut belasten.
 - **Dutch Atlantic Sources:** Er leitet unter `/das/mcp` nur den MCP-Protokollrahmen (`server/discover`, `tools/list`, für ältere Server `initialize` und `ping`) und die beiden Suchwerkzeuge `search_transcripts` und `search_metadata` an den MCP-Server weiter. Alle anderen Werkzeuge und Methoden lehnt er ab.
 - Er speichert und protokolliert nichts.
 

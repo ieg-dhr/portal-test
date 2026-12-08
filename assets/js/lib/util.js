@@ -76,6 +76,31 @@ export async function fetchJSON(url, { signal, timeout = 30000, ...init } = {}) 
   }
 }
 
+/**
+ * fetch + Text (HTML, XML) mit denselben verständlichen Fehlermeldungen wie fetchJSON.
+ */
+export async function fetchText(url, { signal, timeout = 30000, ...init } = {}) {
+  let response;
+  try {
+    response = await fetch(url, { ...init, signal: combineSignals(signal, timeout) });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+      throw new SourceError('Die Quelle hat nicht rechtzeitig geantwortet.');
+    }
+    throw new SourceError('Die Quelle ist nicht erreichbar oder erlaubt keine Abfrage aus dem Browser.', { detail: error.message });
+  }
+  const text = await response.text();
+  if (!response.ok) {
+    if (/Proxy nicht freigegeben|nicht freigegeben/.test(text)) throw new SourceError(text.trim(), { status: response.status });
+    const hint = response.status >= 500
+      ? 'Die Quelle meldet einen Serverfehler. Oft hilft es, die Suche zu wiederholen.'
+      : 'Die Quelle hat die Anfrage abgelehnt.';
+    throw new SourceError(hint, { status: response.status, detail: text.slice(0, 400) });
+  }
+  return text;
+}
+
 /** Wert für eine Solr-Phrase ("…") maskieren. */
 export const solrPhrase = (s) => `"${String(s).replace(/(["\\])/g, '\\$1')}"`;
 

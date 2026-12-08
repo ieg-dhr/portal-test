@@ -8,13 +8,17 @@ import { ckgSource } from './ckg.js';
 import { rijksmuseumSource } from './rijksmuseum.js';
 import { friverSource } from './friedensvertraege.js';
 import { dutchAtlanticSource } from './dutch-atlantic.js';
+import { kalliopeSource } from './kalliope.js';
+import { egoSource } from './ego.js';
 
 export const allSources = [
   ddbSource,
   apdSource,
+  kalliopeSource,
   zeitungsportalSource,
   ckgSource,
   rijksmuseumSource,
   friverSource,
+  egoSource,
   dutchAtlanticSource,
 ];

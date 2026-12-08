@@ -21,6 +21,8 @@ Die Anfrage wird an jede Quelle in deren eigener Suchsprache weitergegeben. Daru
 
 In den Friedensverträgen zeigt `*` allein alle Verträge; zusammen mit Zeitraum und Facetten lässt sich der Bestand so auch ohne Suchbegriff durchsehen.
 
+Kalliope versteht die Suchsprache CQL: Mehrere Wörter müssen alle vorkommen, `"Martin Luther"` ist eine Phrase, `*` trunkiert, `OR` und `NOT` verknüpfen. Eigene Anfragen mit Indizes wie `ead.genre=="Brief" AND Luther` werden unverändert weitergegeben. EGO sucht nach allen eingegebenen Wörtern und trunkiert mit `*`; Phrasen kennt EGO nicht.
+
 Dutch Atlantic Sources sucht in den Transkriptionen zunächst genau das eingegebene Wort und nennt darunter weitere Schreibweisen aus dem Bestand (z. B. `stuijvesant` zu `Stuyvesant`). Unter „Schreibweisen“ lassen sich alle bekannten Varianten oder ähnlich geschriebene Wörter einbeziehen.
 
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
@@ -53,7 +55,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für die DDB, das Archivportal-D, das Zeitungsportal, die Friedensverträge und die Transkriptionen von Dutch Atlantic Sources. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für den Culture Knowledge Graph wird er nicht angewendet; der Abschnitt weist darauf hin.
+Der Zeitraum gilt für die DDB, das Archivportal-D, Kalliope (nach Entstehungszeit), das Zeitungsportal, die Friedensverträge und die Transkriptionen von Dutch Atlantic Sources. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. Für den Culture Knowledge Graph und EGO wird er nicht angewendet; der Abschnitt weist darauf hin.
 
 ## Filter und Optionen
 
@@ -79,7 +81,7 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 |---|---|---|
 | `q` | Suchbegriff | `q=Lola+Montez` |
 | `von`, `bis` | Zeitraum in Jahren | `von=1840&bis=1850` |
-| `quellen` | Auswahl der Quellen | `quellen=ddb,zp` |
+| `quellen` | Auswahl der Quellen: `ddb`, `apd`, `kalliope`, `zp`, `ckg`, `rijks`, `friver`, `ego`, `das` | `quellen=ddb,zp` |
 | `f` | Facettenfilter: Quelle, Feld, Wert | <code>f=ddb&#124;sector_fct&#124;sec_06</code> |
 | `o` | Option einer Quelle: Quelle, Option, Wert | <code>o=das&#124;fuzzy&#124;spelling</code> |
 | `feld` | Suchen in: `title`, `person` oder `place` | `feld=person` |

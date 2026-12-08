@@ -14,6 +14,14 @@
   enabled: true
   default_on: true
 
+- id: kalliope     # Kalliope-Verbund (Nachlässe, Briefe, Autographen)
+  enabled: true
+  default_on: true
+  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md):
+  # Die SRU-Schnittstelle von Kalliope erlaubt keine Abfragen aus dem Browser.
+  # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Katalog.
+  proxy: "https://portal-test.wuebbena.workers.dev"
+
 - id: zp           # Deutsches Zeitungsportal
   enabled: true
   default_on: true
@@ -36,6 +44,10 @@
   # Alternative ohne Proxy: Sendet friedensvertraege.ieg-mainz.de für data.json
   # den Header „Access-Control-Allow-Origin“, proxy leer lassen und hier eintragen:
   # data_url: "https://friedensvertraege.ieg-mainz.de/data.json"
+
+- id: ego          # Europäische Geschichte Online (IEG), ohne Proxy
+  enabled: true
+  default_on: true
 
 - id: das          # Dutch Atlantic Sources (über deren MCP-Server)
   enabled: true
