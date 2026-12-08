@@ -22,7 +22,11 @@ layout: default
     <p id="gnd-hint" class="visually-hidden">Beim Tippen erscheinen Personen und Orte aus der GND. Pfeiltasten wählen, Eingabetaste übernimmt, Escape schließt.</p>
     <p id="gnd-chip" class="gnd-chip" hidden></p>
 
-    <div class="search-settings">
+    <button type="button" id="settings-toggle" class="settings-toggle" aria-expanded="false" aria-controls="search-settings">
+      <span class="settings-toggle-label">Eingrenzen</span>
+      <span id="settings-summary" class="settings-summary"></span>
+    </button>
+    <div id="search-settings" class="search-settings">
       <fieldset class="narrow">
         <legend>Eingrenzen</legend>
         <div class="narrow-controls">
@@ -49,6 +53,11 @@ layout: default
 
       <fieldset class="sources">
         <legend>Quellen</legend>
+        <p class="toggle-all">
+          <button type="button" class="linklike" data-all="1">alle</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" class="linklike" data-all="0">keine</button>
+        </p>
         <div id="source-toggles" class="toggles"></div>
       </fieldset>
     </div>
@@ -64,18 +73,18 @@ layout: default
   <h2 id="intro-heading">Durchsuchte Bestände</h2>
   <ul id="intro-sources" class="intro-sources"></ul>
 
-  <h2>Zum Ausprobieren</h2>
-  <p>
-    <a href="?q=Lola+Montez">Lola Montez</a>,
-    <a href="?q=Kolonialausstellung&amp;von=1890&amp;bis=1900">Kolonialausstellung zwischen 1890 und 1900</a>,
-    <a href="?q=Nachtwacht&amp;quellen=rijks,ckg">Nachtwacht im Rijksmuseum und im Culture Knowledge Graph</a>,
-    <a href="?q=Stuyvesant%2C+Petrus&amp;gnd=118757660">Petrus Stuyvesant mit allen Namensformen aus der GND</a>,
-    <a href="?q=Luther%2C+Martin&amp;gnd=118575449&amp;quellen=kalliope">Briefe von und an Martin Luther in Kalliope</a>,
-    <a href="?q=Friedensvertrag&amp;von=1640&amp;bis=1660&amp;quellen=friver,kalliope,ddb">Friedensverträge 1640 bis 1660</a>,
-    <a href="?q=Interview&amp;quellen=r4m">Interviews in RADAR4Memory</a>,
-    <a href="?q=M%C3%BCnster&amp;feld=place&amp;digital=1">Digitalisate mit dem Ort Münster</a>.
-    Jede Suche hat eine eigene Adresse und lässt sich als Lesezeichen speichern oder weitergeben.
-  </p>
+  <h2 id="examples-heading">Zum Ausprobieren</h2>
+  <ul class="examples" aria-labelledby="examples-heading">
+    <li><a href="?q=Lola+Montez">Lola Montez</a></li>
+    <li><a href="?q=Kolonialausstellung&amp;von=1890&amp;bis=1900">Kolonialausstellung, 1890–1900</a></li>
+    <li><a href="?q=Nachtwacht&amp;quellen=rijks,ckg">Nachtwacht im Rijksmuseum und im Culture Knowledge Graph</a></li>
+    <li><a href="?q=Stuyvesant%2C+Petrus&amp;gnd=118757660">Petrus Stuyvesant mit allen Namensformen aus der GND</a></li>
+    <li><a href="?q=Luther%2C+Martin&amp;gnd=118575449&amp;quellen=kalliope">Briefe von und an Martin Luther in Kalliope</a></li>
+    <li><a href="?q=Friedensvertrag&amp;von=1640&amp;bis=1660&amp;quellen=friver,kalliope,ddb">Friedensverträge, 1640–1660</a></li>
+    <li><a href="?q=Interview&amp;quellen=r4m">Interviews in RADAR4Memory</a></li>
+    <li><a href="?q=M%C3%BCnster&amp;feld=place&amp;digital=1">Digitalisate mit dem Ort Münster</a></li>
+  </ul>
+  <p class="examples-note">Jede Suche hat eine eigene Adresse und lässt sich als Lesezeichen speichern oder weitergeben.</p>
 </section>
 
 <div id="results" class="results" hidden>
@@ -89,7 +98,9 @@ layout: default
   </aside>
   <div class="results-main">
     <section id="timeline" class="timeline" aria-labelledby="tl-heading" hidden></section>
+    <div id="focus-bar" class="focus-bar" hidden></div>
     <div id="sections" class="sections"></div>
+    <p id="empty-sources" class="empty-sources" hidden></p>
   </div>
 </div>
 

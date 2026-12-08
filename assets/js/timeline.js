@@ -41,12 +41,21 @@ export function createTimeline({ root, onSelect }) {
       </div>
     </div>
     <p class="tl-readout" aria-live="polite"></p>
+    <details class="tl-numbers" hidden>
+      <summary>Zahlen je Quelle</summary>
+      <table>
+        <thead><tr><th scope="col">Quelle</th><th scope="col">mit Jahresangabe</th><th scope="col">davon außerhalb der Ansicht</th><th scope="col">ohne Jahresangabe</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
     <p id="tl-help" class="visually-hidden">Pfeiltasten wählen einen Zeitabschnitt, Umschalttaste und Pfeiltaste erweitern die Auswahl, die Eingabetaste übernimmt sie als Zeitraum der Suche.</p>`;
 
   const labelsEl = root.querySelector('.tl-labels');
   const plot = root.querySelector('.tl-plot');
   const svg = root.querySelector('svg');
   const readout = root.querySelector('.tl-readout');
+  const numbers = root.querySelector('.tl-numbers');
+  const numbersBody = numbers.querySelector('tbody');
   const noteEl = root.querySelector('.tl-note');
   let steps = STEPS;       // erlaubte Schrittweiten in Jahren
   const buttons = Object.fromEntries([...root.querySelectorAll('[data-tl]')].map((b) => [b.dataset.tl, b]));
@@ -210,12 +219,17 @@ export function createTimeline({ root, onSelect }) {
     return null;
   }
 
+  /** Spuren ohne einen einzigen Treffer (Gesamtzahl 0) werden nicht gezeichnet. */
+  const isEmptyLane = (l) => !l.error && ((l.detail && l.detail.total === 0) || (!l.detail && l.overview && l.overview.total === 0));
+  const shownLanes = () => lanes.filter((l) => !isEmptyLane(l));
+
   function render() {
     width = plot.clientWidth || width;
-    const height = lanes.length * (LANE_H + LANE_GAP) + AXIS_H;
+    const lanesShown = shownLanes();
+    const height = lanesShown.length * (LANE_H + LANE_GAP) + AXIS_H;
     root.style.setProperty('--lane-h', `${LANE_H}px`);
     root.style.setProperty('--lane-gap', `${LANE_GAP}px`);
-    labelsEl.innerHTML = lanes.map((l) => `<div data-src="${esc(l.id)}">${esc(l.short)}</div>`).join('');
+    labelsEl.innerHTML = lanesShown.map((l) => `<div data-src="${esc(l.id)}">${esc(l.short)}</div>`).join('');
     svg.setAttribute('viewBox', `0 0 ${Math.max(width, 1)} ${height}`);
     svg.setAttribute('height', height);
     svg.replaceChildren();
@@ -223,7 +237,7 @@ export function createTimeline({ root, onSelect }) {
     const hasBins = bins.length > 0 && width > 0;
     const sel = hasBins ? selection() : null;
 
-    lanes.forEach((lane, i) => {
+    lanesShown.forEach((lane, i) => {
       const y0 = i * (LANE_H + LANE_GAP);
       const g = el('g', { 'data-src': lane.id });
       el('line', { x1: 0, x2: width, y1: y0 + LANE_H + 0.5, y2: y0 + LANE_H + 0.5, class: 'tl-base' }, g);
@@ -252,7 +266,7 @@ export function createTimeline({ root, onSelect }) {
     });
 
     if (hasBins) {
-      const plotH = lanes.length * (LANE_H + LANE_GAP) - LANE_GAP;
+      const plotH = lanesShown.length * (LANE_H + LANE_GAP) - LANE_GAP;
       // gewählter Zeitraum der Suche
       if (range.from != null || range.to != null) {
         const a = Math.max(range.from ?? firstYear(), firstYear());
@@ -293,12 +307,14 @@ export function createTimeline({ root, onSelect }) {
   }
 
   function renderReadout() {
+    const lanesShown = shownLanes();
+    renderNumbers(lanesShown);
     const sel = bins.length ? selection() : null;
     const idx = sel || (hover != null ? [hover, hover] : null);
     if (idx) {
       const [a, b] = idx;
       const label = binLabel([bins[a][0], bins[b][1]]);
-      const parts = lanes.map((l) => {
+      const parts = lanesShown.map((l) => {
         const n = l.detail ? sum(l.detail.counts.slice(a, b + 1)) : null;
         return `${l.short} ${n == null ? '–' : formatCount(n)}`;
       });
@@ -307,20 +323,25 @@ export function createTimeline({ root, onSelect }) {
       return;
     }
     if (loading && !bins.length) { readout.textContent = 'Zeitleiste wird gezählt …'; return; }
-    const parts = lanes.filter((l) => l.detail).map((l) => {
+    // Ohne Auswahl: kurzer Hinweis; die Zahlen je Quelle stehen in der Tabelle darunter.
+    const chosen = range.from != null || range.to != null
+      ? `Gewählter Zeitraum: ${range.from ?? '…'}–${range.to ?? '…'}.`
+      : '';
+    const counted = lanesShown.some((l) => l.detail);
+    readout.textContent = counted
+      ? `${chosen}${chosen ? ' ' : ''}Zahlen je Abschnitt erscheinen beim Zeigen auf die Balken.`
+      : (lanesShown.some((l) => l.error) ? 'Die Zeitleiste konnte nicht gezählt werden.' : chosen);
+  }
+
+  function renderNumbers(lanesShown) {
+    const rows = lanesShown.filter((l) => l.detail).map((l) => {
       const d = l.detail;
       const dated = sum(d.counts) + d.before + d.after;
       const undated = Math.max(0, d.total - dated);
-      const outside = d.before + d.after;
-      let text = `${l.short}: ${formatCount(dated)} mit Jahresangabe`;
-      if (outside) text += `, davon ${formatCount(outside)} außerhalb der Ansicht`;
-      if (undated) text += `; ${formatCount(undated)} ohne Jahresangabe`;
-      return text;
-    });
-    const chosen = range.from != null || range.to != null
-      ? `Gewählter Zeitraum: ${range.from ?? '…'}–${range.to ?? '…'}. `
-      : '';
-    readout.textContent = parts.length ? `${chosen}${parts.join('. ')}.` : (lanes.some((l) => l.error) ? 'Die Zeitleiste konnte nicht gezählt werden.' : '');
+      return `<tr><th scope="row">${esc(l.short)}</th><td>${formatCount(dated)}</td><td>${formatCount(d.before + d.after)}</td><td>${formatCount(undated)}</td></tr>`;
+    }).join('');
+    numbers.hidden = !rows;
+    if (numbersBody.innerHTML !== rows) numbersBody.innerHTML = rows;
   }
 
   /* ---------- Bedienung ---------- */

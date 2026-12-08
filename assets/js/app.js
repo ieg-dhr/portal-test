@@ -42,6 +42,7 @@ const state = {
   filters: {},
   runs: {},
   searched: false,
+  focus: null,      // Quelle, die allein gezeigt wird (Klick in „Treffer je Quelle“)
 };
 
 const defaultOptions = (src) =>
@@ -75,6 +76,8 @@ function readUrl() {
   if (gnd !== state.entityId) state.entity = null;
   state.entityId = gnd || null;
   state.entityQuery = gnd ? state.q : null;
+  const nur = p.get('nur');
+  state.focus = byId[nur] ? nur : null;
   const list = p.get('quellen');
   state.active = new Set(list
     ? list.split(',').filter((id) => byId[id])
@@ -104,6 +107,7 @@ function writeUrl(push) {
   if (state.field !== 'all') p.set('feld', state.field);
   if (state.digital) p.set('digital', '1');
   if (state.entityId) p.set('gnd', state.entityId);
+  if (state.q && state.focus) p.set('nur', state.focus);
   const defaults = sources.filter((s) => s.defaultOn).map((s) => s.id).join(',');
   const active = activeSources().map((s) => s.id).join(',');
   if (active !== defaults) p.set('quellen', active);
@@ -145,6 +149,11 @@ const ledgerEl = $('#ledger');
 const sectionsEl = $('#sections');
 const statusEl = $('#search-status');
 const timelineEl = $('#timeline');
+const focusBar = $('#focus-bar');
+const searchEl = $('.search');
+const settingsToggle = $('#settings-toggle');
+const settingsSummary = $('#settings-summary');
+const emptyEl = $('#empty-sources');
 
 /* ---------- Formular ---------- */
 
@@ -164,7 +173,42 @@ function syncForm() {
   if (digitalBox) digitalBox.checked = state.digital;
   renderEntityChip();
   for (const box of toggles.querySelectorAll('input')) box.checked = state.active.has(box.value);
+  updateSettingsSummary();
 }
+
+/* Auf schmalen Bildschirmen stehen die Eingrenzungen nach einer Suche hinter einer
+   Zeile mit Zusammenfassung, damit die Treffer gleich sichtbar sind. */
+function updateSettingsSummary() {
+  if (!settingsSummary) return;
+  const field = fieldSelect && fieldSelect.value !== 'all' ? `in ${fieldSelect.selectedOptions[0]?.textContent.trim()}` : 'überall';
+  const from = parseYear(fromInput.value);
+  const to = parseYear(toInput.value);
+  const period = from != null || to != null ? `${from ?? '…'}–${to ?? '…'}` : 'alle Jahre';
+  const n = toggles.querySelectorAll('input:checked').length;
+  const quellen = n === sources.length ? 'alle Quellen' : `${n} von ${sources.length} Quellen`;
+  settingsSummary.textContent = [field, digitalBox?.checked ? 'nur mit Digitalisat' : '', period, quellen].filter(Boolean).join(', ');
+}
+
+function setSettingsOpen(open) {
+  searchEl.classList.toggle('settings-open', open);
+  settingsToggle?.setAttribute('aria-expanded', String(open));
+}
+
+settingsToggle?.addEventListener('click', () => setSettingsOpen(!searchEl.classList.contains('settings-open')));
+form.addEventListener('input', updateSettingsSummary);
+form.addEventListener('change', updateSettingsSummary);
+
+// „alle / keine“ bei den Quellen: wie einzelnes Umschalten, Kästchen für Kästchen.
+$('.toggle-all')?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-all]');
+  if (!button) return;
+  const on = button.dataset.all === '1';
+  for (const box of toggles.querySelectorAll('input')) {
+    if (box.checked === on) continue;
+    box.checked = on;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+});
 
 function readForm() {
   state.q = input.value.trim();
@@ -192,8 +236,17 @@ form.addEventListener('submit', (event) => {
     statusEl.textContent = 'Bitte einen Suchbegriff eingeben.';
     return;
   }
-  // Facettenfilter gelten nur für den Suchbegriff, zu dem sie gesetzt wurden.
-  if (state.q !== previousQuery) for (const s of sources) state.filters[s.id] = [];
+  if (!state.active.size) {
+    statusEl.textContent = 'Bitte mindestens eine Quelle wählen.';
+    setSettingsOpen(true);
+    return;
+  }
+  // Facettenfilter und die Wahl einer einzelnen Quelle gelten nur für den Suchbegriff, zu dem sie gehören.
+  if (state.q !== previousQuery) {
+    for (const s of sources) state.filters[s.id] = [];
+    state.focus = null;
+  }
+  setSettingsOpen(false);
   writeUrl(true);
   runAll();
 });
@@ -213,6 +266,7 @@ toggles.addEventListener('change', (event) => {
   if (!box) return;
   if (box.checked) state.active.add(box.value);
   else state.active.delete(box.value);
+  if (state.focus && !state.active.has(state.focus)) state.focus = null;
   if (!state.searched) { refreshTimeline(); return; }
   writeUrl(false);
   if (box.checked) {
@@ -224,6 +278,7 @@ toggles.addEventListener('change', (event) => {
     layoutResults();
     renderLedger();
   }
+  if (!state.active.size) statusEl.textContent = 'Keine Quelle gewählt.';
   // Quellen, die Doppeltes mit der umgeschalteten Quelle ausblenden (DDB ↔ Archivportal-D), neu suchen.
   for (const s of activeSources()) {
     if (s.id !== box.value && s.support?.duplicates?.of === box.value) runSource(s.id, false);
@@ -236,6 +291,15 @@ toggles.addEventListener('change', (event) => {
 let lastSearch = location.search;
 window.addEventListener('popstate', () => {
   if (location.search === lastSearch) return;
+  // Nur die gezeigte Quelle hat sich geändert: nicht neu suchen.
+  const withoutFocus = (search) => { const p = new URLSearchParams(search); p.delete('nur'); return p.toString(); };
+  if (state.searched && withoutFocus(location.search) === withoutFocus(lastSearch)) {
+    lastSearch = location.search;
+    const nur = new URLSearchParams(location.search).get('nur');
+    state.focus = byId[nur] ? nur : null;
+    applyFocus();
+    return;
+  }
   lastSearch = location.search;
   readUrl();
   syncForm();
@@ -283,6 +347,8 @@ async function runAll() {
     intro.hidden = false;
     sectionsEl.innerHTML = '';
     ledgerEl.innerHTML = '';
+    state.focus = null;
+    applyFocus();
     statusEl.textContent = '';
     updateTitle();
     refreshTimeline();
@@ -570,13 +636,75 @@ function renderLedger() {
   const max = Math.max(1, ...rows.map((r) => r.count.value || 0));
   const scale = (v) => (v ? Math.max(0.03, Math.log10(v + 1) / Math.log10(max + 1)) : 0);
   ledgerEl.innerHTML = rows.map(({ s, run, count }) => `
-    <li class="ledger-row" data-src="${s.id}" data-status="${run?.status || 'loading'}">
-      <a href="#src-${s.id}">
+    <li class="ledger-row${count.value === 0 ? ' is-zero' : ''}${state.focus === s.id ? ' is-focus' : ''}" data-src="${s.id}" data-status="${run?.status || 'loading'}">
+      <a href="#src-${s.id}"${state.focus === s.id ? ' aria-current="true"' : ''} title="${state.focus === s.id ? 'Wieder alle Quellen zeigen' : `Nur ${esc(s.name)} zeigen`}">
         <span class="ledger-name">${esc(s.short)}</span>
         <span class="ledger-count">${esc(count.text)}</span>
         <span class="ledger-bar" aria-hidden="true"><span style="--w:${scale(count.value)}"></span></span>
       </a>
     </li>`).join('');
+  applyFocus();
+}
+
+/* ---------- Eine Quelle allein zeigen, Quellen ohne Treffer zusammenfassen ---------- */
+
+/** Ohne Treffer und ohne eigene Einstellungen: genügt eine Erwähnung in einer Zeile. */
+function isQuietEmpty(id) {
+  const run = state.runs[id];
+  if (!run || run.status !== 'done' || run.mode === 'linkout' || run.mode === 'skip') return false;
+  if (run.total !== 0 || run.items.length) return false;
+  if ((state.filters[id] || []).length) return false;
+  const defs = defaultOptions(byId[id]);
+  return Object.entries(state.options[id] || {}).every(([k, v]) => v === defs[k]);
+}
+
+function setHtml(el, html) {
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
+function applyFocus() {
+  if (state.focus && !state.active.has(state.focus)) state.focus = null;
+  const empty = [];
+  for (const el of sectionsEl.children) {
+    const id = el.dataset.src;
+    const quiet = isQuietEmpty(id);
+    if (quiet) empty.push(id);
+    el.hidden = state.focus ? id !== state.focus : quiet;
+  }
+  focusBar.hidden = !state.focus;
+  setHtml(focusBar, state.focus
+    ? `<span>Gezeigt wird nur <strong>${esc(byId[state.focus].name)}</strong>.</span> <button type="button" class="linklike" data-focus="">Alle Quellen zeigen</button>`
+    : '');
+  const showEmpty = !state.focus && empty.length > 0;
+  emptyEl.hidden = !showEmpty;
+  setHtml(emptyEl, showEmpty
+    ? `Keine Treffer in ${empty.map((id) => `<button type="button" class="linklike" data-focus="${id}" title="Abschnitt zeigen">${esc(byId[id].short)}</button>`).join(', ')}.`
+    : '');
+}
+
+function setFocus(id) {
+  state.focus = id && state.active.has(id) ? id : null;
+  writeUrl(true);
+  renderLedger();
+  statusEl.textContent = state.focus ? `Gezeigt wird nur ${byId[state.focus].name}.` : 'Gezeigt werden alle Quellen.';
+  const target = state.focus ? document.getElementById(`src-${state.focus}`) : sectionsEl;
+  const top = (state.focus ? focusBar : target).getBoundingClientRect().top;
+  if (top < 0 || top > window.innerHeight * 0.6) (state.focus ? focusBar : target).scrollIntoView({ block: 'start' });
+}
+
+ledgerEl.addEventListener('click', (event) => {
+  const link = event.target.closest('.ledger-row a');
+  if (!link) return;
+  event.preventDefault();
+  const id = link.closest('.ledger-row').dataset.src;
+  setFocus(state.focus === id ? null : id);
+});
+
+for (const el of [focusBar, emptyEl]) {
+  el.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-focus]');
+    if (button) setFocus(button.dataset.focus || null);
+  });
 }
 
 /* ---------- Abschnitte je Quelle ---------- */
@@ -604,6 +732,7 @@ function layoutResults() {
     }
     if (sectionsEl.children[index] !== el) sectionsEl.insertBefore(el, sectionsEl.children[index] || null);
   });
+  applyFocus();
 }
 
 function headCountText(run) {
@@ -654,8 +783,6 @@ function renderSection(id, { focusNew = false } = {}) {
     list.insertAdjacentHTML('beforeend', fresh.map((item) => renderHit(item)).join(''));
     if (focusNew && fresh.length) list.children[run.rendered]?.querySelector('.hit-title a')?.focus();
     run.rendered = run.items.length;
-    // Reine Textquellen (z. B. Transkriptionen) brauchen keine leere Bildspalte.
-    list.classList.toggle('hits-text', run.items.length > 0 && !run.items.some((item) => item.thumb));
   }
 
   // Fuß: weitere laden
@@ -746,13 +873,14 @@ function renderBody(src, run) {
 
 function renderHit(item) {
   const link = (inner) => (item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener">${inner}</a>` : inner);
+  // Treffer ohne Bild beginnen links; nur Treffer mit Bild bekommen die Bildspalte.
   const thumb = item.thumb
     ? `<div class="hit-thumb"><img src="${esc(item.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>`
-    : '<div class="hit-thumb hit-thumb-empty" aria-hidden="true"></div>';
+    : '';
   const first = [item.date, item.subtitle].filter(Boolean).map(esc).join(', ');
   const people = (item.people || []).filter(Boolean).map(esc).join('; ');
   const where = [item.holder, item.place].filter(Boolean).map(esc).join(', ');
-  return `<li class="hit">
+  return `<li class="hit${thumb ? '' : ' hit-nothumb'}">
     ${thumb}
     <div class="hit-body">
       <h3 class="hit-title">${link(esc(item.title))}</h3>
@@ -823,7 +951,10 @@ sectionsEl.addEventListener('change', (event) => {
 
 // Bilder, die nicht laden, ausblenden statt ein kaputtes Symbol zu zeigen.
 sectionsEl.addEventListener('error', (event) => {
-  if (event.target.tagName === 'IMG') event.target.closest('.hit-thumb')?.classList.add('hit-thumb-empty');
+  if (event.target.tagName !== 'IMG') return;
+  const box = event.target.closest('.hit-thumb');
+  box?.closest('.hit')?.classList.add('hit-nothumb');
+  box?.remove();
 }, true);
 
 /* ---------- Export und Link ---------- */

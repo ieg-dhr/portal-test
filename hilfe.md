@@ -44,7 +44,7 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträgen, Kalliope, Rijksmuseum und Zeitungsportal je Jahrzehnt, in dieser alphabetischen Reihenfolge. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
 
-Über den Ergebnissen zeigt die Zeitleiste für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal je eine Spur, ebenfalls alphabetisch, mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht.
+Über den Ergebnissen zeigt die Zeitleiste für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal je eine Spur, ebenfalls alphabetisch, mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht. „Zahlen je Quelle“ klappt eine Tabelle auf: Treffer mit Jahresangabe, davon außerhalb der Ansicht, und Treffer ohne Jahresangabe. Quellen ohne Treffer haben keine Spur.
 
 - Ziehen über die Zeitleiste setzt einen Zeitraum, ein Klick wählt einen einzelnen Abschnitt. Die Suche wird dann für alle Quellen mit Zeitraumfilter neu ausgeführt.
 - „Auf Zeitraum vergrößern“ zeigt den gewählten Zeitraum in feineren Schritten, bis hinunter zu einzelnen Jahren. „Gesamte Zeitspanne zeigen“ kehrt zur Übersicht zurück.
@@ -63,7 +63,11 @@ Unter der Überschrift jeder Quelle stehen Facetten wie Sparte, Zeitung oder Dat
 
 ## Quellen auswählen
 
-Die Kästchen unter dem Suchfeld schalten Quellen ein und aus. Nach einer Suche wirkt das sofort: Eine abgewählte Quelle verschwindet, eine hinzugenommene wird nachgeladen, die übrigen Ergebnisse bleiben stehen.
+Die Kästchen unter dem Suchfeld schalten Quellen ein und aus, „alle“ und „keine“ alle auf einmal. Nach einer Suche wirkt das sofort: Eine abgewählte Quelle verschwindet, eine hinzugenommene wird nachgeladen, die übrigen Ergebnisse bleiben stehen. Auf schmalen Bildschirmen stehen die Eingrenzungen nach einer Suche hinter der Zeile „Eingrenzen“, die sie zusammenfasst; ein Tipp darauf klappt sie auf.
+
+## Eine Quelle allein ansehen
+
+Ein Klick auf eine Quelle unter „Treffer je Quelle“ zeigt nur deren Abschnitt; ein zweiter Klick oder „Alle Quellen zeigen“ zeigt wieder alle. Die übrigen Quellen werden dabei nicht neu abgefragt. Quellen ohne Treffer erscheinen nicht als eigener Abschnitt, sondern in einer Zeile am Ende („Keine Treffer in …“); auch von dort lässt sich ihr Abschnitt mit den Einstellungen der Quelle öffnen. In der Zeitleiste fehlen sie ebenfalls.
 
 Die DDB enthält auch das Archivgut des Archivportals-D. Sind beide Quellen ausgewählt, zeigt die DDB es nicht noch einmal: Archivalien stehen dann nur unter Archivportal-D, und der Abschnitt DDB nennt die Zahl der ausgeblendeten Treffer. Mit „Archivgut auch hier zeigen“ im Abschnitt DDB erscheinen sie dort wieder. Ohne Archivportal-D zeigt die DDB ihren ganzen Bestand. Die Zeitleiste zählt die DDB entsprechend ohne Archivgut.
 
@@ -87,5 +91,6 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `feld` | Suchen in: `title`, `person` oder `place` | `feld=person` |
 | `digital` | nur mit Digitalisat | `digital=1` |
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
+| `nur` | nur diese Quelle zeigen (die anderen werden trotzdem durchsucht) | `nur=kalliope` |
 
 Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).
