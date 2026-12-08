@@ -3,6 +3,7 @@
 // Such-Index, eingeschränkt auf die Sparte Archiv (sector_fct:sec_01).
 
 import { asArray, firstOf, formatYears, solrPhrase, unique } from '../lib/util.js';
+import { entityNames, gndUri } from '../lib/gnd.js';
 import {
   DDB_MEDIATYPES, DDB_SECTORS, ddbDayFromDate, ddbFacetValues, ddbSolr, ddbThumb, ddbTimeFilter, ddbYearFromDay,
 } from './ddb-api.js';
@@ -24,6 +25,50 @@ function decodeXmlEntities(s) {
   return (s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
 }
 
+// Objektarten aus dem Feld objecttype_fct, ermittelt aus den häufigsten Werten des Index (Dezember 2026).
+const IMAGE_TYPES = ['Fotografie', 'Bild', 'Bild / Fotografie', 'Bilder', 'Foto', 'Positiv', 'Negativ', 'Diapositiv',
+  'Glasdiapositiv', 'Kontaktbogen', 'Zeichnung', 'Skizze', 'Druckgrafik', 'Druckgraphik', 'Grafik', 'Gemälde',
+  'Aquarell', 'Postkarte', 'Ansichtskarte', 'Ansichtskarte / Motivkarte', 'Illustration', 'Plakat', 'Porträt',
+  'Einzelporträt', 'Karikatur', 'Lithografie', 'Lithographie', 'Kupferstich', 'Radierung', 'Holzschnitt', 'Luftbild'];
+const PRINT_TYPES = ['Monografie', 'Buch', 'Druck', 'Druckschrift', 'Drucksache', 'Flugblatt', 'Flugschrift',
+  'Broschüre', 'Band (Publikation)', 'Kapitel', 'Abschnitt (Publikation)', 'Aufsatz', 'Aufsatzsammlung', 'Artikel',
+  'Hochschulschrift', 'Konferenzschrift', 'Handschrift', 'Noten (Musik)'];
+const NEWSPAPER_TYPES = ['Zeitungsausgabe', 'Zeitung', 'Zeitschrift', 'Zeitungsausschnitt'];
+const OBJECT_TYPES = ['Münze', 'Medaille', 'Objekt'];
+const anyOf = (field, values) => `${field}:(${values.map(solrPhrase).join(' OR ')})`;
+
+const GENRE_FILTERS = {
+  archiv: 'sector_fct:sec_01',
+  schrift: `(sector_fct:sec_02 OR ${anyOf('objecttype_fct', PRINT_TYPES)})`,
+  bild: anyOf('objecttype_fct', IMAGE_TYPES),
+  objekt: `+(sector_fct:sec_06 OR ${anyOf('objecttype_fct', OBJECT_TYPES)}) -${anyOf('objecttype_fct', IMAGE_TYPES)}`,
+  zeitung: anyOf('objecttype_fct', NEWSPAPER_TYPES),
+};
+
+// Die DDB speichert GND-Verknüpfungen mit http:// statt https://.
+const ddbGnd = (id) => solrPhrase(gndUri(id).replace('https://', 'http://'));
+
+/**
+ * Suchanfrage für Solr aus Suchbegriff, Feld und GND-Datensatz.
+ * Mit GND-Datensatz: GND-Nummer im passenden Normdatenfeld ODER eine der Namensformen.
+ */
+export function ddbQuery(q, global = {}) {
+  const field = global.field || 'all';
+  const solrField = { title: 'title', person: 'affiliate', place: 'place' }[field];
+  const e = global.entity;
+  if (e) {
+    const names = `(${entityNames(e, { order: 'both', max: 16 }).map(solrPhrase).join(' OR ')})`;
+    const norm = {
+      person: [`affiliate_fct_normdata:${ddbGnd(e.id)}`],
+      place: [`place_fct_normdata:${ddbGnd(e.id)}`],
+      title: [],
+      all: [`affiliate_fct_normdata:${ddbGnd(e.id)}`, `place_fct_normdata:${ddbGnd(e.id)}`],
+    }[field];
+    return [...norm, solrField ? `${solrField}:${names}` : names].join(' OR ');
+  }
+  return solrField ? `${solrField}:(${q})` : q;
+}
+
 function makeDdbSource({ id, name, short, description, homepage, itemBase, portalSearch, archiveOnly }) {
   const facetFields = archiveOnly
     ? [['dataprovider_fct', 'Archiv'], ['type_fct', 'Medientyp']]
@@ -37,17 +82,25 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
     description,
     homepage,
     dateSupport: 'full',
-    options: [
-      { key: 'digital', label: 'Nur mit Digitalisat', type: 'checkbox', default: false },
-    ],
+    options: [],
+    support: {
+      fields: { title: true, person: true, place: true },
+      digital: 'filter',
+      genres: archiveOnly
+        ? { archiv: 'all', schrift: 'filter', bild: 'filter', objekt: 'filter', zeitung: 'filter' }
+        : { archiv: 'filter', schrift: 'filter', bild: 'filter', objekt: 'filter', zeitung: 'filter' },
+    },
 
     portalUrl: (q) => `${portalSearch}${encodeURIComponent(q)}`,
 
     /** Filter ohne Zeitraum (für Suche und Zeitleiste gemeinsam). */
-    baseFilters(options, filters) {
+    baseFilters(filters, global = {}) {
       const fq = [];
       if (archiveOnly) fq.push('sector_fct:sec_01');
-      if (options.digital) fq.push('digitalisat:true');
+      if (global.digital) fq.push('digitalisat:true');
+      if (global.genre && GENRE_FILTERS[global.genre] && !(archiveOnly && global.genre === 'archiv')) {
+        fq.push(GENRE_FILTERS[global.genre]);
+      }
       for (const f of filters) fq.push(`${f.field}:${solrPhrase(f.value)}`);
       return fq;
     },
@@ -56,14 +109,14 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
      * Treffer je Zeitabschnitt (nach Anfangsdatum) für die Zeitleiste.
      * bins: [[vonJahr, bisJahr], …]; zusätzlich gezählt: davor, danach.
      */
-    async dateHistogram({ q, options, filters, bins, signal }) {
+    async dateHistogram({ q, filters, global, bins, signal }) {
       const queries = bins.map(([a, b]) => `begin_time:[${ddbDayFromDate(a, 0, 1)} TO ${ddbDayFromDate(b, 11, 31)}]`);
       const before = `begin_time:[* TO ${ddbDayFromDate(bins[0][0], 0, 1) - 1}]`;
       const after = `begin_time:[${ddbDayFromDate(bins.at(-1)[1], 11, 31) + 1} TO *]`;
       const { json } = await ddbSolr('search', {
-        q,
+        q: ddbQuery(q, global),
         rows: 0,
-        fq: this.baseFilters(options, filters),
+        fq: this.baseFilters(filters, global),
         facet: 'true',
         'facet.query': [...queries, before, after],
       }, signal);
@@ -76,14 +129,14 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
       };
     },
 
-    async search({ q, from, to, options, filters, cursor, pageSize, signal }) {
+    async search({ q, from, to, filters, cursor, pageSize, signal, global }) {
       const start = cursor?.start ?? 0;
-      const fq = this.baseFilters(options, filters);
+      const fq = this.baseFilters(filters, global);
       const time = ddbTimeFilter(from, to);
       if (time) fq.push(time);
 
       const params = {
-        q,
+        q: ddbQuery(q, global),
         rows: pageSize,
         start,
         fl: FIELDS,

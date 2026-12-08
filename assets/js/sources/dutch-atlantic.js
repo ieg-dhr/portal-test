@@ -13,9 +13,20 @@
 
 import { asArray, esc, SourceError, unique } from '../lib/util.js';
 import { createMcpClient } from '../lib/mcp.js';
+import { entityNames, entitySurnames } from '../lib/gnd.js';
 
 const BASE = 'https://dutchatlanticsources.com/en';
 const TOOLS = { transcripts: 'search_transcripts', metadata: 'search_metadata' };
+
+/**
+ * Suchtext für einen GND-Datensatz. In den Transkriptionen stehen Personen meist
+ * nur mit Familiennamen; Orte und Körperschaften mit ihren Namensformen als Phrasen.
+ */
+function entityQuery(entity, toolName) {
+  if (toolName === TOOLS.metadata) return entityNames(entity, { order: 'natural', max: 1 })[0] || entity.name;
+  if (entity.kind === 'person') return entitySurnames(entity, 4).join(' OR ');
+  return entityNames(entity, { order: 'natural', max: 4 }).map((n) => `"${n.replace(/"/g, '')}"`).join(' OR ');
+}
 
 const transcriptionsUrl = (q) => `${BASE}/search-transcriptions?${new URLSearchParams({ keywords: q })}`;
 const metadataUrl = (q) => `${BASE}/search-database?${new URLSearchParams({ query: q })}`;
@@ -355,6 +366,7 @@ export const dutchAtlanticSource = {
     {
       key: 'tool',
       label: 'Suchen in',
+      when: (o, g) => g?.field !== 'title',
       type: 'select',
       default: 'transcripts',
       resetsFilters: true,
@@ -365,7 +377,7 @@ export const dutchAtlanticSource = {
       label: 'Schreibweisen',
       type: 'select',
       default: 'off',
-      when: (o) => o.tool !== 'metadata',
+      when: (o, g) => o.tool !== 'metadata' && g?.field !== 'title',
       choices: [['off', 'genau wie eingegeben'], ['spelling', 'alle bekannten Schreibweisen'], ['medium', 'bis 1 Buchstabe abweichend'], ['high', 'bis 2 Buchstaben abweichend']],
     },
     {
@@ -373,14 +385,21 @@ export const dutchAtlanticSource = {
       label: 'Sortierung',
       type: 'select',
       default: 'relevance',
-      when: (o) => o.tool !== 'metadata',
+      when: (o, g) => o.tool !== 'metadata' && g?.field !== 'title',
       choices: [['relevance', 'Relevanz'], ['date_asc', 'Datum, älteste zuerst'], ['date_desc', 'Datum, neueste zuerst']],
     },
   ],
 
   portalUrl: transcriptionsUrl,
 
-  async search({ q, from, to, options, filters = [], cursor, pageSize, signal, config }) {
+  support: {
+    // „Titel“ sucht in den Beschreibungen der Dokumente (search_metadata, Art „document“).
+    fields: { title: true },
+    digital: 'all',
+    genres: { archiv: 'all', schrift: 'none', bild: 'none', objekt: 'none', zeitung: 'none' },
+  },
+
+  async search({ q, from, to, options, filters = [], cursor, pageSize, signal, config, global = {} }) {
     const proxy = (config?.proxy || '').replace(/\/+$/, '');
     if (!proxy) {
       return {
@@ -397,15 +416,21 @@ export const dutchAtlanticSource = {
     }
 
     const mcp = client(proxy);
-    const wanted = TOOLS[options.tool] || TOOLS.transcripts;
+    const toolKey = global.field === 'title' ? 'metadata' : options.tool;
+    const wanted = TOOLS[toolKey] || TOOLS.transcripts;
     const tools = await mcp.listTools({ signal });
     const tool = tools.find((t) => t.name === wanted)
-      || tools.find((t) => t.name.includes(options.tool === 'metadata' ? 'metadata' : 'transcri'));
+      || tools.find((t) => t.name.includes(toolKey === 'metadata' ? 'metadata' : 'transcri'));
     if (!tool) throw new SourceError(`Der MCP-Server bietet das Werkzeug „${wanted}“ nicht (mehr) an.`);
 
     const plan = argumentPlan(tool.inputSchema);
     const offset = cursor?.offset ?? 0;
-    const { args, size, paging, dateApplied } = buildArguments(plan, { q, from, to, pageSize, offset, options, filters });
+    const text = global.entity ? entityQuery(global.entity, tool.name) : q;
+    // Im Feld „Titel“ nur Dokumente, keine Personen und Orte (sofern nicht schon gefiltert).
+    const toolFilters = global.field === 'title' && !filters.some((f) => f.field === 'types')
+      ? [...filters, { field: 'types', value: 'document' }]
+      : filters;
+    const { args, size, paging, dateApplied } = buildArguments(plan, { q: text, from, to, pageSize, offset, options, filters: toolFilters });
     const result = await mcp.callTool(tool.name, args, { signal, timeout: 45000 });
     if (result?.isError) {
       const message = asArray(result.content).map((c) => c?.text).filter(Boolean).join(' ').slice(0, 300);
@@ -418,6 +443,13 @@ export const dutchAtlanticSource = {
       ? 'Zeitraum hier nicht angewendet: Die Suche in Personen, Orten und Dokumentbeschreibungen kennt keinen Zeitfilter.'
       : 'Zeitraum hier nicht angewendet: Das Werkzeug bietet keinen Zeitfilter an.');
     if (parsed.raw) notices.push('Die Antwort des MCP-Servers ließ sich nicht in einzelne Treffer zerlegen; sie steht unten im Wortlaut.');
+    if (global.field === 'title') notices.push('Im Feld „Titel“ durchsucht Dutch Atlantic Sources die Beschreibungen der Dokumente.');
+    if (global.entity && tool.name === TOOLS.transcripts) {
+      notices.push(`Mit dem GND-Datensatz wird im Text der Transkriptionen nach ${text} gesucht. Weitere historische Schreibweisen bezieht die Option „Schreibweisen“ ein.`);
+    }
+    if (global.digitalRequested && tool.name === TOOLS.metadata) {
+      notices.push('„Nur mit Digitalisat“ gilt hier nicht: Die Suche in Personen, Orten und Dokumentbeschreibungen lässt sich nicht danach eingrenzen.');
+    }
 
     const more = paging && parsed.items.length > 0 && (parsed.hasMore != null
       ? parsed.hasMore

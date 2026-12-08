@@ -156,6 +156,7 @@ main {
   font-size: 0.88rem;
 }
 .site-foot p { margin: 0.3rem 0; max-width: var(--measure); }
+.site-foot .foot-credit { color: var(--ink); font-weight: 600; margin-bottom: 0.6rem; }
 
 /* ---------- Suche ---------- */
 
@@ -186,6 +187,14 @@ main {
   max-width: 52rem;
 }
 
+/* Suchfeld mit GND-Vorschlägen */
+.search-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
 #q {
   flex: 1;
   min-width: 0;
@@ -196,6 +205,70 @@ main {
   background: var(--surface);
 }
 #q::placeholder { color: #75726c; }
+
+.gnd-popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgba(47, 46, 43, 0.16);
+  overflow: hidden;
+}
+.gnd-popup[hidden] { display: none; }
+.gnd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.gnd-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+}
+.gnd-list li[aria-selected="true"],
+.gnd-list li:hover { background: var(--accent-soft); }
+.gnd-list li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+.gnd-name { font-weight: 600; }
+.gnd-meta { color: var(--ink-2); font-size: 0.86rem; }
+.gnd-popup-note {
+  margin: 0;
+  padding: 0.4rem 0.85rem 0.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.gnd-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  max-width: 52rem;
+  margin: 0.6rem 0 0;
+  padding: 0.45rem 0.7rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+.gnd-chip[hidden] { display: none; }
+.gnd-chip-kind {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.gnd-chip a { font-weight: 600; color: var(--ink); }
+.gnd-chip-info { color: var(--ink-2); }
+.gnd-chip-note { flex-basis: 100%; color: var(--ink-2); font-size: 0.86rem; }
+.gnd-chip .linklike { font-size: 0.86rem; }
 
 button[type="submit"],
 .button-link {
@@ -234,6 +307,27 @@ legend {
   margin-right: 0.4rem;
   color: var(--ink-2);
   font-size: 0.92rem;
+}
+
+.narrow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  font-size: 0.95rem;
+}
+.narrow-controls label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.narrow-controls select {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  max-width: 100%;
+}
+.narrow-controls input[type="checkbox"] {
+  width: 1rem; height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .period input {

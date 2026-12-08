@@ -14,7 +14,9 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 
 Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge und Dutch Atlantic Sources erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal und Friedensverträge, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort), Art des Materials und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal und Friedensverträge, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+
+Idee und Konzept: Thorsten Wübbena (Eintrag `concept` in `_config.yml`, erscheint im Seitenfuß).
 
 ## Auf GitHub Pages veröffentlichen
 
@@ -62,6 +64,8 @@ assets/js/app.js         Oberfläche, Zustand in der URL, Export
 assets/js/timeline.js    Zeitleiste (Zählung, Darstellung, Auswahl)
 assets/js/lib/util.js    Hilfsfunktionen
 assets/js/lib/mcp.js     kleiner MCP-Client (Streamable HTTP)
+assets/js/lib/gnd.js     GND-Vorschläge und Namensformen (lobid-gnd)
+assets/js/lib/scope.js   gemeinsame Eingrenzungen: was jede Quelle davon umsetzt
 assets/js/sources/       ein Adapter je Quelle
 proxy/                   optionaler Proxy für Friedensverträge und Dutch Atlantic Sources
 ```
@@ -82,8 +86,16 @@ export const beispielSource = {
     { key: 'image', label: 'Nur mit Abbildung', type: 'checkbox', default: false },
   ],
   portalUrl: (q) => `https://example.org/suche?q=${encodeURIComponent(q)}`,
+  support: {                            // was von den gemeinsamen Eingrenzungen umgesetzt wird
+    fields: { title: true, person: true },          // fehlende Felder: Suche überall, mit Hinweis
+    digital: 'filter',                             // 'filter' | 'all' (alles digitalisiert)
+    genres: { bild: 'filter', zeitung: 'none' },   // 'filter' | 'all' | 'none'; fehlend: nicht eingrenzbar
+  },
 
-  async search({ q, from, to, options, filters, cursor, pageSize, signal, config }) {
+  async search({ q, from, to, options, filters, cursor, pageSize, signal, config, global }) {
+    // global = { field, genre, digital, digitalRequested, entity }: bereits auf diese Quelle
+    // zugeschnitten (siehe assets/js/lib/scope.js); entity ist ein GND-Datensatz oder null
+    // (Namensformen über entityNames() aus assets/js/lib/gnd.js).
     // cursor ist beim ersten Aufruf null, danach der zuletzt zurückgegebene Wert
     return {
       total: 123,                       // Trefferzahl oder null
@@ -96,7 +108,7 @@ export const beispielSource = {
 };
 ```
 
-Optional kann ein Adapter `dateHistogram({ q, options, filters, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Mit `canHistogram()` kann er die Spur abschalten, etwa solange kein Proxy eingetragen ist. `apiUrlLabel` ändert die Beschriftung des Links „API-Anfrage“. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
+Optional kann ein Adapter `dateHistogram({ q, options, filters, global, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Mit `canHistogram()` kann er die Spur abschalten, etwa solange kein Proxy eingetragen ist. `apiUrlLabel` ändert die Beschriftung des Links „API-Anfrage“. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
 
 Alle Felder eines Treffers außer `title` sind optional. `snippetHtml` muss bereits maskiert sein (siehe `highlightSnippet` in `util.js`). Die Schnittstelle der neuen Quelle muss CORS erlauben; sonst braucht sie wie die Friedensverträge einen Proxy.
 

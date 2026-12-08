@@ -3,6 +3,8 @@
 import { esc, formatCount } from './lib/util.js';
 import { allSources } from './sources/index.js';
 import { createTimeline } from './timeline.js';
+import { planFor, isField, isGenre } from './lib/scope.js';
+import { suggest, loadEntity, KIND_LABELS, entityNames } from './lib/gnd.js';
 
 /* ---------- Konfiguration (aus _config.yml und _data/sources.yml) ---------- */
 
@@ -30,6 +32,11 @@ const state = {
   q: '',
   from: null,
   to: null,
+  field: 'all',     // überall | title | person | place
+  genre: '',        // '' | archiv | schrift | bild | objekt | zeitung
+  digital: false,
+  entityId: null,   // GND-Nummer aus der URL oder aus einem Vorschlag
+  entity: null,     // geladener GND-Datensatz mit Namensformen
   active: new Set(),
   options: {},
   filters: {},
@@ -62,6 +69,12 @@ function readUrl() {
   state.from = parseYear(p.get('von'));
   state.to = parseYear(p.get('bis'));
   if (state.from != null && state.to != null && state.from > state.to) [state.from, state.to] = [state.to, state.from];
+  state.field = isField(p.get('feld')) ? p.get('feld') : 'all';
+  state.genre = isGenre(p.get('art')) ? p.get('art') : '';
+  state.digital = p.get('digital') === '1';
+  const gnd = (p.get('gnd') || '').replace(/[^0-9Xx-]/g, '');
+  if (gnd !== state.entityId) state.entity = null;
+  state.entityId = gnd || null;
   const list = p.get('quellen');
   state.active = new Set(list
     ? list.split(',').filter((id) => byId[id])
@@ -88,6 +101,10 @@ function writeUrl(push) {
   if (state.q) p.set('q', state.q);
   if (state.from != null) p.set('von', state.from);
   if (state.to != null) p.set('bis', state.to);
+  if (state.field !== 'all') p.set('feld', state.field);
+  if (state.genre) p.set('art', state.genre);
+  if (state.digital) p.set('digital', '1');
+  if (state.entityId) p.set('gnd', state.entityId);
   const defaults = sources.filter((s) => s.defaultOn).map((s) => s.id).join(',');
   const active = activeSources().map((s) => s.id).join(',');
   if (active !== defaults) p.set('quellen', active);
@@ -118,6 +135,12 @@ const input = $('#q');
 const fromInput = $('#from');
 const toInput = $('#to');
 const toggles = $('#source-toggles');
+const fieldSelect = $('#field');
+const genreSelect = $('#genre');
+const digitalBox = $('#digital');
+const gndChip = $('#gnd-chip');
+const gndPopup = $('#gnd-popup');
+const gndList = $('#gnd-list');
 const intro = $('#intro');
 const resultsEl = $('#results');
 const ledgerEl = $('#ledger');
@@ -139,11 +162,20 @@ function syncForm() {
   input.value = state.q;
   fromInput.value = state.from ?? '';
   toInput.value = state.to ?? '';
+  if (fieldSelect) fieldSelect.value = state.field;
+  if (genreSelect) genreSelect.value = state.genre;
+  if (digitalBox) digitalBox.checked = state.digital;
+  renderEntityChip();
   for (const box of toggles.querySelectorAll('input')) box.checked = state.active.has(box.value);
 }
 
 function readForm() {
   state.q = input.value.trim();
+  // Wer den Suchtext nach der Wahl eines GND-Vorschlags ändert, sucht wieder frei.
+  if (state.entity && state.q !== state.entity.name) clearEntity();
+  if (fieldSelect) state.field = isField(fieldSelect.value) ? fieldSelect.value : 'all';
+  if (genreSelect) state.genre = isGenre(genreSelect.value) ? genreSelect.value : '';
+  if (digitalBox) state.digital = digitalBox.checked;
   state.from = parseYear(fromInput.value);
   state.to = parseYear(toInput.value);
   if (state.from != null && state.to != null && state.from > state.to) {
@@ -156,6 +188,7 @@ function readForm() {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
+  closeSuggestions();
   const previousQuery = state.q;
   readForm();
   if (!state.q) {
@@ -168,6 +201,16 @@ form.addEventListener('submit', (event) => {
   writeUrl(true);
   runAll();
 });
+
+// Eingrenzungen gelten für alle Quellen: nach einer Suche sofort neu suchen.
+for (const control of [fieldSelect, genreSelect, digitalBox]) {
+  control?.addEventListener('change', () => {
+    readForm();
+    if (!state.searched || !state.q) return;
+    writeUrl(true);
+    runAll();
+  });
+}
 
 toggles.addEventListener('change', (event) => {
   const box = event.target.closest('input');
@@ -201,9 +244,37 @@ window.addEventListener('popstate', () => {
 
 /* ---------- Ablauf ---------- */
 
-function runAll() {
+let entityLoad = null;
+
+/** GND-Datensatz zur Nummer in der URL laden, falls noch nicht geschehen. */
+async function ensureEntity() {
+  if (!state.entityId) { state.entity = null; return; }
+  if (state.entity?.id === state.entityId) return;
+  const id = state.entityId;
+  statusEl.textContent = `Namensformen aus der GND werden geladen (${id}) …`;
+  try {
+    entityLoad = loadEntity(id);
+    const entity = await entityLoad;
+    if (state.entityId === id) state.entity = entity;
+  } catch {
+    if (state.entityId === id) {
+      state.entity = null;
+      state.entityId = null;
+      statusEl.textContent = `Der GND-Datensatz ${id} ließ sich nicht laden; gesucht wird nur nach dem eingegebenen Text.`;
+    }
+  }
+  renderEntityChip();
+}
+
+async function runAll() {
   for (const run of Object.values(state.runs)) run.controller?.abort();
   state.runs = {};
+  const token = Symbol('run');
+  runAll.token = token;
+  if (state.q && state.entityId && state.entity?.id !== state.entityId) {
+    await ensureEntity();
+    if (runAll.token !== token) return;
+  }
   document.body.classList.toggle('has-results', !!state.q);
   if (!state.q) {
     state.searched = false;
@@ -226,7 +297,7 @@ function runAll() {
     statusEl.textContent = 'Keine Quelle ausgewählt. Wählen Sie oben mindestens eine Quelle aus.';
     return;
   }
-  statusEl.textContent = `Suche nach „${state.q}“ in ${activeSources().length} Quellen läuft.`;
+  statusEl.textContent = `Suche nach „${state.q}“${state.entity ? ' mit allen Namensformen aus der GND' : ''} in ${activeSources().length} Quellen läuft.`;
   updateTitle();
   refreshTimeline();
   for (const s of activeSources()) runSource(s.id, false);
@@ -237,18 +308,21 @@ function runAll() {
 const timeline = createTimeline({ root: timelineEl, onSelect: applyDateRange });
 
 function refreshTimeline() {
-  const lanes = activeSources().filter((s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false);
+  const lanes = activeSources()
+    .filter((s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false)
+    .map((s) => ({ s, plan: planFor(s, scope()) }))
+    .filter(({ plan }) => !plan.skip);
   timelineEl.hidden = !state.q || !lanes.length;
   if (timelineEl.hidden) return;
   timeline.update({
     from: state.from,
     to: state.to,
-    lanes: lanes.map((s) => ({
+    lanes: lanes.map(({ s, plan }) => ({
       id: s.id,
       short: s.short,
-      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id]]),
+      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.genre, plan.global.digital, plan.global.entity?.id]),
       histogram: (bins) => s.dateHistogram({
-        q: state.q, options: state.options[s.id], filters: state.filters[s.id] || [], bins,
+        q: state.q, options: state.options[s.id], filters: state.filters[s.id] || [], global: plan.global, bins,
       }),
     })),
   });
@@ -279,6 +353,14 @@ async function runSource(id, append) {
   } else if (!run?.cursor) {
     return;
   }
+  const plan = planFor(src, scope());
+  if (plan.skip) {
+    Object.assign(run, { status: 'done', mode: 'skip', items: [], total: null, cursor: null, notices: plan.notices });
+    renderSection(id);
+    renderLedger();
+    announceProgress();
+    return;
+  }
   const controller = new AbortController();
   run.controller = controller;
   run.loadingMore = append;
@@ -297,6 +379,7 @@ async function runSource(id, append) {
       pageSize: PAGE_SIZE,
       signal: controller.signal,
       config: src.config,
+      global: plan.global,
     });
     if (controller.signal.aborted || state.runs[id] !== run) return;
 
@@ -317,7 +400,7 @@ async function runSource(id, append) {
         apiQuery: result.apiQuery || '',
         apiQueryLabel: result.apiQueryLabel || 'SPARQL kopieren',
         raw: result.raw || '',
-        notice: result.notice || '',
+        notices: [...plan.notices, ...[].concat(result.notice || [])],
         links: result.links || null,
         mode: result.status || 'ok',
       });
@@ -372,6 +455,7 @@ function ledgerCount(run) {
   if (!run || run.status === 'loading') return { text: 'sucht …', value: null };
   if (run.status === 'error') return { text: 'Fehler', value: null };
   if (run.mode === 'linkout') return { text: 'extern', value: null };
+  if (run.mode === 'skip') return { text: '–', value: null };
   if (run.total == null) return { text: run.totalPending ? 'zählt …' : '–', value: null };
   return { text: `${run.totalApprox ? '≥ ' : ''}${formatCount(run.total)}`, value: run.total };
 }
@@ -421,6 +505,7 @@ function headCountText(run) {
   if (!run || run.status === 'loading') return 'Suche läuft …';
   if (run.status === 'error') return 'Abfrage fehlgeschlagen';
   if (run.mode === 'linkout') return 'Suche im Portal';
+  if (run.mode === 'skip') return 'nicht durchsucht';
   if (run.total == null) {
     if (run.totalPending) return 'Treffer werden gezählt …';
     return run.items.length ? 'Trefferzahl nicht ermittelt' : '';
@@ -483,8 +568,9 @@ function renderSection(id, { focusNew = false } = {}) {
 
 function renderControls(src, run) {
   // Quellen, die nur ins Portal verlinken, brauchen keine Bedienelemente.
-  if (run?.mode === 'linkout') return '';
-  const opts = (src.options || []).filter((o) => !o.when || o.when(state.options[src.id])).map((o) => {
+  if (run?.mode === 'linkout' || run?.mode === 'skip') return '';
+  const global = planFor(src, scope()).global;
+  const opts = (src.options || []).filter((o) => !o.when || o.when(state.options[src.id], global)).map((o) => {
     const value = state.options[src.id][o.key];
     if (o.type === 'checkbox') {
       return `<label class="opt"><input type="checkbox" data-option="${o.key}" ${value ? 'checked' : ''}> ${esc(o.label)}</label>`;
@@ -541,7 +627,7 @@ function renderBody(src, run) {
     </div>`;
   }
   let html = '';
-  if (run.notice) html += `<p class="notice">${esc(run.notice)}</p>`;
+  for (const notice of run.notices || []) html += `<p class="notice">${esc(notice)}</p>`;
   if (run.mode === 'linkout') {
     const links = run.links?.length ? run.links : [{ label: `„${state.q}“ im Portal suchen`, url: src.portalUrl(state.q) }];
     html += `<p class="linkouts">${links.map((l) => `<a class="button-link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</p>`;
@@ -672,6 +758,158 @@ $('#copy-link')?.addEventListener('click', async (event) => {
   }
   setTimeout(() => { button.textContent = 'Link zur Suche kopieren'; }, 2000);
 });
+
+/* ---------- GND: Vorschläge beim Tippen und gewählter Datensatz ---------- */
+
+const scope = () => ({ field: state.field, genre: state.genre, digital: state.digital, entity: state.entity });
+
+function clearEntity() {
+  state.entity = null;
+  state.entityId = null;
+  renderEntityChip();
+}
+
+function renderEntityChip() {
+  if (!gndChip) return;
+  const e = state.entity;
+  if (!e) {
+    gndChip.hidden = true;
+    gndChip.innerHTML = '';
+    return;
+  }
+  const forms = entityNames(e, { order: 'inverted', max: 500 }).length;
+  gndChip.hidden = false;
+  gndChip.innerHTML = `<span class="gnd-chip-kind">${e.kind === 'other' ? 'GND' : `GND-${esc(KIND_LABELS[e.kind])}`}</span>
+    <a href="https://d-nb.info/gnd/${esc(e.id)}" target="_blank" rel="noopener">${esc(e.name)}</a>${e.info ? ` <span class="gnd-chip-info">(${esc(e.info)})</span>` : ''}
+    <span class="gnd-chip-note">Gesucht wird nach ${forms > 1 ? `${formatCount(forms)} Namensformen` : 'dieser Namensform'} und, wo die Quelle sie kennt, nach der GND-Nummer.</span>
+    <button type="button" class="linklike" data-action="clear-entity">GND-Bezug entfernen</button>`;
+}
+
+gndChip?.addEventListener('click', (event) => {
+  if (!event.target.closest('[data-action="clear-entity"]')) return;
+  clearEntity();
+  input.focus();
+  if (!state.searched || !state.q) return;
+  writeUrl(true);
+  runAll();
+});
+
+let suggestTimer = null;
+let suggestController = null;
+let suggestions = [];
+let activeIndex = -1;
+
+function closeSuggestions() {
+  clearTimeout(suggestTimer);
+  suggestController?.abort();
+  suggestions = [];
+  activeIndex = -1;
+  if (!gndPopup) return;
+  gndPopup.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+}
+
+function showSuggestions(list) {
+  suggestions = list;
+  activeIndex = -1;
+  if (!list.length) { closeSuggestions(); return; }
+  gndList.innerHTML = list.map((item, i) => `
+    <li id="gnd-opt-${i}" role="option" aria-selected="false" data-index="${i}">
+      <span class="gnd-name">${esc(item.name)}</span>
+      <span class="gnd-meta">${esc([KIND_LABELS[item.kind], item.info].filter(Boolean).join(', '))}</span>
+    </li>`).join('');
+  gndPopup.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+}
+
+function highlightSuggestion(index) {
+  activeIndex = index;
+  for (const li of gndList.children) li.setAttribute('aria-selected', String(Number(li.dataset.index) === index));
+  if (index >= 0) {
+    input.setAttribute('aria-activedescendant', `gnd-opt-${index}`);
+    gndList.children[index]?.scrollIntoView({ block: 'nearest' });
+  } else {
+    input.removeAttribute('aria-activedescendant');
+  }
+}
+
+async function fetchSuggestions(text) {
+  suggestController?.abort();
+  const controller = new AbortController();
+  suggestController = controller;
+  const field = fieldSelect?.value;
+  const kind = field === 'person' ? 'person' : field === 'place' ? 'place' : 'any';
+  try {
+    const list = await suggest(text, { kind, signal: controller.signal });
+    if (controller.signal.aborted || input.value.trim() !== text || document.activeElement !== input) return;
+    showSuggestions(list);
+  } catch {
+    if (!controller.signal.aborted) closeSuggestions();
+  }
+}
+
+async function pickSuggestion(index) {
+  const item = suggestions[index];
+  closeSuggestions();
+  if (!item) return;
+  input.value = item.name;
+  state.entityId = item.id;
+  state.entity = null;
+  gndChip.hidden = false;
+  gndChip.textContent = `${item.name}: Namensformen werden aus der GND geladen …`;
+  try {
+    const entity = await loadEntity(item.id);
+    if (state.entityId !== item.id) return;
+    state.entity = entity;
+    input.value = entity.name;
+  } catch {
+    state.entityId = null;
+    statusEl.textContent = 'Der GND-Datensatz ließ sich nicht laden; gesucht wird nur nach dem eingegebenen Text.';
+  }
+  renderEntityChip();
+  form.requestSubmit();
+}
+
+if (gndPopup) {
+  input.addEventListener('input', () => {
+    if (state.entity && input.value.trim() !== state.entity.name) clearEntity();
+    clearTimeout(suggestTimer);
+    const text = input.value.trim();
+    if (text.length < 3) { closeSuggestions(); return; }
+    suggestTimer = setTimeout(() => fetchSuggestions(text), 300);
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (gndPopup.hidden || !suggestions.length) return;
+    const n = suggestions.length;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      highlightSuggestion((activeIndex + 1) % n);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      highlightSuggestion(activeIndex <= 0 ? n - 1 : activeIndex - 1);
+    } else if (event.key === 'Enter' && activeIndex >= 0) {
+      event.preventDefault();
+      pickSuggestion(activeIndex);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSuggestions();
+    }
+  });
+
+  // mousedown statt click: sonst schließt das Verlassen des Eingabefelds die Liste zuerst.
+  gndList.addEventListener('mousedown', (event) => {
+    const li = event.target.closest('[data-index]');
+    if (!li) return;
+    event.preventDefault();
+    pickSuggestion(Number(li.dataset.index));
+  });
+
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement !== input) closeSuggestions();
+  }, 150));
+}
 
 /* ---------- Startseite: Quellenliste ---------- */
 

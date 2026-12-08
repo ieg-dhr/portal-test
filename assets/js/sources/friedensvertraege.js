@@ -11,6 +11,7 @@
 // die Zeitleiste rechnen mit der Kopie im Speicher.
 
 import { asArray, esc, SourceError, fetchJSON } from '../lib/util.js';
+import { entityNames, gndIdFromUri } from '../lib/gnd.js';
 
 const BASE = 'https://friedensvertraege.ieg-mainz.de';
 
@@ -72,6 +73,8 @@ function prepare(d) {
     year: parseInt(d.date, 10) || null,
     signatories: asArray(d.signatories).map((s) => s?.name).filter(Boolean),
     places: asArray(d.places).map((s) => s?.name).filter(Boolean),
+    // GND-Nummern der Vertragspartner und Orte (aus Links wie https://explore.gnd.network/gnd/4101204-5)
+    gnds: [...asArray(d.signatories), ...asArray(d.places)].map((s) => gndIdFromUri(s?.gnd)).filter((id) => /^[0-9X-]+$/i.test(id)),
     languages: asArray(d.languages).filter((l) => l && l !== 'null'),
     styles: asArray(d.styles).map((s) => s?.id || s?.type).filter((s) => STYLE_LABELS[s]),
     abstract: aspectText('abstract'),
@@ -81,7 +84,11 @@ function prepare(d) {
     biblio: aspectText('biblio'),
   };
   rec.foldTitle = fold(rec.title);
-  rec.foldParties = fold([...rec.signatories, ...rec.places].join(' | '));
+  rec.foldSigs = fold(rec.signatories.join(' | '));
+  rec.foldPlaces = fold(rec.places.join(' | '));
+  rec.foldParties = `${rec.foldSigs} | ${rec.foldPlaces}`;
+  rec.sigGnds = asArray(d.signatories).map((s) => gndIdFromUri(s?.gnd));
+  rec.placeGnds = asArray(d.places).map((s) => gndIdFromUri(s?.gnd));
   rec.foldMore = fold([rec.abstract, rec.source, rec.prints, rec.archives, rec.biblio].join(' | '));
   return rec;
 }
@@ -156,7 +163,41 @@ function parseQuery(q) {
 
 const has = (hay, term) => term.variants.some((v) => hay.includes(v));
 
-function scoreRecord(rec, query, scope) {
+/** Namensformen eines GND-Datensatzes als Suchbegriffe (eine Form genügt). */
+function entityTerms(entity) {
+  const variants = [...new Set(entityNames(entity, { order: 'both', max: 40 }).map(fold))];
+  return [{ text: entity.name, variants }];
+}
+
+/** Suche mit GND-Datensatz: GND-Nummer der Partner bzw. Orte oder eine Namensform. */
+function scoreEntity(rec, entity, field, scope) {
+  const [names] = entityTerms(entity);
+  const sigGnd = rec.sigGnds.includes(entity.id);
+  const placeGnd = rec.placeGnds.includes(entity.id);
+  if (field === 'person') return sigGnd ? 6 : has(rec.foldSigs, names) ? 3 : 0;
+  if (field === 'place') return placeGnd ? 6 : has(rec.foldPlaces, names) ? 3 : 0;
+  if (field === 'title') return has(rec.foldTitle, names) ? 4 : 0;
+  if (sigGnd || placeGnd) return 6;
+  if (has(rec.foldTitle, names)) return 4;
+  if (has(rec.foldParties, names)) return 2;
+  return scope === 'all' && has(rec.foldMore, names) ? 1 : 0;
+}
+
+/** Suchtext je Feld: Titel, Vertragspartner, Orte oder alles. */
+function hayFor(rec, field) {
+  if (field === 'title') return [rec.foldTitle];
+  if (field === 'person') return [rec.foldSigs];
+  if (field === 'place') return [rec.foldPlaces];
+  return null;
+}
+
+function scoreRecord(rec, query, scope, field) {
+  const only = hayFor(rec, field);
+  if (only) {
+    for (const t of query.exclude) if (only.some((h) => has(h, t))) return 0;
+    for (const t of query.include) if (!only.some((h) => has(h, t))) return 0;
+    return 1 + query.include.length;
+  }
   const more = scope === 'all';
   for (const t of query.exclude) {
     if (has(rec.foldTitle, t) || has(rec.foldParties, t) || (more && has(rec.foldMore, t))) return 0;
@@ -186,14 +227,19 @@ function inRange(rec, from, to) {
   return (from == null || rec.year >= from) && (to == null || rec.year <= to);
 }
 
-/** Alle Verträge, die zu Suchbegriff, Bereich und Facettenfiltern passen (ohne Zeitraum). */
-function select(records, { q, options = {}, filters = [] }) {
-  const query = parseQuery(q);
+/** Alle Verträge, die zu Suchbegriff, Feld, GND-Datensatz und Filtern passen (ohne Zeitraum). */
+function select(records, { q, options = {}, filters = [], global = {} }) {
+  const entity = global.entity || null;
+  const field = global.field || 'all';
+  const query = entity ? { include: entityTerms(entity), exclude: [] } : parseQuery(q);
   const scope = options.scope === 'all' ? 'all' : 'core';
   const out = [];
   for (const rec of records) {
     if (!matchesFilters(rec, filters)) continue;
-    const score = query.include.length || query.exclude.length ? scoreRecord(rec, query, scope) : 1;
+    if (global.digital && !rec.styles.includes('facsimile')) continue;
+    let score = 1;
+    if (entity) score = scoreEntity(rec, entity, field, scope);
+    else if (query.include.length || query.exclude.length) score = scoreRecord(rec, query, scope, field);
     if (score) out.push({ rec, score });
   }
   return { hits: out, query };
@@ -307,6 +353,11 @@ export const friverSource = {
   description: 'Rund 1.800 europäische Friedensverträge von 1450 bis 1789 mit Vertragspartnern, Orten, Digitalisaten und Transkriptionen (IEG).',
   homepage: BASE,
   dateSupport: 'full',
+  support: {
+    fields: { title: true, person: true, place: true },
+    digital: 'filter',
+    genres: { archiv: 'all', schrift: 'none', bild: 'none', objekt: 'none', zeitung: 'none' },
+  },
   options: [
     {
       key: 'scope',
@@ -314,6 +365,8 @@ export const friverSource = {
       type: 'select',
       default: 'core',
       choices: [['core', 'Titel, Vertragspartnern und Orten'], ['all', 'auch Regest, Überlieferung und Drucken']],
+      // Nur sinnvoll, wenn oben „überall“ gewählt ist.
+      when: (o, global) => !global || global.field === 'all',
     },
     {
       key: 'sort',
@@ -330,9 +383,9 @@ export const friverSource = {
     return Boolean(dataUrl(this.config));
   },
 
-  async dateHistogram({ q, options, filters, bins, signal }) {
+  async dateHistogram({ q, options, filters, global, bins, signal }) {
     const records = await loadRecords(dataUrl(this.config), signal);
-    const { hits } = select(records, { q, options, filters });
+    const { hits } = select(records, { q, options, filters, global });
     const counts = bins.map(() => 0);
     let before = 0;
     let after = 0;
@@ -346,7 +399,7 @@ export const friverSource = {
     return { counts, before, after, total: hits.length };
   },
 
-  async search({ q, from, to, options = {}, filters = [], cursor, pageSize, signal, config }) {
+  async search({ q, from, to, options = {}, filters = [], cursor, pageSize, signal, config, global = {} }) {
     const url = dataUrl(config);
     if (!url) {
       return {
@@ -361,7 +414,7 @@ export const friverSource = {
 
     const records = await loadRecords(url, signal);
     const scope = options.scope === 'all' ? 'all' : 'core';
-    const { hits, query } = select(records, { q, options, filters });
+    const { hits, query } = select(records, { q, options, filters, global });
     const inPeriod = hits.filter(({ rec }) => inRange(rec, from, to));
 
     const byDate = (a, b) => (a.rec.date < b.rec.date ? -1 : a.rec.date > b.rec.date ? 1 : 0);

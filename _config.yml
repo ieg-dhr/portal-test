@@ -8,6 +8,9 @@ tagline: Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten mit einer 
 description: Föderierte Suche in der Deutschen Digitalen Bibliothek, im Archivportal-D, im Deutschen Zeitungsportal, im Culture Knowledge Graph, im Rijksmuseum, in den Europäischen Friedensverträgen der Vormoderne (IEG) und in Dutch Atlantic Sources.
 lang: de
 
+# Verantwortlich für Idee und Konzept (erscheint im Seitenfuß und unter „Quellen“)
+concept: Thorsten Wübbena
+
 # baseurl: "/quellensuche"
 
 quellensuche:

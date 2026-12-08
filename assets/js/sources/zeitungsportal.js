@@ -3,6 +3,21 @@
 
 import { asArray, highlightSnippet, solrPhrase } from '../lib/util.js';
 import { ddbFacetValues, ddbSolr, ddbThumb } from './ddb-api.js';
+import { entityNames } from '../lib/gnd.js';
+
+/**
+ * Suchanfrage: Volltext der Seite oder, im Feld „Titel“, Titel der Zeitung.
+ * Mit GND-Datensatz werden die Namensformen (in natürlicher Reihenfolge,
+ * so wie sie im Zeitungstext stehen) als Phrasen verknüpft.
+ */
+function zpQuery(q, global = {}) {
+  const field = global.field === 'title' ? 'paper_title' : 'plainpagefulltext';
+  if (global.entity) {
+    const names = entityNames(global.entity, { order: 'natural', max: 10 });
+    if (names.length) return `${field}:(${names.map(solrPhrase).join(' OR ')})`;
+  }
+  return `${field}:(${q})`;
+}
 
 const FIELDS = 'id,paper_title,publication_date,pagenumber,place_of_distribution,provider,thumbnail';
 
@@ -19,17 +34,22 @@ export const zeitungsportalSource = {
   homepage: 'https://www.deutsche-digitale-bibliothek.de/newspaper',
   dateSupport: 'full',
   options: [],
+  support: {
+    fields: { title: true },
+    digital: 'all',
+    genres: { zeitung: 'all', archiv: 'none', schrift: 'none', bild: 'none', objekt: 'none' },
+  },
 
   portalUrl: (q) => `https://www.deutsche-digitale-bibliothek.de/newspaper/search?${new URLSearchParams({ query: q })}`,
 
   /** Treffer je Zeitabschnitt (Erscheinungsjahr) für die Zeitleiste. */
-  async dateHistogram({ q, filters, bins, signal }) {
+  async dateHistogram({ q, filters, global, bins, signal }) {
     const y = (n) => String(n).padStart(4, '0');
     const queries = bins.map(([a, b]) => `publication_date:[${y(a)} TO ${y(b)}]`);
     const before = `publication_date:[* TO ${y(bins[0][0] - 1)}]`;
     const after = `publication_date:[${y(bins.at(-1)[1] + 1)} TO *]`;
     const { json } = await ddbSolr('newspaper-issues', {
-      q: `plainpagefulltext:(${q})`,
+      q: zpQuery(q, global),
       rows: 0,
       fq: filters.map((f) => `${f.field}:${solrPhrase(f.value)}`),
       facet: 'true',
@@ -44,7 +64,7 @@ export const zeitungsportalSource = {
     };
   },
 
-  async search({ q, from, to, filters, cursor, pageSize, signal }) {
+  async search({ q, from, to, filters, cursor, pageSize, signal, global }) {
     const start = cursor?.start ?? 0;
     const fq = [];
     if (from != null || to != null) {
@@ -55,7 +75,7 @@ export const zeitungsportalSource = {
     for (const f of filters) fq.push(`${f.field}:${solrPhrase(f.value)}`);
 
     const params = {
-      q: `plainpagefulltext:(${q})`,
+      q: zpQuery(q, global),
       rows: pageSize,
       start,
       fl: FIELDS,
@@ -78,6 +98,8 @@ export const zeitungsportalSource = {
     const docs = json.response?.docs || [];
     const total = json.response?.numFound ?? 0;
     const hl = json.highlighting || {};
+    // Für die Hervorhebung im Portal: die Namensform, wie sie im Text steht.
+    const portalQuery = global?.entity ? entityNames(global.entity, { order: 'natural', max: 1 })[0] || q : q;
 
     const items = docs.map((doc) => {
       // Seiten-IDs haben die Form <Ausgaben-ID>-<Dateiname>
@@ -91,7 +113,7 @@ export const zeitungsportalSource = {
         holder: doc.provider || '',
         snippetHtml: snippets.map(highlightSnippet).join(' … '),
         thumb: ddbThumb(doc.thumbnail),
-        url: `https://www.deutsche-digitale-bibliothek.de/newspaper/item/${issueId}?${new URLSearchParams({ query: q, issuepage: doc.pagenumber || 1 })}`,
+        url: `https://www.deutsche-digitale-bibliothek.de/newspaper/item/${issueId}?${new URLSearchParams({ query: portalQuery, issuepage: doc.pagenumber || 1 })}`,
       };
     });
 

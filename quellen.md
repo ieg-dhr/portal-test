@@ -18,6 +18,24 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Europäische Friedensverträge | Datendatei des Portals (`data.json`) | nein, aber Proxy nötig | ja, nach Vertragsdatum |
 | Dutch Atlantic Sources | MCP-Server des Projekts | nein, aber Proxy nötig | nur in den Transkriptionen |
 
+## Gemeinsame Eingrenzungen
+
+„Suchen in“, „Art“, „nur mit Digitalisat“ und ein gewählter GND-Datensatz gelten für alle Quellen. Die Seite übersetzt sie in die Möglichkeiten der jeweiligen Schnittstelle:
+
+| Quelle | Titel | Person | Ort | Art | nur mit Digitalisat | GND-Datensatz |
+|---|---|---|---|---|---|---|
+| DDB | Titel | beteiligte Personen und Körperschaften | Ortsangaben | über Sparte und Objektart | ja | GND-Nummer und Namensformen |
+| Archivportal-D | wie DDB | wie DDB | wie DDB | immer Archivgut; sonst über die Objektart | ja | wie DDB |
+| Zeitungsportal | Titel der Zeitung | Volltext | Volltext | nur Zeitungen | immer digitalisiert | Namensformen im Volltext |
+| Culture KG | Bezeichnung | Bezeichnung | Bezeichnung | nicht eingrenzbar | mit Abbildung | Namensformen in der Bezeichnung |
+| Rijksmuseum | Titel | Künstler:in und dargestellte Person | überall | Bilder (Gemälde, Druckgrafik, Zeichnung, Fotografie); Objekte nicht eingrenzbar | mit Abbildung | bis zu drei Namensformen |
+| Friedensverträge | Vertragstitel | Vertragspartner | Vertragsort | Archivgut | mit Digitalisat | GND-Nummer und Namensformen |
+| Dutch Atlantic Sources | Beschreibungen der Dokumente | Transkriptionen | Transkriptionen | Archivgut | immer gescannt | Familienname bzw. Ortsnamen |
+
+In der DDB zählen als Archivgut alle Objekte der Sparte Archiv, als Bücher und Schriften die Sparte Bibliothek und Objektarten wie Monografie, Druckschrift oder Handschrift, als Bilder Objektarten wie Fotografie, Zeichnung, Druckgrafik, Gemälde oder Postkarte, als Objekte die Sparte Museum ohne die Bilder sowie Münzen und Medaillen, als Zeitungen Zeitungsausgaben, Zeitschriften und Zeitungsausschnitte. Die Liste der Objektarten steht in `assets/js/sources/ddb.js`.
+
+Die Namensformen eines GND-Datensatzes kommen von lobid-gnd. Verwendet werden nur Formen in lateinischer Schrift, je nach Quelle in der Reihenfolge der GND („Stuyvesant, Petrus“), in natürlicher Reihenfolge („Petrus Stuyvesant“) oder beides. Die DDB verknüpft viele Datensätze selbst mit der GND (Felder `affiliate_fct_normdata` und `place_fct_normdata`); dort findet die GND-Nummer auch Objekte mit abweichender Namensschreibung. Dasselbe gilt für Vertragspartner und Orte der Friedensverträge. In den Transkriptionen von Dutch Atlantic Sources stehen Personen meist nur mit Familiennamen; gesucht wird deshalb danach, auf Wunsch mit allen Schreibweisen (Option „Schreibweisen“).
+
 ## Deutsche Digitale Bibliothek
 
 Durchsucht wird der Gesamtbestand der DDB über `https://api.deutsche-digitale-bibliothek.de/2/search/index/search/select`. Die API ist seit Version 2 ohne API-Schlüssel nutzbar und erlaubt Abfragen aus dem Browser. Die Suchanfrage wird unverändert an Solr übergeben; Operatoren wie `AND`, `OR`, `NOT`, Phrasen in Anführungszeichen und Trunkierung mit `*` funktionieren.
@@ -72,8 +90,12 @@ Für DDB, Archivportal-D und Zeitungsportal zählt die Seite die Treffer je Zeit
 
 ## Datenschutz
 
-Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Die Datendatei der Friedensverträge und die Anfragen an Dutch Atlantic Sources laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite; die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt. Der MCP-Server von Dutch Atlantic Sources protokolliert nach eigener Angabe Zeit, gekürzte IP-Adresse, Werkzeug und Suchbegriff und überschreibt diese Daten automatisch. Vorschaubilder werden von den Bildservern der Einrichtungen geladen.
+Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Die Datendatei der Friedensverträge und die Anfragen an Dutch Atlantic Sources laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite; die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt. Der MCP-Server von Dutch Atlantic Sources protokolliert nach eigener Angabe Zeit, gekürzte IP-Adresse, Werkzeug und Suchbegriff und überschreibt diese Daten automatisch. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. Für die Vorschläge aus der GND geht der eingegebene Text ab drei Zeichen an lobid-gnd des Hochschulbibliothekszentrums NRW (hbz).
 
 ## Nutzungsbedingungen
 
 Die Metadaten der DDB-API stehen unter CC0; für Digitalisate gelten die Rechteangaben am Objekt. Anwendungen auf Basis der DDB-API sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein. Für die übrigen Quellen gelten deren Bedingungen.
+
+## Über diese Seite
+
+Idee und Konzept: {{ site.concept }}.

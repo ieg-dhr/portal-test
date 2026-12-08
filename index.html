@@ -6,13 +6,48 @@ layout: default
 
   <form id="search-form" role="search" novalidate>
     <div class="search-row">
-      <label class="visually-hidden" for="q">Suchbegriff</label>
-      <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
-             placeholder="Suchbegriff, z. B. Lola Montez" enterkeyhint="search">
+      <div class="search-box">
+        <label class="visually-hidden" for="q">Suchbegriff</label>
+        <input id="q" name="q" type="search" autocomplete="off" spellcheck="false"
+               placeholder="Suchbegriff, Person oder Ort, z. B. Lola Montez" enterkeyhint="search"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gnd-list"
+               aria-describedby="gnd-hint">
+        <div id="gnd-popup" class="gnd-popup" hidden>
+          <ul id="gnd-list" class="gnd-list" role="listbox" aria-label="Vorschläge aus der GND"></ul>
+          <p class="gnd-popup-note">Vorschläge aus der Gemeinsamen Normdatei (GND). Mit einem Vorschlag wird nach allen Namensformen gesucht.</p>
+        </div>
+      </div>
       <button type="submit">Suchen</button>
     </div>
+    <p id="gnd-hint" class="visually-hidden">Beim Tippen erscheinen Personen und Orte aus der GND. Pfeiltasten wählen, Eingabetaste übernimmt, Escape schließt.</p>
+    <p id="gnd-chip" class="gnd-chip" hidden></p>
 
     <div class="search-settings">
+      <fieldset class="narrow">
+        <legend>Eingrenzen</legend>
+        <div class="narrow-controls">
+          <label>Suchen in
+            <select id="field" name="feld">
+              <option value="all">überall</option>
+              <option value="title">Titel</option>
+              <option value="person">Person</option>
+              <option value="place">Ort</option>
+            </select>
+          </label>
+          <label>Art
+            <select id="genre" name="art">
+              <option value="">alle Arten</option>
+              <option value="archiv">Archivgut</option>
+              <option value="schrift">Bücher und Schriften</option>
+              <option value="bild">Bilder</option>
+              <option value="objekt">Objekte</option>
+              <option value="zeitung">Zeitungen</option>
+            </select>
+          </label>
+          <label class="check"><input id="digital" name="digital" type="checkbox"> nur mit Digitalisat</label>
+        </div>
+      </fieldset>
+
       <fieldset class="period">
         <legend>Zeitraum</legend>
         <label class="visually-hidden" for="from">von Jahr</label>
@@ -22,7 +57,7 @@ layout: default
         <input id="to" name="bis" inputmode="numeric" autocomplete="off" placeholder="bis" maxlength="5">
       </fieldset>
 
-      <fieldset>
+      <fieldset class="sources">
         <legend>Quellen</legend>
         <div id="source-toggles" class="toggles"></div>
       </fieldset>
@@ -40,7 +75,9 @@ layout: default
   <p>
     <a href="?q=Lola+Montez">Lola Montez</a>,
     <a href="?q=Kolonialausstellung&amp;von=1890&amp;bis=1900">Kolonialausstellung zwischen 1890 und 1900</a>,
-    <a href="?q=Nachtwacht&amp;quellen=rijks,ckg">Nachtwacht im Rijksmuseum und im Culture Knowledge Graph</a>.
+    <a href="?q=Nachtwacht&amp;quellen=rijks,ckg">Nachtwacht im Rijksmuseum und im Culture Knowledge Graph</a>,
+    <a href="?q=Stuyvesant%2C+Petrus&amp;gnd=118757660">Petrus Stuyvesant mit allen Namensformen aus der GND</a>,
+    <a href="?q=M%C3%BCnster&amp;feld=place&amp;art=bild&amp;digital=1">Bilder mit dem Ort Münster</a>.
     Jede Suche hat eine eigene Adresse und lässt sich als Lesezeichen speichern oder weitergeben.
   </p>
 </section>

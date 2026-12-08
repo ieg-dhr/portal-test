@@ -3,6 +3,7 @@
 // (cto:CTO_0001005 "source item"), die Datenanbieter per Datenfeed liefern.
 
 import { fetchJSON, formatPeriod, imageUrl, sparqlString } from '../lib/util.js';
+import { entityNames } from '../lib/gnd.js';
 
 const ENDPOINT = 'https://nfdi4culture.de/sparql';
 
@@ -37,10 +38,14 @@ function terms(q) {
   return out;
 }
 
-function matchPattern(q, withImage) {
-  const filters = terms(q)
-    .map((t) => `FILTER(${t.negate ? '!' : ''}CONTAINS(LCASE(STR(?label)), ${sparqlString(t.text)}))`)
-    .join('\n    ');
+function matchPattern(q, withImage, entity) {
+  // Mit GND-Datensatz: Eine der Namensformen muss in der Bezeichnung stehen.
+  const names = entity ? entityNames(entity, { order: 'both', max: 8 }).map((n) => n.toLowerCase()) : [];
+  const filters = names.length
+    ? `FILTER(${names.map((n) => `CONTAINS(LCASE(STR(?label)), ${sparqlString(n)})`).join(' || ')})`
+    : terms(q)
+      .map((t) => `FILTER(${t.negate ? '!' : ''}CONTAINS(LCASE(STR(?label)), ${sparqlString(t.text)}))`)
+      .join('\n    ');
   const image = withImage ? '\n    ?item schema:associatedMedia ?m0 . ?m0 cto:CTO_0001021 ?u0 .' : '';
   return `?item a cto:CTO_0001005 ; rdfs:label ?label .
     ${filters}${image}`;
@@ -69,20 +74,23 @@ export const ckgSource = {
   description: 'Forschungsdaten aus den Datenfeeds der NFDI4Culture-Community (SPARQL).',
   homepage: 'https://nfdi4culture.de/resources/knowledge-graph.html',
   dateSupport: 'none',
-  options: [
-    { key: 'image', label: 'Nur mit Abbildung', type: 'checkbox', default: false },
-  ],
+  options: [],
+  // Durchsucht wird nur die Bezeichnung; sie entspricht dem Titel.
+  // „Nur mit Digitalisat“ heißt hier: mit verknüpfter Abbildung.
+  support: { fields: { title: true }, digital: 'filter' },
 
   portalUrl: () => 'https://nfdi4culture.de/resources/knowledge-graph.html',
 
-  async search({ q, options, filters, cursor, pageSize, signal }) {
-    if (!terms(q).some((t) => !t.negate)) {
+  async search({ q, filters, cursor, pageSize, signal, global = {} }) {
+    const withImage = !!global.digital;
+    const entity = global.entity || null;
+    if (!entity && !terms(q).some((t) => !t.negate)) {
       return { total: 0, items: [], cursor: null, notice: 'Bitte einen Suchbegriff eingeben, der nicht nur aus Operatoren besteht.' };
     }
     const offset = cursor?.offset ?? 0;
     const feed = filters.find((f) => f.field === 'feed')?.value;
     const feedPattern = feed ? `\n    ?item cto:CTO_0001006 <${feed.replace(/[<>"\s]/g, '')}> .` : '';
-    const match = matchPattern(q, options.image) + feedPattern;
+    const match = matchPattern(q, withImage, entity) + feedPattern;
 
     const query = `${PREFIXES}
 SELECT ?item ?label (SAMPLE(?url_) AS ?url) (SAMPLE(?feedLabel_) AS ?feedLabel)
@@ -124,7 +132,7 @@ GROUP BY ?item ?label`;
       // sehr häufigen Wörtern einige Sekunden dauern, daher nachgelagert.
       const countQuery = `${PREFIXES}
 SELECT ?feed (SAMPLE(?fl) AS ?feedLabel) (COUNT(DISTINCT ?item) AS ?n) WHERE {
-    ${matchPattern(q, options.image)}
+    ${matchPattern(q, withImage, entity)}
     OPTIONAL { ?item cto:CTO_0001006 ?feed . OPTIONAL { ?feed rdfs:label ?fl } }
 } GROUP BY ?feed ORDER BY DESC(?n)`;
       const counts = sparql(countQuery, signal, 60000).then((bindings) =>

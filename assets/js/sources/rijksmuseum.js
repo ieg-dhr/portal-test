@@ -5,6 +5,7 @@
 // Dieselben Schnittstellen nutzt auch https://github.com/kintopp/rijksmuseum-mcp-plus.
 
 import { asArray, fetchJSON, unique } from '../lib/util.js';
+import { entityNames } from '../lib/gnd.js';
 
 const SEARCH = 'https://data.rijksmuseum.nl/search/collection';
 
@@ -14,6 +15,28 @@ const FIELDS = {
   description: 'Beschreibung',
   aboutActor: 'Dargestellte Person',
 };
+
+// Felder der Search API je Suchfeld der Seite. Eine Ortssuche bietet die API nicht.
+const FIELD_SETS = {
+  all: ['title', 'creator', 'description'],
+  title: ['title'],
+  person: ['creator', 'aboutActor'],
+};
+// Objektarten für „Bilder“ (Parameter type, je Abfrage ein Wert).
+const IMAGE_TYPES = ['painting', 'print', 'drawing', 'photograph'];
+const MAX_STREAMS = 8;
+
+/** Alle Kombinationen aus Feld, Suchwort und Objektart, höchstens MAX_STREAMS. */
+function plan(fields, terms, types) {
+  let t = terms;
+  let f = fields;
+  const size = () => f.length * t.length * types.length;
+  if (size() > MAX_STREAMS) t = t.slice(0, Math.max(1, Math.floor(MAX_STREAMS / (f.length * types.length))));
+  if (size() > MAX_STREAMS) f = f.slice(0, Math.max(1, Math.floor(MAX_STREAMS / (t.length * types.length))));
+  const out = [];
+  for (const type of types) for (const term of t) for (const field of f) out.push({ field, term, type });
+  return out.slice(0, MAX_STREAMS);
+}
 
 function pickText(value, prefer = ['en', 'nl']) {
   const list = asArray(value);
@@ -100,36 +123,42 @@ export const rijksmuseumSource = {
   description: 'Sammlung des Rijksmuseums über die Linked-Data-APIs; Erschließung überwiegend niederländisch.',
   homepage: 'https://data.rijksmuseum.nl/',
   dateSupport: 'partial',
-  options: [
-    {
-      key: 'field',
-      label: 'Suchen in',
-      type: 'select',
-      default: 'all',
-      choices: [['all', 'Titel, Künstler:in und Beschreibung'], ...Object.entries(FIELDS)],
-    },
-    { key: 'image', label: 'Nur mit Abbildung', type: 'checkbox', default: false },
-  ],
+  options: [],
+  support: {
+    fields: { title: true, person: true },
+    digital: 'filter',
+    genres: { bild: 'filter', archiv: 'none', schrift: 'none', zeitung: 'none' },
+  },
 
   portalUrl: (q) => `https://www.rijksmuseum.nl/nl/collectie/zoeken?query=${encodeURIComponent(q)}`,
 
-  async search({ q, from, to, options, cursor, pageSize, signal }) {
+  async search({ q, from, to, cursor, pageSize, signal, global = {} }) {
     let notice;
     if (!cursor) {
-      const fields = options.field && options.field !== 'all' ? [options.field] : ['title', 'creator', 'description'];
+      let fields = FIELD_SETS[global.field] || FIELD_SETS.all;
+      let terms = [q];
+      if (global.entity) {
+        // Die API vergleicht Namen wortweise, „Stuyvesant, Petrus“ = „Petrus Stuyvesant“.
+        terms = entityNames(global.entity, { order: 'natural', max: 3 });
+        if (!terms.length) terms = [q];
+        if (!global.field || global.field === 'all') fields = ['creator', 'aboutActor', 'title', 'description'];
+      }
+      const types = global.genre === 'bild' ? IMAGE_TYPES : [null];
       const pattern = creationDatePattern(from, to);
       if ((from != null || to != null) && !pattern) {
         notice = 'Zeitraum hier nicht angewendet: Das Rijksmuseum filtert nur nach einem Jahr, einem Jahrzehnt (z. B. 1640–1649) oder einem Jahrhundert (z. B. 1600–1699).';
       }
       cursor = {
         seen: new Set(),
-        streams: fields.map((field) => {
-          const sp = new URLSearchParams({ [field]: q });
-          if (options.image) sp.set('imageAvailable', 'true');
+        streams: plan(fields, terms, types).map(({ field, term, type }) => {
+          const sp = new URLSearchParams({ [field]: term });
+          if (type) sp.set('type', type);
+          if (global.digital) sp.set('imageAvailable', 'true');
           if (pattern) sp.set('creationDate', pattern);
           return { field, next: `${SEARCH}?${sp}`, buffer: [], total: null };
         }),
       };
+      cursor.byField = types.length === 1 && terms.length === 1;
     }
     const firstUrl = cursor.firstUrl || cursor.streams[0].next;
     cursor.firstUrl = firstUrl;
@@ -147,7 +176,7 @@ export const rijksmuseumSource = {
     return {
       total: single ? totals[0] : Math.max(...totals),
       totalApprox: !single && totals.filter((t) => t > 0).length > 1,
-      totalNote: single
+      totalNote: single || !cursor.byField
         ? ''
         : cursor.streams.map((s) => `${FIELDS[s.field]}: ${new Intl.NumberFormat('de-DE').format(s.total ?? 0)}`).join(', '),
       items,
