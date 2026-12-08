@@ -1006,7 +1006,9 @@ if (gndPopup) {
 function buildIntroSources() {
   const list = $('#intro-sources');
   if (!list) return;
-  list.innerHTML = sources.map((s) => `
+  // Alphabetisch nach Namen; Kästchen und Abschnitte behalten die Reihenfolge aus _data/sources.yml.
+  const byName = [...sources].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  list.innerHTML = byName.map((s) => `
     <li data-src="${s.id}">
       <a href="${esc(s.homepage)}" target="_blank" rel="noopener">${esc(s.name)}</a>
       <span>${esc(s.description)}</span>
