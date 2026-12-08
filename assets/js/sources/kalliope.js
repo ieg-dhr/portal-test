@@ -119,7 +119,7 @@ export function modsToItem(mods) {
   const host = kids(mods, 'relatedItem').find((r) => r.getAttribute('type') === 'host');
   const hostTitle = txt(kid(kid(host, 'titleInfo'), 'title'));
   const holder = txt(kid(location, 'physicalLocation')) || holderName;
-  const place = all(kid(mods, 'originInfo'), 'placeTerm').map(txt).find((p) => p && !/^ohne ort/i.test(p)) || '';
+  const place = all(kid(mods, 'originInfo'), 'placeTerm').map(txt).find((p) => p && !/^(ohne ort|o\.\s?o\.?|s\.\s?l\.?|\[?ohne ort\]?)$/i.test(p) && !/^ohne ort/i.test(p)) || '';
   const genres = unique(kids(mods, 'genre').map(txt)).slice(0, 3);
   const extent = txt(kid(kid(mods, 'physicalDescription'), 'extent'));
   const id = txt(kids(mods, 'identifier').find((i) => i.getAttribute('type') === 'uri'))
