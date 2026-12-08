@@ -2,7 +2,6 @@
 
 import { esc, formatCount } from './lib/util.js';
 import { allSources } from './sources/index.js';
-import { prometheusAuth } from './sources/prometheus.js';
 import { createTimeline } from './timeline.js';
 
 /* ---------- Konfiguration (aus _config.yml und _data/sources.yml) ---------- */
@@ -238,7 +237,7 @@ function runAll() {
 const timeline = createTimeline({ root: timelineEl, onSelect: applyDateRange });
 
 function refreshTimeline() {
-  const lanes = activeSources().filter((s) => typeof s.dateHistogram === 'function');
+  const lanes = activeSources().filter((s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false);
   timelineEl.hidden = !state.q || !lanes.length;
   if (timelineEl.hidden) return;
   timeline.update({
@@ -314,6 +313,7 @@ async function runSource(id, append) {
         facetsPending: !!result.facetsPromise,
         totalPending: result.total == null && !!result.totalPromise,
         apiUrl: result.apiUrl || '',
+        apiUrlLabel: result.apiUrlLabel || 'API-Anfrage',
         apiQuery: result.apiQuery || '',
         apiQueryLabel: result.apiQueryLabel || 'SPARQL kopieren',
         raw: result.raw || '',
@@ -437,13 +437,13 @@ function renderSection(id, { focusNew = false } = {}) {
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
 
   // Kopf
-  const portalLabel = { ddb: 'In der DDB öffnen', apd: 'Im Archivportal-D öffnen', zp: 'Im Zeitungsportal öffnen', ckg: 'SPARQL-Endpunkt öffnen', rijks: 'Beim Rijksmuseum öffnen', prometheus: 'In prometheus suchen', das: 'Bei Dutch Atlantic Sources öffnen' }[id] || 'Im Portal öffnen';
+  const portalLabel = { ddb: 'In der DDB öffnen', apd: 'Im Archivportal-D öffnen', zp: 'Im Zeitungsportal öffnen', ckg: 'SPARQL-Endpunkt öffnen', rijks: 'Beim Rijksmuseum öffnen', friver: 'In den Friedensverträgen öffnen', das: 'Bei Dutch Atlantic Sources öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
     <h2 id="h-${id}">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>
     <p class="source-links">
       <a href="${esc(src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
-      ${run?.apiUrl ? `<a href="${esc(run.apiUrl)}" target="_blank" rel="noopener">API-Anfrage</a>` : ''}
+      ${run?.apiUrl ? `<a href="${esc(run.apiUrl)}" target="_blank" rel="noopener">${esc(run.apiUrlLabel || 'API-Anfrage')}</a>` : ''}
       ${run?.apiQuery ? `<button type="button" class="linklike" data-action="copy-query">${esc(run.apiQueryLabel)}</button>` : ''}
     </p>`;
 
@@ -546,25 +546,11 @@ function renderBody(src, run) {
     const links = run.links?.length ? run.links : [{ label: `„${state.q}“ im Portal suchen`, url: src.portalUrl(state.q) }];
     html += `<p class="linkouts">${links.map((l) => `<a class="button-link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</p>`;
   }
-  if (run.mode === 'login') html += loginForm();
-  if (src.id === 'prometheus' && run.mode === 'ok') {
-    html += '<p class="small"><button type="button" class="linklike" data-action="logout">Von prometheus abmelden</button></p>';
-  }
   if (run.raw) html += `<pre class="raw">${esc(run.raw.slice(0, 6000))}</pre>`;
   if (run.mode === 'ok' && !run.items.length && !run.raw) {
     html += '<p class="empty">Keine Treffer. Versuchen Sie einen anderen Begriff, eine Trunkierung mit * oder entfernen Sie Filter.</p>';
   }
   return html;
-}
-
-function loginForm() {
-  return `<form class="login" data-action="login">
-    <p>Die Zugangsdaten werden nur an Ihren eigenen Proxy und von dort an prometheus gesendet.</p>
-    <label>Benutzername <input name="user" autocomplete="username" required></label>
-    <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
-    <label class="opt"><input type="checkbox" name="remember"> Auf diesem Gerät merken</label>
-    <button type="submit">Bei prometheus anmelden</button>
-  </form>`;
 }
 
 function renderHit(item) {
@@ -616,10 +602,6 @@ sectionsEl.addEventListener('click', async (event) => {
     runSource(id, false);
     refreshTimeline();
   }
-  if (action === 'logout') {
-    prometheusAuth.clear();
-    runSource(id, false);
-  }
   if (action === 'copy-query') {
     const query = state.runs[id]?.apiQuery;
     if (query) {
@@ -646,15 +628,6 @@ sectionsEl.addEventListener('change', (event) => {
   writeUrl(false);
   runSource(id, false);
   refreshTimeline();
-});
-
-sectionsEl.addEventListener('submit', (event) => {
-  const formEl = event.target.closest('form[data-action="login"]');
-  if (!formEl) return;
-  event.preventDefault();
-  const data = new FormData(formEl);
-  prometheusAuth.set(String(data.get('user')), String(data.get('password')), data.get('remember') === 'on');
-  runSource(formEl.closest('.source').dataset.src, false);
 });
 
 // Bilder, die nicht laden, ausblenden statt ein kaputtes Symbol zu zeigen.

@@ -9,12 +9,12 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Deutsches Zeitungsportal | DDB-API v2, Solr-Index `newspaper-issues` | Zeitungsseiten mit Textausschnitten |
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | Forschungsdaten-Objekte, Facette Datenfeed |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | Objekte mit Abbildung |
-| prometheus | prometheus-API | Link zur Suche; mit Proxy Trefferzahl und, nach Anmeldung, Trefferliste |
+| Europäische Friedensverträge (IEG) | Datendatei des Portals, Suche im Browser (über den Proxy) | Verträge mit Facetten und Zeitleiste; ohne Proxy Link ins Portal |
 | Dutch Atlantic Sources | MCP-Server des Projekts (über den Proxy) | Trefferliste aus Transkriptionen oder Metadaten; ohne Proxy Links ins Portal |
 
-Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf prometheus und Dutch Atlantic Sources erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
+Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge und Dutch Atlantic Sources erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese beiden liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D und Zeitungsportal, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Zeitleiste mit Zeitraumauswahl für DDB, Archivportal-D, Zeitungsportal und Friedensverträge, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
 ## Auf GitHub Pages veröffentlichen
 
@@ -36,21 +36,23 @@ bundle exec jekyll serve
 ## Einstellungen
 
 - `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`) sowie die Links zu Impressum und Datenschutzerklärung. Für eine öffentlich betriebene Seite in Deutschland sind beide in der Regel erforderlich.
+- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für die Friedensverträge und Dutch Atlantic Sources.
 
 ### Farben
 
 Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die sieben Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
-- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für prometheus.
 
-## prometheus und Dutch Atlantic Sources
+## Friedensverträge und Dutch Atlantic Sources
 
-Siehe [`proxy/README.md`](proxy/README.md). Kurz: Ohne Proxy erscheinen für beide Quellen nur Links ins jeweilige Portal. Mit einem kostenlosen Cloudflare Worker (Code liegt bei) zeigt die Seite für Dutch Atlantic Sources die Trefferliste und für prometheus die Trefferzahl sowie, nach Anmeldung mit dem eigenen prometheus-Konto, die Trefferliste. Die Adresse des Workers wird in `_data/sources.yml` bei beiden Quellen eingetragen.
+Siehe [`proxy/README.md`](proxy/README.md). Kurz: Ohne Proxy erscheinen für beide Quellen nur Links ins jeweilige Portal. Mit einem kostenlosen Cloudflare Worker (Code liegt bei) zeigt die Seite für beide die Trefferliste. Die Adresse des Workers wird in `_data/sources.yml` bei beiden Quellen eingetragen.
+
+Die Friedensverträge haben keine Such-API. Der Adapter lädt wie das Portal selbst die Datendatei mit allen Verträgen (`data.json`, rund 4 MB) einmal je Sitzung und sucht im Browser. Sendet friedensvertraege.ieg-mainz.de für diese Datei eines Tages den Header `Access-Control-Allow-Origin`, geht es auch ohne Proxy: `proxy` leer lassen und `data_url: "https://friedensvertraege.ieg-mainz.de/data.json"` eintragen. Da das Portal zum IEG gehört, lässt sich das vielleicht mit der IT des Instituts klären.
 
 ## Aufbau
 
 ```
 _config.yml              Website-Einstellungen
-_data/sources.yml        Quellen an/aus, prometheus-Proxy
+_data/sources.yml        Quellen an/aus, Proxy-Adresse
 _layouts/                Seitengerüst
 index.html               Suchseite
 quellen.md, hilfe.md     Erläuterungen zu Quellen und Suchsyntax
@@ -61,7 +63,7 @@ assets/js/timeline.js    Zeitleiste (Zählung, Darstellung, Auswahl)
 assets/js/lib/util.js    Hilfsfunktionen
 assets/js/lib/mcp.js     kleiner MCP-Client (Streamable HTTP)
 assets/js/sources/       ein Adapter je Quelle
-proxy/                   optionaler Proxy für prometheus und Dutch Atlantic Sources
+proxy/                   optionaler Proxy für Friedensverträge und Dutch Atlantic Sources
 ```
 
 ## Eine Quelle ergänzen
@@ -94,9 +96,9 @@ export const beispielSource = {
 };
 ```
 
-Optional kann ein Adapter `dateHistogram({ q, options, filters, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
+Optional kann ein Adapter `dateHistogram({ q, options, filters, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Mit `canHistogram()` kann er die Spur abschalten, etwa solange kein Proxy eingetragen ist. `apiUrlLabel` ändert die Beschriftung des Links „API-Anfrage“. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
 
-Alle Felder eines Treffers außer `title` sind optional. `snippetHtml` muss bereits maskiert sein (siehe `highlightSnippet` in `util.js`). Die Schnittstelle der neuen Quelle muss CORS erlauben; sonst braucht sie wie prometheus einen Proxy.
+Alle Felder eines Treffers außer `title` sind optional. `snippetHtml` muss bereits maskiert sein (siehe `highlightSnippet` in `util.js`). Die Schnittstelle der neuen Quelle muss CORS erlauben; sonst braucht sie wie die Friedensverträge einen Proxy.
 
 ## Hugo statt Jekyll
 
@@ -104,7 +106,7 @@ Die eigentliche Anwendung ist reines HTML, CSS und JavaScript ohne Build-Schritt
 
 ## Grenzen
 
-- Die Trefferzahlen der Quellen sind nicht direkt vergleichbar: Das Zeitungsportal zählt Seiten, der Culture Knowledge Graph durchsucht nur Objektbezeichnungen, beim Rijksmuseum ist die Zahl in der Standardeinstellung eine Untergrenze.
+- Die Trefferzahlen der Quellen sind nicht direkt vergleichbar: Das Zeitungsportal zählt Seiten, die Friedensverträge suchen standardmäßig nur in Titel, Vertragspartnern und Orten, der Culture Knowledge Graph durchsucht nur Objektbezeichnungen, beim Rijksmuseum ist die Zahl in der Standardeinstellung eine Untergrenze.
 - Die Suchsyntax unterscheidet sich je Quelle (siehe Seite „Hilfe“).
 - Ändert ein Anbieter seine Schnittstelle, muss der jeweilige Adapter angepasst werden. Jeder Abschnitt zeigt dann einen Fehler, die anderen Quellen arbeiten weiter.
 

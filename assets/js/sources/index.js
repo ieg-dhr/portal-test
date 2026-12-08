@@ -6,7 +6,7 @@ import { ddbSource, apdSource } from './ddb.js';
 import { zeitungsportalSource } from './zeitungsportal.js';
 import { ckgSource } from './ckg.js';
 import { rijksmuseumSource } from './rijksmuseum.js';
-import { prometheusSource } from './prometheus.js';
+import { friverSource } from './friedensvertraege.js';
 import { dutchAtlanticSource } from './dutch-atlantic.js';
 
 export const allSources = [
@@ -15,6 +15,6 @@ export const allSources = [
   zeitungsportalSource,
   ckgSource,
   rijksmuseumSource,
-  prometheusSource,
+  friverSource,
   dutchAtlanticSource,
 ];

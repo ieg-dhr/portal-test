@@ -26,16 +26,20 @@
   enabled: true
   default_on: true
 
-- id: prometheus   # prometheus-Bildarchiv
+- id: friver       # Europäische Friedensverträge der Vormoderne (IEG)
   enabled: true
   default_on: true
-  # Adresse Ihres Proxys (siehe proxy/README.md).
-  # Leer lassen: Die Seite verlinkt dann nur auf die Suche in prometheus.
+  # Adresse Ihres Proxys (siehe proxy/README.md). Er reicht die Datendatei
+  # von friedensvertraege.ieg-mainz.de durch, die der Browser sonst nicht
+  # laden darf. Leer lassen: Die Seite verlinkt dann nur auf die Suche im Portal.
   proxy: "https://portal-test.wuebbena.workers.dev"
+  # Alternative ohne Proxy: Sendet friedensvertraege.ieg-mainz.de für data.json
+  # den Header „Access-Control-Allow-Origin“, proxy leer lassen und hier eintragen:
+  # data_url: "https://friedensvertraege.ieg-mainz.de/data.json"
 
 - id: das          # Dutch Atlantic Sources (über deren MCP-Server)
   enabled: true
   default_on: true
-  # Derselbe Proxy wie bei prometheus (siehe proxy/README.md).
+  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md).
   # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Portal.
   proxy: "https://portal-test.wuebbena.workers.dev"

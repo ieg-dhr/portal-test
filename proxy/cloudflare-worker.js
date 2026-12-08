@@ -1,8 +1,9 @@
 // Proxy für Quellen, die der Browser nicht direkt abfragen darf, als Cloudflare Worker.
 //
-// 1. prometheus-API (Pfade /api/v1/…)
-//    Die API sendet keine CORS-Header. Der Worker leitet ausgewählte
-//    Leseanfragen weiter und reicht Anmeldedaten (HTTP Basic) nur durch.
+// 1. Europäische Friedensverträge der Vormoderne (Pfad /friver/data.json)
+//    friedensvertraege.ieg-mainz.de stellt alle Verträge als eine JSON-Datei
+//    bereit, sendet aber keine CORS-Header. Der Worker reicht diese eine
+//    Datei unverändert durch; gesucht wird im Browser.
 //
 // 2. MCP-Server von Dutch Atlantic Sources (Pfad /das/mcp)
 //    Der Server lehnt Anfragen aus Browsern ab („Origin not allowed“) und
@@ -17,11 +18,7 @@
 // Einstellung (Umgebungsvariable des Workers):
 //   ALLOWED_ORIGINS = https://ihr-name.github.io,http://localhost:4000
 
-const PROMETHEUS = 'https://prometheus.uni-koeln.de';
-const PROMETHEUS_PATHS = [
-  /^\/api\/v1\/json\/search\/(hits|index|search)$/,
-  /^\/api\/v1\/json\/image\/show\/[\w.-]+$/,
-];
+const FRIVER_DATA = 'https://friedensvertraege.ieg-mainz.de/data.json';
 
 const DAS_MCP = 'https://mcp.dutchatlanticsources.com/mcp';
 // tools/list, tools/call und server/discover (Protokollfassung 2026-07-28);
@@ -35,8 +32,8 @@ function corsHeaders(origin, allowed) {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
-    'Access-Control-Expose-Headers': 'Mcp-Session-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
+    'Access-Control-Expose-Headers': 'Mcp-Session-Id, ETag, Last-Modified',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -44,22 +41,26 @@ function corsHeaders(origin, allowed) {
 
 const plain = (body, status, cors) => new Response(body, { status, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
 
-async function prometheus(request, url, cors) {
+async function friver(request, cors) {
   if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
-  if (!PROMETHEUS_PATHS.some((re) => re.test(url.pathname))) return plain('Pfad nicht freigegeben.', 404, cors);
-  const headers = { Accept: 'application/json' };
-  const auth = request.headers.get('Authorization');
-  if (auth && auth.startsWith('Basic ')) headers.Authorization = auth;
+  // Bedingte Anfragen durchreichen, damit der Browser seine Kopie weiterverwenden kann.
+  const headers = { Accept: 'application/json', 'User-Agent': 'Quellensuche-Proxy (Cloudflare Worker)' };
+  for (const name of ['If-None-Match', 'If-Modified-Since']) {
+    const value = request.headers.get(name);
+    if (value) headers[name] = value;
+  }
   let upstream;
   try {
-    upstream = await fetch(PROMETHEUS + url.pathname + url.search, { headers, redirect: 'manual' });
+    upstream = await fetch(FRIVER_DATA, { headers, redirect: 'follow', cf: { cacheTtl: 3600, cacheEverything: true } });
   } catch {
-    return plain('prometheus ist nicht erreichbar.', 502, cors);
+    return plain('friedensvertraege.ieg-mainz.de ist nicht erreichbar.', 502, cors);
   }
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers: { ...cors, 'Content-Type': upstream.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' },
-  });
+  const out = { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' };
+  for (const name of ['ETag', 'Last-Modified']) {
+    const value = upstream.headers.get(name);
+    if (value) out[name] = value;
+  }
+  return new Response(upstream.status === 304 ? null : upstream.body, { status: upstream.status, headers: out });
 }
 
 async function dasMcp(request, cors) {
@@ -129,7 +130,7 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/das/mcp') return dasMcp(request, cors);
-    if (url.pathname.startsWith('/api/')) return prometheus(request, url, cors);
+    if (url.pathname === '/friver/data.json') return friver(request, cors);
     return plain('Pfad nicht freigegeben.', 404, cors);
   },
 };

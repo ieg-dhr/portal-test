@@ -15,7 +15,7 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Deutsches Zeitungsportal | Solr-Index `newspaper-issues` | nein | ja, nach Erscheinungsdatum |
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | nein | nein |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | nein | nur Jahr, Jahrzehnt oder Jahrhundert |
-| prometheus | prometheus-API | Konto und Proxy | nein |
+| Europäische Friedensverträge | Datendatei des Portals (`data.json`) | nein, aber Proxy nötig | ja, nach Vertragsdatum |
 | Dutch Atlantic Sources | MCP-Server des Projekts | nein, aber Proxy nötig | nur in den Transkriptionen |
 
 ## Deutsche Digitale Bibliothek
@@ -46,11 +46,15 @@ Die Search API des Rijksmuseums (`https://data.rijksmuseum.nl/search/collection`
 
 Die Search API kennt keine Freitextsuche über alle Felder. Standardmäßig fragt die Seite deshalb Titel, Künstler:in und Beschreibung getrennt ab und führt die Treffer zusammen; die Trefferzahl ist dann eine Untergrenze. Gesucht wird nach ganzen Wörtern, Trunkierung gibt es nicht. Die Erschließung ist überwiegend niederländisch, niederländische Begriffe wie `Nachtwacht` finden daher mehr. Den Zeitraum kann die Schnittstelle nur als einzelnes Jahr, Jahrzehnt (z. B. 1640 bis 1649) oder Jahrhundert (z. B. 1600 bis 1699) filtern.
 
-## prometheus
+## Europäische Friedensverträge
 
-prometheus zeigt Treffer nur angemeldeten Nutzer:innen, und seine API erlaubt keine Abfragen von fremden Websites aus (keine CORS-Freigabe). Ohne weitere Einrichtung verlinkt die Seite deshalb auf die Suche in prometheus.
+[Europäische Friedensverträge der Vormoderne in Daten](https://friedensvertraege.ieg-mainz.de/) (FriVer+) ist ein Angebot des IEG mit rund 1.800 Verträgen von 1450 bis 1789. Zu jedem Vertrag gibt es Datum, Vertragspartner, Orte, Sprache und Angaben zur Überlieferung, bei vielen auch Digitalisate, bei einigen Transkriptionen, Editionen und ein Regest.
 
-Mit einem kleinen Proxy, etwa einem kostenlosen Cloudflare Worker aus dem Ordner `proxy/` des Repositorys, zeigt die Seite die Trefferzahl an. Nach Anmeldung mit einem eigenen prometheus-Konto erscheint die Trefferliste. Die Zugangsdaten bleiben im Browser und gehen nur über Ihren Proxy an prometheus. Der Proxy speichert nichts und leitet nur Leseanfragen an die prometheus-API weiter.
+Das Portal hat keine Such-API. Es lädt alle Verträge als eine Datei (`data.json`, rund 4 MB) und sucht im Browser. Die Quellensuche macht es genauso: Die Datei wird bei der ersten Suche einmal geladen, danach rechnen Suche, Facetten und Zeitleiste mit dieser Kopie und antworten sofort. Weil friedensvertraege.ieg-mainz.de für diese Datei keine Abfragen von anderen Websites erlaubt, kommt sie über den Proxy (Route `/friver/data.json`). Ohne Proxy verlinkt der Abschnitt auf die Suche im Portal.
+
+Gesucht wird standardmäßig in Titel, Vertragspartnern und Orten, unter „Suchen in“ auf Wunsch auch in Regest, Überlieferung, Drucken und Literatur. Alle Wörter müssen vorkommen, auch als Wortteil (`Westfal` findet „Westfälisch“); Groß- und Kleinschreibung und Akzente spielen keine Rolle, `ue` findet auch `ü`. Ausgeschlossen wird mit `-Wort` oder `NOT Wort`, eine Wortgruppe steht in Anführungszeichen, `*` allein zeigt alle Verträge. Facetten: Vertragspartner, Ort, Sprache und was im Portal vorhanden ist (Digitalisat, Transkription, Edition). Sortiert wird nach Relevanz oder Datum. Der Link eines Treffers öffnet die Vertragsseite im Portal.
+
+Die Abfrage aller Verträge lässt sich mit „Datendatei“ direkt laden, etwa für eigene Auswertungen in Python oder R.
 
 ## Dutch Atlantic Sources
 
@@ -58,18 +62,18 @@ Mit einem kleinen Proxy, etwa einem kostenlosen Cloudflare Worker aus dem Ordner
 
 In den Transkriptionen ist ein Treffer eine Fundstelle auf einer Seite; die Zahl in Klammern nennt die Dokumente. Der Ausschnitt zeigt den Text um die Fundstelle, der Link öffnet den Scan mit hervorgehobenem Suchwort. Unter „Schreibweisen“ lässt sich wählen, ob genau das eingegebene Wort gesucht wird, alle im Portal erfassten historischen Schreibweisen oder Wörter, die um einen oder zwei Buchstaben abweichen. Bei der genauen Suche nennt der Abschnitt weitere Schreibweisen aus dem Bestand mit der Zahl ihrer Seiten; ein Klick sucht nach dieser Schreibweise. Sortiert wird nach Relevanz oder Datum. In der Suche nach Personen, Orten und Dokumenten lässt sich die Liste nach diesen drei Arten filtern; einen Zeitfilter gibt es dort nicht.
 
-Der MCP-Server beantwortet keine Anfragen aus Browsern. Die Seite spricht ihn deshalb über denselben Proxy an wie prometheus (Route `/das/mcp`); der Proxy lässt nur diese beiden Suchwerkzeuge zu. Ohne Proxy zeigt der Abschnitt Links in die Suche des Portals.
+Der MCP-Server beantwortet keine Anfragen aus Browsern. Die Seite spricht ihn deshalb über denselben Proxy an wie die Friedensverträge (Route `/das/mcp`); der Proxy lässt nur diese beiden Suchwerkzeuge zu. Ohne Proxy zeigt der Abschnitt Links in die Suche des Portals.
 
 Die Parameter der Werkzeuge liest die Seite beim ersten Aufruf vom Server (`tools/list`) und richtet Trefferzahl pro Seite, Blättern und Zeitraum danach (`year_start`, `year_end`). „MCP-Aufruf kopieren“ liefert den genauen Aufruf, etwa zur Weiterverwendung in einem eigenen MCP-Client. Der Server erlaubt 90 Anfragen pro Minute und IP-Adresse; über den Proxy teilen sich alle Besucher:innen dieses Kontingent.
 
 ## Zeitleiste
 
-Für DDB, Archivportal-D und Zeitungsportal zählt die Seite die Treffer je Zeitabschnitt mit Facettenabfragen (`facet.query`) an denselben Solr-Indizes. Gezählt wird nach Anfangsdatum (`begin_time`) bzw. Erscheinungsdatum (`publication_date`). Zuerst entsteht eine Übersicht in 50-Jahres-Schritten von 500 bis 2049; daraus wählt die Seite die Spanne, in der 96 Prozent der datierten Treffer liegen; Treffer außerhalb nennt die Zeile unter der Zeitleiste, und zählt dort feiner, je nach verfügbarer Breite in 1-, 2-, 5-, 10-, 25-, 50- oder 100-Jahres-Schritten. Die Zählung berücksichtigt die Facettenfilter der jeweiligen Quelle, nicht aber den gewählten Zeitraum, damit dieser sich wieder erweitern lässt.
+Für DDB, Archivportal-D und Zeitungsportal zählt die Seite die Treffer je Zeitabschnitt mit Facettenabfragen (`facet.query`) an denselben Solr-Indizes. Gezählt wird nach Anfangsdatum (`begin_time`) bzw. Erscheinungsdatum (`publication_date`). Zuerst entsteht eine Übersicht in 50-Jahres-Schritten von 500 bis 2049; daraus wählt die Seite die Spanne, in der 96 Prozent der datierten Treffer liegen; Treffer außerhalb nennt die Zeile unter der Zeitleiste, und zählt dort feiner, je nach verfügbarer Breite in 1-, 2-, 5-, 10-, 25-, 50- oder 100-Jahres-Schritten. Die Zählung berücksichtigt die Facettenfilter der jeweiligen Quelle, nicht aber den gewählten Zeitraum, damit dieser sich wieder erweitern lässt. Für die Friedensverträge zählt die Seite selbst, nach dem Vertragsdatum.
 
 ## Datenschutz
 
-Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Anfragen an prometheus und Dutch Atlantic Sources laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite. Der MCP-Server von Dutch Atlantic Sources protokolliert nach eigener Angabe Zeit, gekürzte IP-Adresse, Werkzeug und Suchbegriff und überschreibt diese Daten automatisch. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. prometheus-Zugangsdaten werden nur gespeichert, wenn Sie „Auf diesem Gerät merken“ wählen, und zwar ausschließlich im lokalen Speicher Ihres Browsers.
+Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Die Datendatei der Friedensverträge und die Anfragen an Dutch Atlantic Sources laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite; die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt. Der MCP-Server von Dutch Atlantic Sources protokolliert nach eigener Angabe Zeit, gekürzte IP-Adresse, Werkzeug und Suchbegriff und überschreibt diese Daten automatisch. Vorschaubilder werden von den Bildservern der Einrichtungen geladen.
 
 ## Nutzungsbedingungen
 
-Die Metadaten der DDB-API stehen unter CC0; für Digitalisate gelten die Rechteangaben am Objekt. Anwendungen auf Basis der DDB-API sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein. Für die übrigen Quellen gelten deren Bedingungen, bei prometheus insbesondere die Nutzungsbedingungen des Bildarchivs.
+Die Metadaten der DDB-API stehen unter CC0; für Digitalisate gelten die Rechteangaben am Objekt. Anwendungen auf Basis der DDB-API sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein. Für die übrigen Quellen gelten deren Bedingungen.

@@ -46,7 +46,7 @@
   --c-zp: #b4506e;
   --c-ckg: #4f4a45;
   --c-rijks: #5e1229;
-  --c-prometheus: #8f8378;
+  --c-friver: #8f8378;
   --c-das: #a3687b;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
@@ -61,7 +61,7 @@
 [data-src="zp"] { --c: var(--c-zp); }
 [data-src="ckg"] { --c: var(--c-ckg); }
 [data-src="rijks"] { --c: var(--c-rijks); }
-[data-src="prometheus"] { --c: var(--c-prometheus); }
+[data-src="friver"] { --c: var(--c-friver); }
 [data-src="das"] { --c: var(--c-das); }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -616,8 +616,7 @@ legend {
 }
 .error p, .error-text { color: var(--danger); }
 .error button,
-.more,
-.login button {
+.more {
   margin-top: 0.3rem;
   padding: 0.35rem 0.9rem;
   border: 1px solid var(--rule-strong);
@@ -628,20 +627,6 @@ legend {
 .error button:hover,
 .more:hover:not(:disabled) { border-color: var(--ink); }
 .more:disabled { color: var(--ink-2); cursor: progress; }
-
-.login {
-  display: grid;
-  gap: 0.5rem;
-  max-width: 24rem;
-  margin-top: 0.6rem;
-}
-.login label:not(.opt) { display: grid; gap: 0.15rem; font-size: 0.92rem; }
-.login input:not([type="checkbox"]) {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-}
-.login button { justify-self: start; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 /* Trefferliste */
 .hits { list-style: none; margin: 0.6rem 0 0; padding: 0; }
