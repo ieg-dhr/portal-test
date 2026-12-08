@@ -37,6 +37,7 @@ const state = {
   digital: false,
   entityId: null,   // GND-Nummer aus der URL oder aus einem Vorschlag
   entity: null,     // geladener GND-Datensatz mit Namensformen
+  entityQuery: null, // Suchtext, zu dem der GND-Bezug gehört; wer ihn ändert, sucht wieder frei
   active: new Set(),
   options: {},
   filters: {},
@@ -75,6 +76,7 @@ function readUrl() {
   const gnd = (p.get('gnd') || '').replace(/[^0-9Xx-]/g, '');
   if (gnd !== state.entityId) state.entity = null;
   state.entityId = gnd || null;
+  state.entityQuery = gnd ? state.q : null;
   const list = p.get('quellen');
   state.active = new Set(list
     ? list.split(',').filter((id) => byId[id])
@@ -172,7 +174,7 @@ function syncForm() {
 function readForm() {
   state.q = input.value.trim();
   // Wer den Suchtext nach der Wahl eines GND-Vorschlags ändert, sucht wieder frei.
-  if (state.entity && state.q !== state.entity.name) clearEntity();
+  if (state.entityId && state.q !== state.entityQuery) clearEntity();
   if (fieldSelect) state.field = isField(fieldSelect.value) ? fieldSelect.value : 'all';
   if (genreSelect) state.genre = isGenre(genreSelect.value) ? genreSelect.value : '';
   if (digitalBox) state.digital = digitalBox.checked;
@@ -260,6 +262,7 @@ async function ensureEntity() {
     if (state.entityId === id) {
       state.entity = null;
       state.entityId = null;
+      state.entityQuery = null;
       statusEl.textContent = `Der GND-Datensatz ${id} ließ sich nicht laden; gesucht wird nur nach dem eingegebenen Text.`;
     }
   }
@@ -766,6 +769,7 @@ const scope = () => ({ field: state.field, genre: state.genre, digital: state.di
 function clearEntity() {
   state.entity = null;
   state.entityId = null;
+  state.entityQuery = null;
   renderEntityChip();
 }
 
@@ -855,6 +859,7 @@ async function pickSuggestion(index) {
   if (!item) return;
   input.value = item.name;
   state.entityId = item.id;
+  state.entityQuery = item.name;
   state.entity = null;
   gndChip.hidden = false;
   gndChip.textContent = `${item.name}: Namensformen werden aus der GND geladen …`;
@@ -863,6 +868,7 @@ async function pickSuggestion(index) {
     if (state.entityId !== item.id) return;
     state.entity = entity;
     input.value = entity.name;
+    state.entityQuery = entity.name;
   } catch {
     state.entityId = null;
     statusEl.textContent = 'Der GND-Datensatz ließ sich nicht laden; gesucht wird nur nach dem eingegebenen Text.';
@@ -873,7 +879,7 @@ async function pickSuggestion(index) {
 
 if (gndPopup) {
   input.addEventListener('input', () => {
-    if (state.entity && input.value.trim() !== state.entity.name) clearEntity();
+    if (state.entityId && input.value.trim() !== state.entityQuery) clearEntity();
     clearTimeout(suggestTimer);
     const text = input.value.trim();
     if (text.length < 3) { closeSuggestions(); return; }
