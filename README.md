@@ -17,7 +17,7 @@ Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fra
 
 Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
-ThW 2026 (Eintrag `credit` in `_config.yml`, erscheint im Seitenfuß und unter „Quellen“).
+Th. Wübbena 2026 (Eintrag `credit` in `_config.yml`, erscheint im Seitenfuß und unter „Quellen“).
 
 ## Auf GitHub Pages veröffentlichen
 
