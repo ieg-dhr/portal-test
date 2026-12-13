@@ -102,15 +102,8 @@ Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jede
 
 ## Datenschutz
 
-Die Seite setzt keine Cookies, zählt keine Besuche und bindet keine externen Schriften oder Skripte ein. Beim Aufruf und bei der Suche erfahren jedoch mehrere Anbieter Ihre IP-Adresse:
+Die Seite setzt keine Cookies und zählt keine Besuche. Bei einer Suche erfahren die abgefragten Portale, der Proxy bei Cloudflare und, für die GND-Vorschläge, lobid-gnd Ihre IP-Adresse und, je nach Dienst, die Suchanfrage. Einzelheiten stehen in der [Datenschutzerklärung]({{ '/datenschutz/' | relative_url }}).
 
-- **Hosting bei GitHub Pages.** Die Seite liegt auf GitHub Pages, einem Dienst von GitHub, Inc. (USA). GitHub protokolliert beim Aufruf die IP-Adresse und speichert sie zu Sicherheitszwecken, auch wenn Sie nicht bei GitHub angemeldet sind ([Angaben von GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)).
-- **Anfragen an die Portale.** Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Vorschaubilder werden von den Bildservern der Einrichtungen geladen.
-- **Proxy bei Cloudflare.** Die Datendatei der Friedensverträge und die Anfragen an Kalliope und RADAR4Memory laufen über einen Proxy, den die Betreiber:innen dieser Seite als Cloudflare Worker betreiben. Dabei verarbeitet Cloudflare, Inc. (USA) Ihre IP-Adresse und die Suchanfrage in seinen Rechenzentren in Europa und den USA; Cloudflare ist nach dem EU-U.S. Data Privacy Framework zertifiziert ([Datenschutzerklärung von Cloudflare](https://www.cloudflare.com/privacypolicy/)). Der Proxy schreibt keine eigenen Protokolle; die Antworten von Kalliope und RADAR4Memory hält Cloudflare eine Stunde im Cache. Die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt.
-- **GND-Vorschläge.** Für die Vorschläge aus der GND geht der eingegebene Text ab drei Zeichen an lobid-gnd des Hochschulbibliothekszentrums NRW (hbz).
-{% if site.datenschutz_url != "" %}
-Alles Weitere, auch zu Ihren Rechten und zur verantwortlichen Stelle, steht in der [Datenschutzerklärung]({{ site.datenschutz_url }}).
-{% endif %}
 ## Nutzungsbedingungen
 
 Die Metadaten der DDB-API stehen unter CC0; für Digitalisate gelten die Rechteangaben am Objekt. Anwendungen auf Basis der DDB-API sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein. Die Metadaten von RADAR stehen ebenfalls unter CC0. Für die übrigen Quellen gelten deren Bedingungen.

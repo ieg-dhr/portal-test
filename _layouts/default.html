@@ -9,7 +9,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preload" href="{{ '/assets/fonts/source-sans-3-var.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ '/assets/fonts/bitter-var.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='4' width='5' height='24' fill='%238d1c3f'/%3E%3Crect x='10' y='4' width='5' height='24' fill='%237a6a5c'/%3E%3Crect x='17' y='4' width='5' height='24' fill='%23b4506e'/%3E%3Crect x='24' y='4' width='5' height='24' fill='%234f4a45'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -35,11 +35,16 @@
     {%- endif %}
     <p>Die Suche fragt die Schnittstellen der Anbieter direkt aus Ihrem Browser ab. Metadaten und Abbildungen stehen unter den Lizenzen der jeweiligen Einrichtungen; maßgeblich sind die Angaben im Ursprungsportal.</p>
     <p>Powered by <a href="https://www.deutsche-digitale-bibliothek.de/">Deutsche Digitale Bibliothek</a>. Weitere Daten: <a href="https://friedensvertraege.ieg-mainz.de/">Europäische Friedensverträge (IEG)</a>, <a href="https://kalliope-verbund.info/">Kalliope-Verbund</a>, <a href="https://nfdi4culture.de/">NFDI4Culture</a>, <a href="https://radar4memory.radar-service.eu/radar/de/home">RADAR4Memory</a>, <a href="https://data.rijksmuseum.nl/">Rijksmuseum</a>.</p>
-    {%- if site.impressum_url != "" or site.datenschutz_url != "" %}
+    {%- comment %} Eigene Seiten („/impressum/“) oder externe Adressen („https://…“) {% endcomment %}
+    {%- assign imp = site.impressum_url | default: "" %}
+    {%- assign dsg = site.datenschutz_url | default: "" %}
+    {%- unless imp contains "://" or imp == "" %}{% assign imp = imp | relative_url %}{% endunless %}
+    {%- unless dsg contains "://" or dsg == "" %}{% assign dsg = dsg | relative_url %}{% endunless %}
+    {%- if imp != "" or dsg != "" %}
     <p>
-      {%- if site.impressum_url != "" %}<a href="{{ site.impressum_url }}">Impressum</a>{% endif %}
-      {%- if site.impressum_url != "" and site.datenschutz_url != "" %} | {% endif %}
-      {%- if site.datenschutz_url != "" %}<a href="{{ site.datenschutz_url }}">Datenschutz</a>{% endif %}
+      {%- if imp != "" %}<a href="{{ imp }}"{% if page.url == site.impressum_url %} aria-current="page"{% endif %}>Impressum</a>{% endif %}
+      {%- if imp != "" and dsg != "" %} | {% endif %}
+      {%- if dsg != "" %}<a href="{{ dsg }}"{% if page.url == site.datenschutz_url %} aria-current="page"{% endif %}>Datenschutz</a>{% endif %}
     </p>
     {%- endif %}
   </footer>

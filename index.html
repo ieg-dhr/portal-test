@@ -109,4 +109,17 @@ layout: default
 </noscript>
 
 <script id="site-config" type="application/json">{"page_size": {{ site.quellensuche.page_size | default: 10 }}, "sources": {{ site.data.sources | jsonify }}, "bestand": {{ site.data.bestand | jsonify }}}</script>
-<script type="module" src="{{ '/assets/js/app.js' | relative_url }}"></script>
+{%- comment %}
+  Versionskennung je Build. GitHub Pages lässt Browser Dateien zehn Minuten
+  zwischenspeichern; ohne Kennung kann ein Browser nach einer Veröffentlichung
+  das neue app.js mit älteren Modulen mischen, und die Seite bleibt leer (keine
+  Zeitleiste, keine Quellen). Die Import-Map hängt die Kennung an jedes Modul.
+{% endcomment %}
+{%- assign v = site.time | date: '%s' %}
+<script type="importmap">{"imports": {
+{%- assign sep = "" %}
+{%- for f in site.static_files %}{% if f.extname == ".js" and f.path contains "/assets/js/" %}
+  {{ sep }}"{{ f.path | relative_url }}": "{{ f.path | relative_url }}?v={{ v }}"{% assign sep = "," %}
+{%- endif %}{% endfor %}
+}}</script>
+<script type="module" src="{{ '/assets/js/app.js' | relative_url }}?v={{ v }}"></script>

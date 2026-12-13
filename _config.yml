@@ -33,12 +33,11 @@ quellensuche:
   page_size: 10
 
 # Rechtliche Seiten (für öffentlich betriebene Seiten in Deutschland erforderlich).
-# Leer lassen, um die Links auszublenden. Eingetragen sind die Seiten des IEG.
-# Die Datenschutzerklärung des IEG nennt GitHub Pages und Cloudflare nicht; die
-# Angaben dazu stehen unter „Quellen“ → „Datenschutz“. Ob die Seiten des IEG diese
-# Website abdecken, bitte mit der Öffentlichkeitsarbeit und dem Datenschutz klären.
-impressum_url: "https://www.ieg-mainz.de/impressum/"
-datenschutz_url: "https://www.ieg-mainz.de/datenschutzerklaerung/"
+# Eigene Seiten dieser Website: impressum.md und datenschutz.md. Hier steht ihre
+# Adresse; auch eine externe Adresse („https://…“) ist möglich. Leer lassen, um
+# den Link im Seitenfuß auszublenden.
+impressum_url: "/impressum/"
+datenschutz_url: "/datenschutz/"
 
 navigation:
   - title: Suche

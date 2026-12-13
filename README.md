@@ -38,7 +38,8 @@ bundle exec jekyll serve
 
 ## Einstellungen
 
-- `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`) sowie die Links zu Impressum und Datenschutzerklärung. Für eine öffentlich betriebene Seite in Deutschland sind beide in der Regel erforderlich.
+- `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`), Kontakt und Repository für „Über diese Seite“ sowie die Adressen von Impressum und Datenschutzerklärung im Seitenfuß.
+- `impressum.md`, `datenschutz.md`: Impressum und Datenschutzerklärung dieser Seite. Kommt eine Quelle oder ein Dienst hinzu (etwa ein anderer Proxy), muss die Datenschutzerklärung mitgeändert werden.
 - `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für die Friedensverträge, Kalliope und RADAR4Memory.
 
 ### Farben
@@ -69,6 +70,7 @@ _data/bestand.json       Gesamtbestand je Jahrzehnt für die Zeitleiste der Star
 _layouts/                Seitengerüst
 index.html               Suchseite
 quellen.md, hilfe.md     Erläuterungen zu Quellen und Suchsyntax
+impressum.md, datenschutz.md  Impressum und Datenschutzerklärung
 assets/css/style.css     Gestaltung
 assets/fonts/            Bitter, Source Sans 3 (SIL Open Font License, lokal eingebunden)
 assets/js/app.js         Oberfläche, Zustand in der URL, Export
@@ -125,6 +127,8 @@ export const beispielSource = {
 ```
 
 Optional kann ein Adapter `dateHistogram({ q, options, filters, global, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Mit `canHistogram()` kann er die Spur abschalten, etwa solange kein Proxy eingetragen ist. `apiUrlLabel` ändert die Beschriftung des Links „API-Anfrage“. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
+
+Neue Module unter `assets/js/` brauchen keine weitere Einstellung: `index.html` nimmt jede JavaScript-Datei dort mit einer Versionskennung des jeweiligen Builds in die Import-Map auf, damit Browser nach einer Veröffentlichung keine alten und neuen Module mischen.
 
 Alle Felder eines Treffers außer `title` sind optional. `snippetHtml` muss bereits maskiert sein (siehe `highlightSnippet` in `util.js`). Die Schnittstelle der neuen Quelle muss CORS erlauben; sonst braucht sie wie die Friedensverträge einen Proxy.
 
