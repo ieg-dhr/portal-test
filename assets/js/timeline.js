@@ -121,6 +121,7 @@ const outsideOf = (d) => d.outside ?? d.before + d.after;
  *   histogram  (bins) => Promise<{ counts, before, after, total, dated?, outside? }>;
  *              fehlt er, zeigt die Zeile nur reason und status
  *   status     () => { text, value }: Trefferzahl aus der Übersicht links
+ *   selected   false: Quelle ist nicht ausgewählt (Startseite), Zeile blass
  */
 export function createTimeline({ root, onSelect }) {
   root.innerHTML = `
@@ -272,7 +273,7 @@ export function createTimeline({ root, onSelect }) {
     const nextSignature = nextMode + '##' + nextLanes.map((l) => `${l.id}|${l.key || ''}|${l.histogram ? 1 : 0}|${l.reason || ''}`).join('||');
     if (nextSignature === signature) {
       // Gleiche Spuren: nur Angaben übernehmen, die sich ändern können (Trefferzahl, Bestand).
-      nextLanes.forEach((l, i) => { Object.assign(lanes[i], { status: l.status, bestand: l.bestand, basis: l.basis }); });
+      nextLanes.forEach((l, i) => { Object.assign(lanes[i], { status: l.status, bestand: l.bestand, basis: l.basis, selected: l.selected }); });
       render();
       return;
     }
@@ -386,7 +387,7 @@ export function createTimeline({ root, onSelect }) {
     root.style.setProperty('--lane-h', `${LANE_H}px`);
     root.style.setProperty('--lane-gap', `${LANE_GAP}px`);
     root.dataset.mode = mode;
-    setHtml(labelsEl, lanes.map((l) => `<div data-src="${esc(l.id)}"><span>${esc(l.short)}</span>${l.basis ? `<small>${esc(l.basis)}</small>` : ''}</div>`).join(''));
+    setHtml(labelsEl, lanes.map((l) => `<div data-src="${esc(l.id)}"${l.selected === false ? ' class="is-off"' : ''}><span>${esc(l.short)}</span>${l.basis ? `<small>${esc(l.basis)}</small>` : ''}</div>`).join(''));
     setHtml(infoEl, lanes.map(laneInfo).join(''));
     svg.setAttribute('viewBox', `0 0 ${Math.max(width, 1)} ${height}`);
     svg.setAttribute('height', height);
@@ -399,7 +400,7 @@ export function createTimeline({ root, onSelect }) {
 
     lanes.forEach((lane, i) => {
       const y0 = i * (LANE_H + LANE_GAP);
-      const g = el('g', { 'data-src': lane.id });
+      const g = el('g', { 'data-src': lane.id, ...(lane.selected === false ? { class: 'tl-off' } : {}) });
       el('line', { x1: 0, x2: width, y1: y0 + LANE_H + 0.5, y2: y0 + LANE_H + 0.5, class: 'tl-base' }, g);
       if (!hasBins) {
         if (lane.histogram && loading && !lane.error) {
@@ -532,7 +533,8 @@ export function createTimeline({ root, onSelect }) {
     } else if (loading) {
       main = 'zählt …';
     }
-    return `<div data-src="${esc(lane.id)}"${title ? ` title="${esc(title)}"` : ''}><span class="tl-main">${main}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    if (lane.selected === false) title = `${title || lane.short} – nicht ausgewählt; unter „Quellen“ anhaken, um sie zu durchsuchen`;
+    return `<div data-src="${esc(lane.id)}"${lane.selected === false ? ' class="is-off"' : ''}${title ? ` title="${esc(title)}"` : ''}><span class="tl-main">${main}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   }
 
   function drawAxis(y) {
@@ -574,7 +576,7 @@ export function createTimeline({ root, onSelect }) {
 
   function renderNumbers() {
     const rows = lanes.map((l) => {
-      const head = `<th scope="row">${esc(l.short)}</th><td>${esc(l.basis || '–')}</td>`;
+      const head = `<th scope="row">${esc(l.short)}${l.selected === false ? ' <span class="tl-why">(nicht ausgewählt)</span>' : ''}</th><td>${esc(l.basis || '–')}</td>`;
       if (!l.histogram) {
         const s = mode === 'hits' ? l.status?.() : null;
         const count = s && s.value != null ? `, ${s.text} Treffer` : '';

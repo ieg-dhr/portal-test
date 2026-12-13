@@ -494,7 +494,9 @@ function noDistributionReason(s, plan) {
 
 function refreshHomeTimeline() {
   homeSlot?.append(timelineEl);
-  const rows = activeSources().map((s) => {
+  // Auf der Startseite alle Quellen, auch die nicht ausgewählten (blass): Die
+  // Zeitleiste soll zeigen, welche Zeiträume jede Quelle abdeckt, bevor man wählt.
+  const rows = sources.map((s) => {
     const d = dedupeOf(s);
     const dup = d && bestand[d.of] ? d : null;
     const data = bestandFor(s, dup);
@@ -509,16 +511,18 @@ function refreshHomeTimeline() {
         key: `bestand|${siteConfig.bestand?.stand}|${dup?.of || ''}`,
         histogram: data ? (bins) => Promise.resolve(bestandCounts(data, bins)) : null,
         reason: data ? '' : s.dateSupport === 'none' ? 'ohne historische Datierung' : 'Bestand nicht gezählt',
+        selected: state.active.has(s.id),
       },
     };
   });
+  const off = rows.filter(({ lane }) => !lane.selected).length;
   timelineEl.hidden = !rows.some(({ lane }) => lane.bestand) || !homeSlot;
   if (timelineEl.hidden) return;
   timeline.update({
     mode: 'bestand',
     from: state.from,
     to: state.to,
-    note: `Bestand je Jahrzehnt, Stand ${siteConfig.bestand.stand}: je dunkler, desto mehr Material in der Quelle. Rechts Umfang und Kernzeitraum mit 90 % der datierten Objekte, bei gewähltem Zeitraum eine Schätzung, wie viel hineinfällt. Ziehen oder Klicken wählt den Zeitraum der Suche.${dedupeNote(rows)}`,
+    note: `Bestand je Jahrzehnt, Stand ${siteConfig.bestand.stand}: je dunkler, desto mehr Material in der Quelle. Rechts Umfang und Kernzeitraum mit 90 % der datierten Objekte, bei gewähltem Zeitraum eine Schätzung, wie viel hineinfällt. Ziehen oder Klicken wählt den Zeitraum der Suche.${off ? ' Blasse Zeilen: Quellen, die nicht ausgewählt sind.' : ''}${dedupeNote(rows.filter(({ lane }) => lane.selected))}`,
     steps: [10, 50, 100],
     // Fest auf die Neuzeit: Einzelne sehr frühe Datierungen (etwa im Culture KG)
     // würden die Ansicht sonst bis ins Mittelalter dehnen und vergröbern.

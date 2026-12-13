@@ -639,6 +639,10 @@ legend {
 .tl-info small { display: flex; align-items: center; gap: 0.3rem; }
 .tl-share { flex: none; display: inline-block; width: 1.8rem; height: 0.4rem; background: var(--rule); border-radius: 1px; overflow: hidden; }
 .tl-share > span { display: block; height: 100%; background: var(--c); }
+/* Startseite: nicht ausgewählte Quellen blass, wie in der Quellenauswahl */
+.tl-labels > div.is-off { color: var(--ink-2); border-left-color: color-mix(in srgb, var(--c) 45%, var(--paper)); }
+.tl-info > div.is-off { color: var(--ink-2); }
+.tl-off { opacity: 0.4; }
 
 .tl-plot {
   position: relative;
@@ -684,7 +688,7 @@ legend {
 .tl-numbers thead th:nth-child(2),
 .tl-numbers tbody td:first-of-type,
 .tl-numbers .tl-why { text-align: left; }
-.tl-numbers .tl-why { color: var(--ink-2); }
+.tl-numbers .tl-why { color: var(--ink-2); font-weight: 400; }
 .tl-numbers thead th { color: var(--ink-2); font-weight: 400; vertical-align: bottom; }
 .tl-numbers tbody th { font-weight: 600; }
 
