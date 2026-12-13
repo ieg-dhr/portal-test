@@ -66,7 +66,7 @@ Gesucht wird im Volltext der Zeitungsseiten (`plainpagefulltext`) des Index `new
 
 ## EGO | Europäische Geschichte Online
 
-[EGO](https://www.ieg-ego.eu/) ist die transkulturelle Geschichte Europas im Internet, herausgegeben vom IEG: begutachtete Beiträge zur Geschichte Europas zwischen 1450 und 1950, verknüpft mit Medien (Bildern, Karten, Quellen) und Abbildungen, auf Deutsch und Englisch. Es sind Forschungsbeiträge, keine Quellen im engeren Sinn; die Quelle ist deshalb beim Start abgewählt.
+[EGO](https://www.ieg-ego.eu/) ist die transkulturelle Geschichte Europas im Internet, herausgegeben vom IEG: begutachtete Beiträge zur Geschichte Europas zwischen 1450 und 1950, verknüpft mit Medien (Bildern, Karten, Quellen) und Abbildungen, auf Deutsch und Englisch. Es sind Forschungsbeiträge, keine Quellen im engeren Sinn; sie ergänzen die Treffer um Überblick und Einordnung.
 
 Eine Such-API hat EGO nicht. Abgefragt wird die Suchseite des Portals (`/search?SearchableText=…`), die Abfragen von anderen Websites erlaubt; die Seite liest die Trefferliste aus dem HTML aus. Ändert EGO die Gestaltung dieser Seite, muss der Adapter angepasst werden; der Abschnitt meldet das dann. Ein Treffer zeigt Titel, Art (Beitrag, Medium oder Abbildung) und Sprache, Autor:innen, den Ort im Portal und den Anfang der Beschreibung. Deutsche und englische Fassungen eines Beitrags erscheinen als eigene Treffer.
 

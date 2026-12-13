@@ -22,8 +22,8 @@
 
 - id: ego          # EGO | Europäische Geschichte Online (IEG)
   enabled: true
-  # Beiträge und Medien, keine Quellen im engeren Sinn: anwählbar, beim Start aus.
-  default_on: false
+  # Beiträge und Medien, keine Quellen im engeren Sinn; trotzdem beim Start ausgewählt.
+  default_on: true
 
 - id: friver       # Europäische Friedensverträge der Vormoderne (IEG)
   enabled: true
