@@ -3,7 +3,7 @@
 # Für eine Projektseite (https://<name>.github.io/<repo>/) setzt GitHub Pages
 # die baseurl automatisch. Nur bei lokalem Test oder eigener Domain ggf. anpassen.
 
-title: Quellensuche
+title: DH Lab Quellensuche
 tagline: Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten mit einer Anfrage durchsuchen
 description: Föderierte Suche im Archivportal-D, im Culture Knowledge Graph, in der Deutschen Digitalen Bibliothek, im Deutschen Zeitungsportal, in EGO – Europäische Geschichte Online, in den Europäischen Friedensverträgen der Vormoderne und den Europäischen Religionsfrieden Digital, im Kalliope-Verbund, in RADAR4Memory und im Rijksmuseum.
 lang: de
