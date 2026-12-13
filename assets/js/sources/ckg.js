@@ -113,6 +113,7 @@ export const ckgSource = {
   description: 'Forschungsdaten aus den Datenfeeds der NFDI4Culture-Community (SPARQL).',
   homepage: 'https://nfdi4culture.de/resources/knowledge-graph.html',
   dateSupport: 'full',
+  dateBasis: 'Datierung',
   options: [],
   // Durchsucht wird nur die Bezeichnung; sie entspricht dem Titel.
   // „Nur mit Digitalisat“ heißt hier: mit verknüpfter Abbildung.

@@ -214,6 +214,7 @@ export const euredSource = {
   description: 'Kritische Edition europäischer Religionsfriedensregelungen von 1485 bis 1802 mit Einleitungen (Akademie Mainz, ULB Darmstadt).',
   homepage: 'https://eured.de/',
   dateSupport: 'full',
+  dateBasis: 'Regelungsdatum',
   // Gesucht wird im Volltext; Felder gibt es nicht. Alle Texte sind digital ediert.
   support: { fields: {}, digital: 'all' },
   options: [

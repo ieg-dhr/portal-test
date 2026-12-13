@@ -33,6 +33,7 @@ export const zeitungsportalSource = {
   description: 'Historische Zeitungen von 1609 bis 1994, überwiegend im Volltext durchsuchbar.',
   homepage: 'https://www.deutsche-digitale-bibliothek.de/newspaper',
   dateSupport: 'full',
+  dateBasis: 'Erscheinungsdatum',
   options: [],
   support: {
     fields: { title: true },

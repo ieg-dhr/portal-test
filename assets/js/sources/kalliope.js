@@ -161,6 +161,7 @@ export const kalliopeSource = {
   description: 'Nachlässe, Briefe, Autographen und Verlagsarchive aus Bibliotheken, Archiven und Museen (Verbundkatalog der Staatsbibliothek zu Berlin).',
   homepage: 'https://kalliope-verbund.info/',
   dateSupport: 'full',
+  dateBasis: 'Laufzeit',
   options: [],
   support: {
     fields: { title: true, person: true, place: true },

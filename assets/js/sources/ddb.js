@@ -68,6 +68,7 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
     description,
     homepage,
     dateSupport: 'full',
+    dateBasis: 'Anfangsdatum',
     options: archiveOnly ? [] : [
       { key: 'archiv', label: 'Archivgut auch hier zeigen', type: 'checkbox', default: false, when: (o, g) => !!g.dedupe },
     ],

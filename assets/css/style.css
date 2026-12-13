@@ -392,6 +392,12 @@ legend {
   color: var(--ink-2);
 }
 .toggle:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle { position: relative; }
+/* Bestand je Jahrzehnt seit 1450; außerhalb eines eingetragenen Zeitraums blass */
+.toggle-strip { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 3px; pointer-events: none; }
+.toggle-strip rect { fill: var(--c); shape-rendering: crispEdges; }
+.toggle-strip rect.out { fill-opacity: 0.1; }
+.toggle:has(input:not(:checked)) .toggle-strip { opacity: 0.45; }
 
 /* Zusammenfassung der Eingrenzungen (nur schmale Bildschirme nach einer Suche) */
 .settings-toggle {
@@ -600,21 +606,39 @@ legend {
 
 .tl-grid {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
+  grid-template-columns: 7.5rem minmax(0, 1fr) 8.4rem;
   gap: 0 0.8rem;
   margin-top: 0.9rem;
 }
-.tl-labels > div {
+.tl-labels > div,
+.tl-info > div {
   height: var(--lane-h);
   margin-bottom: var(--lane-gap);
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  line-height: 1.2;
+}
+.tl-labels > div {
   padding: 0 0 0.05rem 0.55rem;
   border-left: 4px solid var(--c);
   font-weight: 600;
   font-size: 0.92rem;
-  line-height: 1.2;
 }
+.tl-labels span,
+.tl-labels small,
+.tl-info span,
+.tl-info small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-labels small,
+.tl-info small { font-size: 0.74rem; font-weight: 400; color: var(--ink-2); }
+/* rechts: Umfang und Kernzeitraum bzw. Trefferzahl und Anteil mit Jahresangabe */
+.tl-info > div { padding-bottom: 0.05rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; cursor: default; }
+.tl-main { font-weight: 600; }
+.tl-unit { font-weight: 400; color: var(--ink-2); }
+.tl-info small { display: flex; align-items: center; gap: 0.3rem; }
+.tl-share { flex: none; display: inline-block; width: 1.8rem; height: 0.4rem; background: var(--rule); border-radius: 1px; overflow: hidden; }
+.tl-share > span { display: block; height: 100%; background: var(--c); }
 
 .tl-plot {
   position: relative;
@@ -628,12 +652,14 @@ legend {
 .tl-plot svg { display: block; width: 100%; overflow: visible; }
 
 .tl-bar { fill: var(--c); }
+.tl-strip { fill: var(--c); shape-rendering: crispEdges; }
+.tl-hatch-line { stroke: var(--ink-2); stroke-opacity: 0.3; stroke-width: 1.5; }
 .tl-dim { fill-opacity: 0.28; }
 .tl-base { stroke: var(--rule); stroke-width: 1; }
 .tl-sel { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); stroke-width: 1.5; }
 .tl-pending { fill: var(--accent); fill-opacity: 0.18; }
 .tl-hover { fill: var(--ink); fill-opacity: 0.06; }
-.tl-msg { font: 0.85rem var(--sans); fill: var(--ink-2); }
+.tl-msg { font: 0.82rem var(--sans); fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .tl-axis line { stroke: var(--rule-strong); stroke-width: 1; }
 .tl-axis text { font: 12.5px var(--sans); fill: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tl-loading { fill: var(--c); fill-opacity: 0.5; animation: tl-sweep 1.2s ease-in-out infinite; }
@@ -655,6 +681,10 @@ legend {
 .tl-numbers table { border-collapse: collapse; margin-top: 0.4rem; font-variant-numeric: tabular-nums; }
 .tl-numbers th, .tl-numbers td { padding: 0.25rem 0 0.25rem 1.2rem; border-bottom: 1px solid var(--rule); text-align: right; }
 .tl-numbers th:first-child { padding-left: 0; text-align: left; }
+.tl-numbers thead th:nth-child(2),
+.tl-numbers tbody td:first-of-type,
+.tl-numbers .tl-why { text-align: left; }
+.tl-numbers .tl-why { color: var(--ink-2); }
 .tl-numbers thead th { color: var(--ink-2); font-weight: 400; vertical-align: bottom; }
 .tl-numbers tbody th { font-weight: 600; }
 
@@ -993,12 +1023,15 @@ mark {
   .has-results .search:not(.settings-open) .search-settings { display: none; }
   .has-results .narrow legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .focus-bar { scroll-margin-top: 4rem; }
-  .tl-grid { grid-template-columns: 6.6rem minmax(0, 1fr); gap: 0 0.5rem; }
+  .tl-grid { grid-template-columns: 6.6rem minmax(0, 1fr) 7rem; gap: 0 0.5rem; }
   .tl-labels > div { font-size: 0.78rem; padding-left: 0.4rem; }
+  .tl-info > div { font-size: 0.78rem; }
 }
 
 @media (max-width: 40rem) {
   .toggles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-grid { grid-template-columns: 6rem minmax(0, 1fr) 3.8rem; }
+  .tl-labels small, .tl-info small, .tl-unit { display: none; }
 }
 
 @media (max-width: 30rem) {

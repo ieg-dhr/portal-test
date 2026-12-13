@@ -2,7 +2,7 @@
 
 import { esc, formatCount, safeUrl } from './lib/util.js';
 import { allSources } from './sources/index.js';
-import { createTimeline, DEFAULT_NOTE } from './timeline.js';
+import { createTimeline, DEFAULT_NOTE, bestandCounts, bestandEstimate, coreSpan, formatShort } from './timeline.js';
 import { planFor, isField } from './lib/scope.js';
 import { suggest, loadEntity, KIND_LABELS, entityNames } from './lib/gnd.js';
 
@@ -161,8 +161,49 @@ function buildToggles() {
   toggles.innerHTML = sources.map((s) => `
     <label class="toggle" data-src="${s.id}">
       <input type="checkbox" name="quellen" value="${s.id}">
-      <span>${esc(s.short)}</span>
+      <span>${esc(s.short)}</span>${toggleStrip(siteConfig.bestand?.sources?.[s.id])}
     </label>`).join('');
+  updateToggleStrips();
+}
+
+/* Schmaler Streifen unten in jedem Quellenschalter: Bestand je Jahrzehnt von 1450
+   bis heute, je dunkler, desto mehr. Ein Zeitraum in „von/bis“ blendet den Rest ab. */
+const STRIP_FROM = 1450;
+
+function toggleStrip(data) {
+  if (!data?.counts?.length) return '';
+  const bins = [];
+  for (let y = STRIP_FROM; y <= new Date().getFullYear(); y += 10) bins.push([y, y + 9]);
+  const { counts } = bestandCounts(data, bins);
+  const max = Math.max(...counts);
+  if (!(max > 0)) return '';
+  const rects = counts.map((c, i) => (c > 0
+    ? `<rect x="${i}" y="0" width="1" height="1" data-y="${bins[i][0]}" fill-opacity="${(0.12 + 0.88 * Math.sqrt(c / max)).toFixed(2)}"/>`
+    : '')).join('');
+  return `<svg class="toggle-strip" viewBox="0 0 ${bins.length} 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">${rects}</svg>`;
+}
+
+function updateToggleStrips() {
+  const from = parseYear(fromInput.value);
+  const to = parseYear(toInput.value);
+  const data = siteConfig.bestand?.sources || {};
+  for (const label of toggles.querySelectorAll('.toggle')) {
+    const src = byId[label.dataset.src];
+    const d = data[label.dataset.src];
+    for (const rect of label.querySelectorAll('.toggle-strip rect')) {
+      const y = Number(rect.dataset.y);
+      rect.classList.toggle('out', (from != null && y + 9 < from) || (to != null && y > to));
+    }
+    let title = src.name;
+    const span = coreSpan(d);
+    if (span) {
+      title += `: ${formatShort(d.total)} Einträge, 90 % der datierten ${span[0]}–${span[1]}${src.dateBasis ? ` (${src.dateBasis})` : ''}`;
+      if (from != null || to != null) title += `; ${from ?? '…'}–${to ?? '…'}: etwa ${formatShort(bestandEstimate(d, from, to))}`;
+    } else if (src.dateSupport === 'none') {
+      title += ': ohne historische Datierung';
+    }
+    label.title = title;
+  }
 }
 
 function syncForm() {
@@ -173,6 +214,7 @@ function syncForm() {
   if (digitalBox) digitalBox.checked = state.digital;
   renderEntityChip();
   for (const box of toggles.querySelectorAll('input')) box.checked = state.active.has(box.value);
+  updateToggleStrips();
   updateSettingsSummary();
 }
 
@@ -197,6 +239,21 @@ function setSettingsOpen(open) {
 settingsToggle?.addEventListener('click', () => setSettingsOpen(!searchEl.classList.contains('settings-open')));
 form.addEventListener('input', updateSettingsSummary);
 form.addEventListener('change', updateSettingsSummary);
+
+// Zeitraum von Hand eingetragen: Streifen in den Quellenschaltern und, auf der
+// Startseite, die Zeitleiste mit ihrer Schätzung gleich anpassen.
+for (const field of [fromInput, toInput]) {
+  field.addEventListener('change', () => {
+    updateToggleStrips();
+    if (state.searched) return;
+    let from = parseYear(fromInput.value);
+    let to = parseYear(toInput.value);
+    if (from != null && to != null && from > to) [from, to] = [to, from];
+    state.from = from;
+    state.to = to;
+    timeline.setRange(from, to);
+  });
+}
 
 // „alle / keine“ bei den Quellen: wie einzelnes Umschalten, Kästchen für Kästchen.
 $('.toggle-all')?.addEventListener('click', (event) => {
@@ -379,25 +436,6 @@ const bestand = siteConfig.bestand?.sources || {};
 const homeSlot = $('#home-timeline');
 const resultsMain = $('.results-main');
 
-function bestandHistogram(data, bins) {
-  const step = data.step || 10;
-  const decade = (i) => data.start + i * step;
-  const counts = bins.map(() => 0);
-  let before = data.before || 0;
-  let after = data.after || 0;
-  data.counts.forEach((n, i) => {
-    const y = decade(i);
-    if (y < bins[0][0]) { before += n; return; }
-    if (y > bins.at(-1)[1]) { after += n; return; }
-    const b = bins.findIndex(([a, z]) => y >= a && y <= z);
-    if (b !== -1) counts[b] += n;
-  });
-  return Promise.resolve({ counts, before, after, total: data.total });
-}
-
-/** Spuren der Zeitleiste alphabetisch nach ihrer Beschriftung. */
-const byShortName = (a, b) => a.short.localeCompare(b.short, 'de');
-
 /** Bestand einer Quelle ohne den Teil, den eine andere Quelle zeigt (DDB ohne Archivgut). */
 function bestandWithout(data, other) {
   const step = data.step || 10;
@@ -430,66 +468,101 @@ function dedupeNote(list) {
     .join('');
 }
 
-/** Spuren, die es nur auf der Startseite gibt (keine Zählung je Suche möglich). */
-function homeOnlyNote(list) {
-  const names = list
-    .filter(({ s }) => typeof s.dateHistogram !== 'function')
-    .map(({ s }) => s.short);
-  if (!names.length) return '';
-  const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)}` : names[0];
-  return ` ${joined} ${names.length > 1 ? 'erscheinen' : 'erscheint'} nur hier, nicht nach einer Suche.`;
+/** Bestand einer Quelle für die Zeitleiste, ohne Doppeltes, wenn die Quelle es gerade ausblendet. */
+function bestandFor(s, dup) {
+  const data = bestand[s.id];
+  if (!data?.counts?.length) return null;
+  return dup && bestand[dup.of] ? bestandWithout(data, bestand[dup.of]) : data;
+}
+
+/** Zeilen chronologisch nach Beginn des Kernzeitraums, Quellen ohne Bestand zuletzt. */
+function byCoverage(a, b) {
+  const ya = coreSpan(a.bestand)?.[0] ?? Infinity;
+  const yb = coreSpan(b.bestand)?.[0] ?? Infinity;
+  return (ya - yb) || a.short.localeCompare(b.short, 'de');
+}
+
+/** Kann die Quelle ihre Treffer je Zeitabschnitt zählen? */
+const canCount = (s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false;
+
+/** Warum eine Zeile keine Zeitverteilung zeigt. */
+function noDistributionReason(s, plan) {
+  if (s.dateSupport === 'none') return 'ohne historische Datierung';
+  if (plan?.skip) return 'nicht durchsucht';
+  return 'Verteilung nicht abrufbar';
 }
 
 function refreshHomeTimeline() {
   homeSlot?.append(timelineEl);
-  const lanes = activeSources()
-    .filter((s) => bestand[s.id]?.counts?.length)
-    .sort(byShortName)
-    .map((s) => {
-      const dup = dedupeOf(s);
-      return { s, dup: dup && bestand[dup.of] ? dup : null };
-    });
-  timelineEl.hidden = !lanes.length || !homeSlot;
+  const rows = activeSources().map((s) => {
+    const d = dedupeOf(s);
+    const dup = d && bestand[d.of] ? d : null;
+    const data = bestandFor(s, dup);
+    return {
+      s,
+      dup: data ? dup : null,
+      lane: {
+        id: s.id,
+        short: s.short,
+        basis: s.dateBasis || '',
+        bestand: data,
+        key: `bestand|${siteConfig.bestand?.stand}|${dup?.of || ''}`,
+        histogram: data ? (bins) => Promise.resolve(bestandCounts(data, bins)) : null,
+        reason: data ? '' : s.dateSupport === 'none' ? 'ohne historische Datierung' : 'Bestand nicht gezählt',
+      },
+    };
+  });
+  timelineEl.hidden = !rows.some(({ lane }) => lane.bestand) || !homeSlot;
   if (timelineEl.hidden) return;
   timeline.update({
+    mode: 'bestand',
     from: state.from,
     to: state.to,
-    note: `Gesamtbestand je Jahrzehnt nach Anfangsjahr, Stand ${siteConfig.bestand.stand}. Ziehen oder Klicken wählt den Zeitraum der Suche.${dedupeNote(lanes)}${homeOnlyNote(lanes)}`,
+    note: `Bestand je Jahrzehnt, Stand ${siteConfig.bestand.stand}: je dunkler, desto mehr Material in der Quelle. Rechts Umfang und Kernzeitraum mit 90 % der datierten Objekte, bei gewähltem Zeitraum eine Schätzung, wie viel hineinfällt. Ziehen oder Klicken wählt den Zeitraum der Suche.${dedupeNote(rows)}`,
     steps: [10, 50, 100],
     // Fest auf die Neuzeit: Einzelne sehr frühe Datierungen (etwa im Culture KG)
     // würden die Ansicht sonst bis ins Mittelalter dehnen und vergröbern.
     window: { start: 1450, end: new Date().getFullYear() },
-    lanes: lanes.map(({ s, dup }) => ({
-      id: s.id,
-      short: s.short,
-      key: `bestand|${siteConfig.bestand.stand}|${dup?.of || ''}`,
-      histogram: (bins) => bestandHistogram(dup ? bestandWithout(bestand[s.id], bestand[dup.of]) : bestand[s.id], bins),
-    })),
+    lanes: rows.map(({ lane }) => lane).sort(byCoverage),
   });
 }
 
 function refreshTimeline() {
   if (!state.q) { refreshHomeTimeline(); return; }
   if (resultsMain && timelineEl.parentElement !== resultsMain) resultsMain.prepend(timelineEl);
-  const lanes = activeSources()
-    .filter((s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false)
-    .sort(byShortName)
-    .map((s) => ({ s, plan: planFor(s, scope()) }))
-    .filter(({ plan }) => !plan.skip);
-  timelineEl.hidden = !lanes.length;
+  // Jede gewählte Quelle bekommt eine Zeile, auch ohne Zählung je Abschnitt:
+  // Dann steht dort der Grund und die Trefferzahl aus der Übersicht links.
+  const rows = activeSources().map((s) => {
+    const plan = planFor(s, scope());
+    const d = plan.skip ? null : dedupeOf(s, plan);
+    const counts = !plan.skip && s.dateSupport !== 'none' && canCount(s);
+    return {
+      s,
+      dup: d,
+      lane: {
+        id: s.id,
+        short: s.short,
+        basis: s.dateBasis || '',
+        bestand: bestandFor(s, d && bestand[d.of] ? d : null),
+        key: counts ? JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.digital, plan.global.entity?.id, plan.global.dedupe]) : '',
+        histogram: counts
+          ? (bins) => s.dateHistogram({
+            q: state.q, options: state.options[s.id], filters: state.filters[s.id] || [], global: plan.global, bins,
+          })
+          : null,
+        reason: counts ? '' : noDistributionReason(s, plan),
+        status: () => ledgerCount(state.runs[s.id]),
+      },
+    };
+  });
+  timelineEl.hidden = !rows.some(({ lane }) => lane.histogram);
   if (timelineEl.hidden) return;
   timeline.update({
+    mode: 'hits',
     from: state.from,
     to: state.to,
-    note: DEFAULT_NOTE + dedupeNote(lanes.map(({ s, plan }) => ({ s, dup: dedupeOf(s, plan) }))),
-    lanes: lanes.map(({ s, plan }) => ({
-      id: s.id,
-      short: s.short,
-      key: JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.digital, plan.global.entity?.id, plan.global.dedupe]),
-      histogram: (bins) => s.dateHistogram({
-        q: state.q, options: state.options[s.id], filters: state.filters[s.id] || [], global: plan.global, bins,
-      }),
-    })),
+    note: DEFAULT_NOTE + dedupeNote(rows),
+    lanes: rows.map(({ lane }) => lane).sort(byCoverage),
   });
 }
 
@@ -644,6 +717,7 @@ function renderLedger() {
       </a>
     </li>`).join('');
   applyFocus();
+  timeline.refresh();
 }
 
 /* ---------- Eine Quelle allein zeigen, Quellen ohne Treffer zusammenfassen ---------- */

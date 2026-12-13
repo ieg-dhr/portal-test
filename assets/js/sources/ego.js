@@ -137,6 +137,7 @@ export const egoSource = {
   description: 'Beiträge zur transkulturellen Geschichte Europas 1450–1950 mit Medien und Abbildungen (IEG).',
   homepage: `${BASE}/`,
   dateSupport: 'partial',
+  dateBasis: 'behandelte Zeit',
   // Feldsuche gibt es nicht; alle Inhalte sind online.
   support: { fields: {}, digital: 'all' },
   options: [

@@ -353,6 +353,7 @@ export const friverSource = {
   description: 'Rund 1.800 europäische Friedensverträge von 1450 bis 1789 mit Vertragspartnern, Orten, Digitalisaten und Transkriptionen (IEG).',
   homepage: BASE,
   dateSupport: 'full',
+  dateBasis: 'Vertragsdatum',
   support: {
     fields: { title: true, person: true, place: true },
     digital: 'filter',

@@ -1,10 +1,19 @@
-// Zeitleiste: Treffer je Zeitabschnitt für alle Quellen, die das anbieten
-// (DDB, Archivportal-D, Zeitungsportal, Friedensverträge). Eine Spur je Quelle
-// mit eigenem Maßstab auf gemeinsamer Zeitachse. Ziehen oder Klicken wählt den
-// Zeitraum. Auf der Startseite zeigt sie den Gesamtbestand nach Jahrzehnten.
+// Zeitleiste: eine Zeile je gewählter Quelle auf gemeinsamer Zeitachse. Ziehen
+// oder Klicken wählt den Zeitraum der Suche.
+//
+// Startseite (mode 'bestand'): Bestand je Jahrzehnt als Farbstreifen; je dunkler,
+// desto mehr Material innerhalb dieser Quelle. Rechts stehen Umfang und
+// Kernzeitraum (90 % der datierten Objekte), bei gewähltem Zeitraum eine
+// Schätzung, wie viel davon hineinfällt.
+//
+// Nach einer Suche (mode 'hits'): Treffer je Abschnitt als Balken, blass dahinter
+// der Bestand der Quelle. Rechts Trefferzahl und Anteil mit Jahresangabe. Quellen
+// ohne Zählung je Abschnitt und Quellen ohne Treffer behalten ihre Zeile, mit
+// Grund und Trefferzahl, damit eine leere Zeile nicht mit „nichts gefunden“
+// verwechselt wird.
 //
 // Ablauf je Suche:
-//   1. Übersicht in 50-Jahres-Schritten (500–2049) je Quelle
+//   1. Übersicht in 50-Jahres-Schritten (500–2049) je Quelle mit Zählung
 //   2. Ansichtsfenster: Spanne, in der 96 % der datierten Treffer liegen
 //   3. Feinzählung im Fenster; Schrittweite passt sich der Breite an
 // Die Zählung ignoriert den gewählten Zeitraum, damit man ihn erweitern kann.
@@ -14,15 +23,105 @@ import { esc, formatCount } from './lib/util.js';
 const OVERVIEW = [];
 for (let y = 500; y < 2050; y += 50) OVERVIEW.push([y, y + 49]);
 const STEPS = [1, 2, 5, 10, 25, 50, 100];
-export const DEFAULT_NOTE = 'Treffer nach Anfangsjahr. Ziehen oder Klicken setzt den Zeitraum der Suche.';
+export const DEFAULT_NOTE = 'Treffer je Zeitabschnitt als Balken, blass dahinter der Bestand der Quelle. Ziehen oder Klicken setzt den Zeitraum der Suche.';
 const LANE_H = 34;
 const LANE_GAP = 10;
 const AXIS_H = 22;
+const CORE = 0.9;          // Kernzeitraum: Anteil der datierten Objekte
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const binLabel = ([a, b]) => (a === b ? String(a) : `${a}–${b}`);
 
+/** Große Zahlen knapp: 63,9 Mio., 640 Tsd., 12.345. */
+export function formatShort(value) {
+  const n = Math.round(value);
+  if (n >= 1e6) return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: n >= 1e7 ? 0 : 1 }).format(n / 1e6)} Mio.`;
+  if (n >= 1e5) return `${formatCount(Math.round(n / 1e3))} Tsd.`;
+  return formatCount(n);
+}
+
+/* ---------- Bestand (aus _data/bestand.json) ---------- */
+
+/** Anteil des Abschnitts [y, y + step − 1], der in [a, b] liegt (0 bis 1). */
+function overlap(y, step, a, b) {
+  const lo = Math.max(y, a);
+  const hi = Math.min(y + step - 1, b);
+  return hi < lo ? 0 : (hi - lo + 1) / step;
+}
+
+/** Bestand auf beliebige Zeitabschnitte verteilt, gleichmäßig innerhalb eines Jahrzehnts. */
+export function bestandCounts(data, bins) {
+  const step = data.step || 10;
+  const first = bins[0][0];
+  const last = bins.at(-1)[1];
+  const counts = bins.map(() => 0);
+  let before = data.before || 0;
+  let after = data.after || 0;
+  data.counts.forEach((n, i) => {
+    if (!n) return;
+    const y = data.start + i * step;
+    before += n * overlap(y, step, -Infinity, first - 1);
+    after += n * overlap(y, step, last + 1, Infinity);
+    bins.forEach(([a, b], j) => {
+      if (b >= y && a <= y + step - 1) counts[j] += n * overlap(y, step, a, b);
+    });
+  });
+  return { counts, before, after, total: data.total };
+}
+
+/**
+ * Mittlere Mehrfachzählung, geteilt durch höchstens die Zahl der Abschnitte im
+ * Zeitraum: Zählt eine Quelle einen Eintrag in jedem Jahrzehnt, das er betrifft
+ * (EGO, Kalliope), ist die Summe über mehrere Abschnitte größer als die Zahl der
+ * Einträge. Bei Quellen ohne Mehrfachzählung bleibt der Teiler 1.
+ */
+const multiplicity = (counted, distinct, sections) => (counted > distinct && distinct > 0
+  ? Math.max(1, Math.min(counted / distinct, sections))
+  : 1);
+
+/** Wie viel vom Bestand etwa in den Zeitraum [from, to] fällt (offene Enden erlaubt). */
+export function bestandEstimate(data, from, to) {
+  const step = data.step || 10;
+  let n = (from == null ? data.before || 0 : 0) + (to == null ? data.after || 0 : 0);
+  let sections = 0;
+  data.counts.forEach((c, i) => {
+    const part = overlap(data.start + i * step, step, from ?? -Infinity, to ?? Infinity);
+    sections += part;
+    if (c) n += c * part;
+  });
+  const counted = (data.before || 0) + sum(data.counts) + (data.after || 0);
+  return Math.min(n / multiplicity(counted, data.total, sections), data.total);
+}
+
+/** Kernzeitraum [von, bis]: die Jahrzehnte, in denen 90 % der datierten Objekte liegen. */
+export function coreSpan(data) {
+  if (!data?.counts?.length) return null;
+  const step = data.step || 10;
+  const total = (data.before || 0) + sum(data.counts) + (data.after || 0);
+  if (!total) return null;
+  const cut = (total * (1 - CORE)) / 2;
+  let acc = data.before || 0;
+  let lo = 0;
+  while (lo < data.counts.length - 1 && acc + data.counts[lo] <= cut) acc += data.counts[lo++];
+  acc = data.after || 0;
+  let hi = data.counts.length - 1;
+  while (hi > lo && acc + data.counts[hi] <= cut) acc += data.counts[hi--];
+  return [data.start + lo * step, Math.min(data.start + hi * step + step - 1, new Date().getFullYear())];
+}
+
+/** Treffer mit Jahresangabe; EGO zählt mehrfach und liefert die Summe selbst. */
+const datedOf = (d) => d.dated ?? sum(d.counts) + d.before + d.after;
+const outsideOf = (d) => d.outside ?? d.before + d.after;
+
+/**
+ * Spuren (lanes): { id, short, basis, bestand, key, histogram, status, reason }
+ *   basis      wonach die Quelle datiert (Anfangsdatum, Erscheinungsdatum …)
+ *   bestand    Eintrag aus bestand.json: Hintergrund, Umfang, Kernzeitraum
+ *   histogram  (bins) => Promise<{ counts, before, after, total, dated?, outside? }>;
+ *              fehlt er, zeigt die Zeile nur reason und status
+ *   status     () => { text, value }: Trefferzahl aus der Übersicht links
+ */
 export function createTimeline({ root, onSelect }) {
   root.innerHTML = `
     <div class="tl-head">
@@ -39,18 +138,20 @@ export function createTimeline({ root, onSelect }) {
       <div class="tl-plot" tabindex="0" role="group" aria-labelledby="tl-heading" aria-describedby="tl-help">
         <svg xmlns="${SVG_NS}" focusable="false"></svg>
       </div>
+      <div class="tl-info" aria-hidden="true"></div>
     </div>
     <p class="tl-readout" aria-live="polite"></p>
     <details class="tl-numbers" hidden>
       <summary>Zahlen je Quelle</summary>
       <table>
-        <thead><tr><th scope="col">Quelle</th><th scope="col">mit Jahresangabe</th><th scope="col">davon außerhalb der Ansicht</th><th scope="col">ohne Jahresangabe</th></tr></thead>
+        <thead><tr><th scope="col">Quelle</th><th scope="col">datiert nach</th><th scope="col">mit Jahresangabe</th><th scope="col">davon außerhalb der Ansicht</th><th scope="col">ohne Jahresangabe</th></tr></thead>
         <tbody></tbody>
       </table>
     </details>
     <p id="tl-help" class="visually-hidden">Pfeiltasten wählen einen Zeitabschnitt, Umschalttaste und Pfeiltaste erweitern die Auswahl, die Eingabetaste übernimmt sie als Zeitraum der Suche.</p>`;
 
   const labelsEl = root.querySelector('.tl-labels');
+  const infoEl = root.querySelector('.tl-info');
   const plot = root.querySelector('.tl-plot');
   const svg = root.querySelector('svg');
   const readout = root.querySelector('.tl-readout');
@@ -61,19 +162,23 @@ export function createTimeline({ root, onSelect }) {
   const buttons = Object.fromEntries([...root.querySelectorAll('[data-tl]')].map((b) => [b.dataset.tl, b]));
 
   const cache = new Map();
-  let lanes = [];          // { id, short, name, key, histogram, overview, detail, error }
+  let mode = 'hits';
+  let lanes = [];          // wie oben, dazu overview, detail, error
   let signature = '';
   let auto = null;         // automatisches Fenster { start, end }
   let zoom = null;         // vom Nutzer gewähltes Fenster
   let bins = [];           // aktuelle Zeitabschnitte [[a, b], …]
   let range = { from: null, to: null };
   let width = 0;
-  let token = 0;
+  let token = 0;           // Generation der Spuren (neue Suche, neue Filter)
+  let detailToken = 0;     // Generation der Zeitabschnitte (Fenster, Vergrößern)
   let drag = null;
   let hover = null;
   let cursor = null;
   let anchor = null;
   let loading = false;
+
+  const counted = () => lanes.filter((l) => l.histogram);
 
   // Zählungen werden nicht abgebrochen, sondern zwischengespeichert: Wer die
   // Suche ändert und zurückkehrt, bekommt die Zeitleiste ohne neue Anfrage.
@@ -126,25 +231,29 @@ export function createTimeline({ root, onSelect }) {
   async function loadDetail() {
     const win = zoom || auto;
     if (!win) { bins = []; loading = false; render(); return; }
-    const my = token;
+    // Eigene Generation: Kommt eine Zählung für ein früheres Fenster später an
+    // (etwa weil eine langsame Übersicht das Fenster verschoben hat), passt sie
+    // nicht mehr zu den Abschnitten und wird verworfen.
+    const my = ++detailToken;
     const next = makeBins(win);
     const binsKey = `${next[0][0]}-${next.at(-1)[1]}-${next[0][1] - next[0][0] + 1}`;
     // Jede Spur erscheint, sobald ihre Zählung da ist; langsame Quellen
     // (etwa der Culture Knowledge Graph) halten die übrigen nicht auf.
     bins = next;
     for (const lane of lanes) lane.detail = null;
-    loading = true;
+    const list = counted();
+    loading = list.length > 0;
     cursor = null;
     anchor = null;
     render();
-    let pending = lanes.length;
-    await Promise.allSettled(lanes.map((lane) => cached(lane, binsKey, next)
+    let pending = list.length;
+    await Promise.allSettled(list.map((lane) => cached(lane, binsKey, next)
       .then(
-        (value) => { if (my === token) { lane.detail = value; lane.error = null; } },
-        (error) => { if (my === token) { lane.detail = null; lane.error = error; } },
+        (value) => { if (my === detailToken) { lane.detail = value; lane.error = null; } },
+        (error) => { if (my === detailToken) { lane.detail = null; lane.error = error; } },
       )
       .finally(() => {
-        if (my !== token) return;
+        if (my !== detailToken) return;
         pending -= 1;
         loading = pending > 0;
         render();
@@ -153,25 +262,33 @@ export function createTimeline({ root, onSelect }) {
 
   /**
    * Neue Suche oder geänderte Filter: Spuren (neu) laden.
+   * mode: 'bestand' (Startseite) oder 'hits' (nach einer Suche).
    * window: festes Ansichtsfenster { start, end } statt der automatischen Spanne.
    */
-  async function update({ lanes: nextLanes, from, to, note = DEFAULT_NOTE, steps: nextSteps = STEPS, window: fixed = null }) {
+  async function update({ lanes: nextLanes, from, to, note = DEFAULT_NOTE, steps: nextSteps = STEPS, window: fixed = null, mode: nextMode = 'hits' }) {
     range = { from, to };
     noteEl.textContent = note;
     steps = nextSteps;
-    const nextSignature = nextLanes.map((l) => `${l.id}|${l.key}`).join('||');
-    if (nextSignature === signature) { render(); return; }
+    const nextSignature = nextMode + '##' + nextLanes.map((l) => `${l.id}|${l.key || ''}|${l.histogram ? 1 : 0}|${l.reason || ''}`).join('||');
+    if (nextSignature === signature) {
+      // Gleiche Spuren: nur Angaben übernehmen, die sich ändern können (Trefferzahl, Bestand).
+      nextLanes.forEach((l, i) => { Object.assign(lanes[i], { status: l.status, bestand: l.bestand, basis: l.basis }); });
+      render();
+      return;
+    }
     signature = nextSignature;
+    mode = nextMode;
     const my = ++token;
+    detailToken++;
     lanes = nextLanes.map((l) => ({ ...l, overview: null, detail: null, error: null }));
     zoom = null;
     bins = [];
-    loading = true;
+    loading = counted().length > 0;
     render();
-    if (!fixed) {
+    if (!fixed && counted().length) {
       // Übersicht für die automatische Spanne. Höchstens 2,5 Sekunden auf langsame
       // Spuren warten; sie erscheinen dann später im schon gewählten Fenster.
-      const all = Promise.allSettled(lanes.map((lane) => cached(lane, 'overview', OVERVIEW).then(
+      const all = Promise.allSettled(counted().map((lane) => cached(lane, 'overview', OVERVIEW).then(
         (value) => { lane.overview = value; },
         (error) => { lane.error = error; },
       )));
@@ -205,6 +322,8 @@ export function createTimeline({ root, onSelect }) {
   const lastYear = () => bins.at(-1)[1];
   const xOf = (year) => ((year - firstYear()) / (lastYear() + 1 - firstYear())) * width;
   const binAt = (px) => Math.max(0, Math.min(bins.length - 1, Math.floor((px / width) * bins.length)));
+  const hasRange = (r = range) => r.from != null || r.to != null;
+  const isOutside = ([a, b], r = range) => hasRange(r) && ((r.to != null && a > r.to) || (r.from != null && b < r.from));
 
   function el(name, attrs = {}, parent = svg) {
     const node = document.createElementNS(SVG_NS, name);
@@ -213,44 +332,107 @@ export function createTimeline({ root, onSelect }) {
     return node;
   }
 
+  /** HTML nur austauschen, wenn es sich geändert hat (sonst flackern Tooltips). */
+  function setHtml(node, html) {
+    if (node.dataset.html === html) return;
+    node.dataset.html = html;
+    node.innerHTML = html;
+  }
+
   function selection() {
     if (drag) return [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)];
     if (cursor != null) return anchor != null ? [Math.min(anchor, cursor), Math.max(anchor, cursor)] : [cursor, cursor];
     return null;
   }
 
-  /** Spuren ohne einen einzigen Treffer (Gesamtzahl 0) werden nicht gezeichnet. */
-  const isEmptyLane = (l) => !l.error && ((l.detail && l.detail.total === 0) || (!l.detail && l.overview && l.overview.total === 0));
-  const shownLanes = () => lanes.filter((l) => !isEmptyLane(l));
+  /** Zeitraum, für den die Angaben rechts gelten: laufende Auswahl, sonst der gewählte. */
+  function effectiveRange() {
+    const sel = bins.length ? selection() : null;
+    return sel ? { from: bins[sel[0]][0], to: bins[sel[1]][1] } : range;
+  }
+
+  /** Bestand im aktuellen Fenster, je Spur zwischengespeichert. */
+  function background(lane) {
+    if (!lane.bestand || !bins.length) return null;
+    const key = `${bins[0][0]}-${bins.at(-1)[1]}-${bins.length}`;
+    if (lane.bg?.key !== key || lane.bg.data !== lane.bestand) {
+      lane.bg = { key, data: lane.bestand, counts: bestandCounts(lane.bestand, bins).counts };
+    }
+    return lane.bg.counts;
+  }
+
+  /** Farbstreifen: Deckkraft nach Anteil am größten Abschnitt der Spur (Wurzel, damit Kleines sichtbar bleibt). */
+  function strip(g, counts, y0, base, span, dimOutside) {
+    const max = Math.max(...counts);
+    if (!(max > 0)) return;
+    counts.forEach((c, j) => {
+      if (!(c > 0)) return;
+      const x0 = xOf(bins[j][0]);
+      const x1 = xOf(bins[j][1] + 1);
+      let opacity = base + span * Math.sqrt(c / max);
+      if (dimOutside && isOutside(bins[j])) opacity *= 0.35;
+      el('rect', { x: x0, y: y0, width: x1 - x0, height: LANE_H, class: 'tl-strip', 'fill-opacity': opacity.toFixed(3) }, g);
+    });
+  }
+
+  function message(g, y0, text) {
+    const t = el('text', { x: 6, y: y0 + LANE_H / 2 + 5, class: 'tl-msg' }, g);
+    t.textContent = text;
+  }
 
   function render() {
     width = plot.clientWidth || width;
-    const lanesShown = shownLanes();
-    const height = lanesShown.length * (LANE_H + LANE_GAP) + AXIS_H;
+    const height = lanes.length * (LANE_H + LANE_GAP) + AXIS_H;
     root.style.setProperty('--lane-h', `${LANE_H}px`);
     root.style.setProperty('--lane-gap', `${LANE_GAP}px`);
-    labelsEl.innerHTML = lanesShown.map((l) => `<div data-src="${esc(l.id)}">${esc(l.short)}</div>`).join('');
+    root.dataset.mode = mode;
+    setHtml(labelsEl, lanes.map((l) => `<div data-src="${esc(l.id)}"><span>${esc(l.short)}</span>${l.basis ? `<small>${esc(l.basis)}</small>` : ''}</div>`).join(''));
+    setHtml(infoEl, lanes.map(laneInfo).join(''));
     svg.setAttribute('viewBox', `0 0 ${Math.max(width, 1)} ${height}`);
     svg.setAttribute('height', height);
     svg.replaceChildren();
+    const pattern = el('pattern', { id: 'tl-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, el('defs'));
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 6, class: 'tl-hatch-line' }, pattern);
 
     const hasBins = bins.length > 0 && width > 0;
     const sel = hasBins ? selection() : null;
 
-    lanesShown.forEach((lane, i) => {
+    lanes.forEach((lane, i) => {
       const y0 = i * (LANE_H + LANE_GAP);
       const g = el('g', { 'data-src': lane.id });
       el('line', { x1: 0, x2: width, y1: y0 + LANE_H + 0.5, y2: y0 + LANE_H + 0.5, class: 'tl-base' }, g);
-      if (!lane.detail || !hasBins) {
-        if (loading && !lane.error) {
+      if (!hasBins) {
+        if (lane.histogram && loading && !lane.error) {
           el('rect', { x: 0, y: y0 + LANE_H - 4, width: Math.max(width * 0.25, 40), height: 3, class: 'tl-loading' }, g);
-        } else if (lane.error) {
-          const t = el('text', { x: 4, y: y0 + LANE_H - 8, class: 'tl-msg' }, g);
-          t.textContent = 'Zählung nicht verfügbar';
         }
         return;
       }
+      // Ohne Zählung je Abschnitt: schraffiert, mit Grund (nach einer Suche über dem Bestand).
+      if (!lane.histogram) {
+        const bg = mode === 'hits' ? background(lane) : null;
+        if (bg) strip(g, bg, y0, 0.04, 0.2, false);
+        // Ohne Treffer ist der Grund gleichgültig: dann wie bei den übrigen Quellen.
+        const none = mode === 'hits' && lane.status?.()?.value === 0;
+        if (!none) el('rect', { x: 0, y: y0, width, height: LANE_H, fill: 'url(#tl-hatch)' }, g);
+        message(g, y0, none ? 'keine Treffer' : lane.reason || 'keine Zeitverteilung');
+        return;
+      }
+      if (mode === 'bestand') {
+        if (lane.detail?.counts.length === bins.length) strip(g, lane.detail.counts, y0, 0.07, 0.88, true);
+        else if (lane.error) message(g, y0, 'Zählung nicht verfügbar');
+        else if (loading) el('rect', { x: 0, y: y0 + LANE_H - 4, width: Math.max(width * 0.25, 40), height: 3, class: 'tl-loading' }, g);
+        return;
+      }
+      const bg = background(lane);
+      if (bg) strip(g, bg, y0, 0.04, 0.2, false);
+      if (!lane.detail) {
+        if (lane.error) message(g, y0, 'Zählung nicht verfügbar');
+        else if (loading) el('rect', { x: 0, y: y0 + LANE_H - 4, width: Math.max(width * 0.25, 40), height: 3, class: 'tl-loading' }, g);
+        return;
+      }
+      if (!lane.detail.total) { message(g, y0, 'keine Treffer'); return; }
       const counts = lane.detail.counts;
+      if (counts.length !== bins.length) return;
       const max = Math.max(1, ...counts);
       counts.forEach((c, j) => {
         if (!c) return;
@@ -258,17 +440,15 @@ export function createTimeline({ root, onSelect }) {
         const x1 = xOf(bins[j][1] + 1);
         const w = Math.max(1, x1 - x0 - (x1 - x0 > 4 ? 1 : 0));
         const h = Math.max(2, (c / max) * (LANE_H - 4));
-        const outside = range.from != null || range.to != null
-          ? (range.to != null && bins[j][0] > range.to) || (range.from != null && bins[j][1] < range.from)
-          : false;
-        el('rect', { x: x0, y: y0 + LANE_H - h, width: w, height: h, class: `tl-bar${outside ? ' tl-dim' : ''}` }, g);
+        el('rect', { x: x0, y: y0 + LANE_H - h, width: w, height: h, class: `tl-bar${isOutside(bins[j]) ? ' tl-dim' : ''}` }, g);
       });
+      if (lane.detail.total && !datedOf(lane.detail)) message(g, y0, 'keine Treffer mit Jahresangabe');
     });
 
     if (hasBins) {
-      const plotH = lanesShown.length * (LANE_H + LANE_GAP) - LANE_GAP;
+      const plotH = lanes.length * (LANE_H + LANE_GAP) - LANE_GAP;
       // gewählter Zeitraum der Suche
-      if (range.from != null || range.to != null) {
+      if (hasRange()) {
         const a = Math.max(range.from ?? firstYear(), firstYear());
         const b = Math.min(range.to ?? lastYear(), lastYear());
         if (a <= b) {
@@ -289,14 +469,76 @@ export function createTimeline({ root, onSelect }) {
     const zoomedToRange = zoom && zoom.from === range.from && zoom.to === range.to;
     buttons.zoom.hidden = !(range.from != null && range.to != null && hasBins) || zoomedToRange;
     buttons.overview.hidden = !zoom;
-    buttons.clear.hidden = range.from == null && range.to == null;
+    buttons.clear.hidden = !hasRange();
     renderReadout();
+  }
+
+  /** Angaben rechts neben einer Spur: zwei kurze Zeilen. */
+  function laneInfo(lane) {
+    let main = '';
+    let sub = '';
+    let title = '';
+    const r = effectiveRange();
+    const period = `${r.from ?? '…'}–${r.to ?? '…'}`;
+    if (mode === 'bestand') {
+      const data = lane.bestand;
+      if (data && hasRange(r)) {
+        const n = bestandEstimate(data, r.from, r.to);
+        main = n >= 0.5 ? `≈ ${formatShort(n)}` : 'nichts';
+        sub = 'im Zeitraum';
+        title = `${lane.short}: etwa ${formatCount(Math.round(n))} Einträge in ${period} (aus dem Bestand je Jahrzehnt geschätzt)`;
+      } else if (data) {
+        const span = coreSpan(data);
+        main = formatShort(data.total);
+        sub = span ? `${span[0]}–${span[1]}` : '';
+        title = `${lane.short}: ${formatCount(data.total)} Einträge${span ? `, 90 % der datierten ${span[0]}–${span[1]}` : ''}`;
+      }
+    } else if (!lane.histogram) {
+      const s = lane.status?.();
+      if (s?.value === 0) main = 'keine <span class="tl-unit">Treffer</span>';
+      else if (s) main = `${esc(s.text)}${s.value != null ? ' <span class="tl-unit">Treffer</span>' : ''}`;
+      title = `${lane.short}: ${lane.reason || ''}`;
+    } else if (lane.detail) {
+      const d = lane.detail;
+      const dated = datedOf(d);
+      const pct = d.total ? Math.round((100 * dated) / d.total) : 0;
+      const bar = d.total ? `<span class="tl-share"><span style="width:${pct}%"></span></span>` : '';
+      if (!d.total) {
+        main = 'keine <span class="tl-unit">Treffer</span>';
+      } else if (hasRange(r)) {
+        // Schätzung aus den Abschnitten der Ansicht; Abschnitte am Rand anteilig.
+        let n = 0;
+        let sections = 0;
+        d.counts.forEach((c, j) => {
+          const [a, b] = bins[j];
+          const part = overlap(a, b - a + 1, r.from ?? -Infinity, r.to ?? Infinity);
+          sections += part;
+          if (c) n += c * part;
+        });
+        if (r.from == null) n += d.before;
+        if (r.to == null) n += d.after;
+        n = Math.min(n / multiplicity(sum(d.counts) + d.before + d.after, dated, sections), dated);
+        main = `${n >= 0.5 ? `≈ ${formatShort(n)}` : 'keine'} <span class="tl-unit">im Zeitraum</span>`;
+        sub = `${bar}von ${formatShort(d.total)}`;
+        title = `${lane.short}: etwa ${formatCount(Math.round(n))} von ${formatCount(d.total)} Treffern in ${period}; ${pct} % der Treffer haben eine Jahresangabe`;
+      } else {
+        main = `${formatShort(d.total)} <span class="tl-unit">Treffer</span>`;
+        sub = `${bar}${pct} % datiert`;
+        title = `${lane.short}: ${formatCount(d.total)} Treffer in allen Jahren, ${formatCount(dated)} davon mit Jahresangabe (${pct} %)`;
+      }
+    } else if (lane.error) {
+      main = '–';
+      title = `${lane.short}: Zählung nicht verfügbar`;
+    } else if (loading) {
+      main = 'zählt …';
+    }
+    return `<div data-src="${esc(lane.id)}"${title ? ` title="${esc(title)}"` : ''}><span class="tl-main">${main}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   }
 
   function drawAxis(y) {
     const span = lastYear() + 1 - firstYear();
-    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
-    const step = steps.find((s) => (span / s) * 64 <= width) || 500;
+    const axisSteps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
+    const step = axisSteps.find((s) => (span / s) * 64 <= width) || 500;
     const g = el('g', { class: 'tl-axis' });
     for (let year = Math.ceil(firstYear() / step) * step; year <= lastYear() + 1; year += step) {
       const x = xOf(year);
@@ -307,16 +549,15 @@ export function createTimeline({ root, onSelect }) {
   }
 
   function renderReadout() {
-    const lanesShown = shownLanes();
-    renderNumbers(lanesShown);
+    renderNumbers();
     const sel = bins.length ? selection() : null;
     const idx = sel || (hover != null ? [hover, hover] : null);
     if (idx) {
       const [a, b] = idx;
       const label = binLabel([bins[a][0], bins[b][1]]);
-      const parts = lanesShown.map((l) => {
+      const parts = counted().map((l) => {
         const n = l.detail ? sum(l.detail.counts.slice(a, b + 1)) : null;
-        return `${l.short} ${n == null ? '–' : formatCount(n)}`;
+        return `${l.short} ${n == null ? '–' : formatCount(Math.round(n))}`;
       });
       const hint = drag ? ' Loslassen übernimmt den Zeitraum.' : cursor != null ? ' Eingabetaste übernimmt den Zeitraum.' : '';
       readout.textContent = `${label}: ${parts.join(', ')}.${hint}`;
@@ -324,27 +565,32 @@ export function createTimeline({ root, onSelect }) {
     }
     if (loading && !bins.length) { readout.textContent = 'Zeitleiste wird gezählt …'; return; }
     // Ohne Auswahl: kurzer Hinweis; die Zahlen je Quelle stehen in der Tabelle darunter.
-    const chosen = range.from != null || range.to != null
-      ? `Gewählter Zeitraum: ${range.from ?? '…'}–${range.to ?? '…'}.`
-      : '';
-    const counted = lanesShown.some((l) => l.detail);
-    readout.textContent = counted
-      ? `${chosen}${chosen ? ' ' : ''}Zahlen je Abschnitt erscheinen beim Zeigen auf die Balken.`
-      : (lanesShown.some((l) => l.error) ? 'Die Zeitleiste konnte nicht gezählt werden.' : chosen);
+    const chosen = hasRange() ? `Gewählter Zeitraum: ${range.from ?? '…'}–${range.to ?? '…'}.` : '';
+    const any = lanes.some((l) => l.detail);
+    readout.textContent = any
+      ? `${chosen}${chosen ? ' ' : ''}Zahlen je Abschnitt erscheinen beim Zeigen auf die Zeitleiste.`
+      : (lanes.some((l) => l.error) ? 'Die Zeitleiste konnte nicht gezählt werden.' : chosen);
   }
 
-  function renderNumbers(lanesShown) {
-    const rows = lanesShown.filter((l) => l.detail).map((l) => {
+  function renderNumbers() {
+    const rows = lanes.map((l) => {
+      const head = `<th scope="row">${esc(l.short)}</th><td>${esc(l.basis || '–')}</td>`;
+      if (!l.histogram) {
+        const s = mode === 'hits' ? l.status?.() : null;
+        const count = s && s.value != null ? `, ${s.text} Treffer` : '';
+        return `<tr>${head}<td colspan="3" class="tl-why">${esc(l.reason || '')}${esc(count)}</td></tr>`;
+      }
+      if (!l.detail) return '';
       const d = l.detail;
       // Zählt eine Quelle einen Treffer in mehreren Abschnitten (EGO: jedes behandelte
       // Jahrzehnt), liefert sie die richtigen Summen als dated und outside mit.
-      const dated = d.dated ?? sum(d.counts) + d.before + d.after;
-      const outside = d.outside ?? d.before + d.after;
+      const dated = datedOf(d);
+      const outside = outsideOf(d);
       const undated = Math.max(0, d.total - dated);
-      return `<tr><th scope="row">${esc(l.short)}</th><td>${formatCount(dated)}</td><td>${formatCount(outside)}</td><td>${formatCount(undated)}</td></tr>`;
+      return `<tr>${head}<td>${formatCount(Math.round(dated))}</td><td>${formatCount(Math.round(outside))}</td><td>${formatCount(Math.round(undated))}</td></tr>`;
     }).join('');
-    numbers.hidden = !rows;
-    if (numbersBody.innerHTML !== rows) numbersBody.innerHTML = rows;
+    numbers.hidden = !lanes.some((l) => l.detail);
+    setHtml(numbersBody, rows);
   }
 
   /* ---------- Bedienung ---------- */
@@ -437,5 +683,6 @@ export function createTimeline({ root, onSelect }) {
     }, 150);
   }).observe(plot);
 
-  return { update, setRange };
+  // refresh: neu zeichnen, etwa wenn eine Trefferzahl in der Übersicht eingetroffen ist.
+  return { update, setRange, refresh: () => render() };
 }

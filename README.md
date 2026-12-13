@@ -17,7 +17,7 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 
 Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO und EuReD; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für Archivportal-D, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden (EuReD) und Zeitungsportal (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl und einer Zeile je Quelle (auf der Startseite der Bestand je Jahrzehnt mit Kernzeitraum und Schätzung für einen gewählten Zeitraum; nach einer Suche die Treffer je Abschnitt vor dem Bestand, für Archivportal-D, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden und Zeitungsportal; die übrigen Quellen mit Trefferzahl und Grund), Bestandsstreifen in den Quellenschaltern, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
 Einen Vermerk im Seitenfuß und unter „Quellen“ setzt der Eintrag `credit` in `_config.yml` (derzeit keiner).
 
@@ -100,6 +100,7 @@ export const beispielSource = {
   description: 'Was hier zu finden ist.',
   homepage: 'https://example.org/',
   dateSupport: 'none',                  // 'full' | 'partial' | 'none'
+  dateBasis: 'Erscheinungsdatum',       // wonach datiert wird (Zeitleiste); ohne Datierung weglassen
   options: [                            // optionale Bedienelemente des Abschnitts
     { key: 'image', label: 'Nur mit Abbildung', type: 'checkbox', default: false },
   ],
@@ -128,7 +129,7 @@ export const beispielSource = {
 };
 ```
 
-Optional kann ein Adapter `dateHistogram({ q, options, filters, global, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann erscheint die Quelle als eigene Spur in der Zeitleiste. Mit `canHistogram()` kann er die Spur abschalten, etwa solange kein Proxy eingetragen ist. `apiUrlLabel` ändert die Beschriftung des Links „API-Anfrage“. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
+Optional kann ein Adapter `dateHistogram({ q, options, filters, global, bins })` anbieten; er liefert `{ counts, before, after, total }` für die übergebenen Jahresabschnitte `[[von, bis], …]`. Dann zeigt die Zeitleiste in der Zeile der Quelle Balken; sonst nur die Trefferzahl und den Grund. Den blassen Hintergrund und die Reihenfolge der Zeilen liefert ein Eintrag in `_data/bestand.json` (siehe `tools/bestand.mjs`). Mit `canHistogram()` kann er die Balken abschalten, etwa solange kein Proxy eingetragen ist. `apiUrlLabel` ändert die Beschriftung des Links „API-Anfrage“. Quellen, die nur verlinken, geben `status: 'linkout'` und `links: [{ label, url }]` zurück.
 
 Neue Module unter `assets/js/` brauchen keine weitere Einstellung: `index.html` nimmt jede JavaScript-Datei dort mit einer Versionskennung des jeweiligen Builds in die Import-Map auf, damit Browser nach einer Veröffentlichung keine alten und neuen Module mischen.
 

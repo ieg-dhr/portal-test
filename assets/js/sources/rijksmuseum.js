@@ -121,6 +121,7 @@ export const rijksmuseumSource = {
   description: 'Sammlung des Rijksmuseums über die Linked-Data-APIs; Erschließung überwiegend niederländisch.',
   homepage: 'https://data.rijksmuseum.nl/',
   dateSupport: 'partial',
+  dateBasis: 'Entstehungszeit',
   options: [],
   support: {
     fields: { title: true, person: true },
