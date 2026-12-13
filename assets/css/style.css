@@ -387,6 +387,8 @@ legend {
 .toggle:has(input:not(:checked)) {
   background: transparent;
   border-left-color: var(--rule-strong);
+  /* Abgewählte Quellen behalten ihre Farbe, abgeschwächt (ältere Browser: Grau). */
+  border-left-color: color-mix(in srgb, var(--c) 45%, var(--paper));
   color: var(--ink-2);
 }
 .toggle:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -30,7 +30,7 @@ Anschrift wie oben
 
 ## Konzeption und Umsetzung
 
-DH Lab des IEG. Fragen und Hinweise zu dieser Seite bitte an [digital@ieg-mainz.de](mailto:digital@ieg-mainz.de).
+Th. Wübbena, DH Lab des IEG. Fragen und Hinweise zu dieser Seite bitte an [digital@ieg-mainz.de](mailto:digital@ieg-mainz.de).
 
 ## Hosting
 

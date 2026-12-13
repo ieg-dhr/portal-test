@@ -5,9 +5,11 @@
 // erlaubt Abfragen aus dem Browser und liefert HTML mit zehn Treffern je Seite,
 // die die Seite ausliest; eine Such-API gibt es nicht. Alle Wörter müssen
 // vorkommen, * kürzt am Wortende; Phrasen und Operatoren wirken nicht verlässlich.
-// Beiträge tragen eine Zeitangabe in Jahrzehnten (Index „timeframe“, 1450–2010),
-// nach der sich filtern lässt (geprüft Dezember 2026). Ändert EGO die Oberfläche,
-// muss parseEgo angepasst werden; der Abschnitt meldet das dann.
+// Einträge tragen eine Zeitangabe in Jahrzehnten (Index „timeframe“, 1450–2010),
+// nach der sich filtern lässt (geprüft Dezember 2026). Für die Zeitleiste stellt
+// der Adapter je Abschnitt eine Zählanfrage über dessen Jahrzehnte; ein Eintrag
+// zählt in jedem Abschnitt, dessen Jahrzehnte er behandelt. Ändert EGO die
+// Oberfläche, muss parseEgo angepasst werden; der Abschnitt meldet das dann.
 
 import { SourceError, esc, fetchText, unique } from '../lib/util.js';
 import { entityNames } from '../lib/gnd.js';
@@ -99,6 +101,35 @@ async function fetchPage(params, signal) {
   return parseEgo(new DOMParser().parseFromString(html, 'text/html'));
 }
 
+/** Trefferzahl einer Suche (für die Zeitleiste), je Anfrage einmal geladen. */
+const counts = new Map();
+function countFor(params) {
+  const key = params.toString();
+  if (!counts.has(key)) {
+    const promise = fetchPage(params).then((r) => r.total).catch((error) => { counts.delete(key); throw error; });
+    counts.set(key, promise);
+    if (counts.size > 400) counts.delete(counts.keys().next().value);
+  }
+  return counts.get(key);
+}
+
+/** Aufgaben mit höchstens n gleichzeitigen Anfragen abarbeiten. */
+async function pool(tasks, n = 6) {
+  const results = new Array(tasks.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => {
+    while (next < tasks.length) { const i = next++; results[i] = await tasks[i](); }
+  }));
+  return results;
+}
+
+/** Jahrzehnte von EGO, die in [a, b] beginnen. */
+function decadesIn(a, b) {
+  const out = [];
+  for (let y = Math.max(FIRST_DECADE, Math.ceil(a / 10) * 10); y <= Math.min(LAST_DECADE, b); y += 10) out.push(y);
+  return out;
+}
+
 export const egoSource = {
   id: 'ego',
   name: 'EGO | Europäische Geschichte Online',
@@ -126,6 +157,42 @@ export const egoSource = {
   ],
 
   portalUrl: (q) => `${BASE}/search?${new URLSearchParams({ SearchableText: egoQuery(q) })}`,
+
+  /**
+   * Zeitleiste: je Abschnitt eine Zählanfrage über die Jahrzehnte, die in ihm
+   * beginnen; kürzere Abschnitte zählen das Jahrzehnt, in dem sie liegen.
+   */
+  async dateHistogram({ q, options = {}, global = {}, bins }) {
+    const counts0 = bins.map(() => 0);
+    if (!egoQuery(q, global) || !bins.length) return { counts: counts0, before: 0, after: 0, total: 0 };
+    const withTf = (decades) => {
+      const p = egoParams({ q, options: { content: options.content }, global });
+      if (decades.length) p.set('timeframe', decades.join(' OR '));
+      return p;
+    };
+    const perBin = bins.map(([a, b]) => {
+      const ds = decadesIn(a, b);
+      if (ds.length) return ds;
+      const d = Math.floor(a / 10) * 10;
+      return d >= FIRST_DECADE && d <= LAST_DECADE ? [d] : [];
+    });
+    const lo = bins[0][0];
+    const hi = bins.at(-1)[1];
+    const beforeDs = decadesIn(FIRST_DECADE, lo - 10);
+    const afterDs = decadesIn(hi + 1, LAST_DECADE);
+    const inView = [...new Set(perBin.flat())];
+    const [values, before, after, total, dated, shown] = await Promise.all([
+      pool(perBin.map((ds) => () => (ds.length ? countFor(withTf(ds)) : Promise.resolve(0)))),
+      beforeDs.length ? countFor(withTf(beforeDs)) : 0,
+      afterDs.length ? countFor(withTf(afterDs)) : 0,
+      countFor(withTf([])),
+      // Ein Eintrag zählt in jedem Abschnitt, den er behandelt; für die Tabelle unter
+      // der Zeitleiste deshalb eigens: Einträge mit Zeitangabe und davon in der Ansicht.
+      countFor(withTf(decadesIn(FIRST_DECADE, LAST_DECADE))),
+      inView.length ? countFor(withTf(inView)) : 0,
+    ]);
+    return { counts: values, before, after, total, dated, outside: Math.max(0, dated - shown) };
+  },
 
   async search({ q, from, to, options = {}, cursor, pageSize, signal, global = {} }) {
     const query = egoQuery(q, global);

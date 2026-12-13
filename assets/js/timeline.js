@@ -336,9 +336,12 @@ export function createTimeline({ root, onSelect }) {
   function renderNumbers(lanesShown) {
     const rows = lanesShown.filter((l) => l.detail).map((l) => {
       const d = l.detail;
-      const dated = sum(d.counts) + d.before + d.after;
+      // Zählt eine Quelle einen Treffer in mehreren Abschnitten (EGO: jedes behandelte
+      // Jahrzehnt), liefert sie die richtigen Summen als dated und outside mit.
+      const dated = d.dated ?? sum(d.counts) + d.before + d.after;
+      const outside = d.outside ?? d.before + d.after;
       const undated = Math.max(0, d.total - dated);
-      return `<tr><th scope="row">${esc(l.short)}</th><td>${formatCount(dated)}</td><td>${formatCount(d.before + d.after)}</td><td>${formatCount(undated)}</td></tr>`;
+      return `<tr><th scope="row">${esc(l.short)}</th><td>${formatCount(dated)}</td><td>${formatCount(outside)}</td><td>${formatCount(undated)}</td></tr>`;
     }).join('');
     numbers.hidden = !rows;
     if (numbersBody.innerHTML !== rows) numbersBody.innerHTML = rows;

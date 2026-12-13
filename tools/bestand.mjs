@@ -1,5 +1,5 @@
 // Erzeugt _data/bestand.json neu: Objekte je Jahrzehnt für die Zeitleiste der Startseite.
-// Aufruf im Hauptordner des Repositorys (Node 18 oder neuer):  node tools/bestand.mjs
+// Aufruf im Hauptordner des Repositorys (Node 22 oder neuer):  node tools/bestand.mjs
 // Danach die geänderte Datei _data/bestand.json hochladen. Vierteljährlich erledigt das
 // die GitHub Action .github/workflows/bestand-aktualisieren.yml. Dauer: etwa fünf Minuten,
 // fast alles davon für Kalliope (eine Anfrage je Jahrzehnt, jede einige Sekunden).
@@ -109,6 +109,69 @@ SELECT ?y (COUNT(?item) AS ?n) WHERE { ?item a cto:CTO_0001005 .
   return { start: START, step: 10, total, before, after, counts };
 }
 
+/** EGO: Einträge je Jahrzehnt über die Zeitangabe der Suchseite (timeframe); ein
+ *  Eintrag zählt in jedem Jahrzehnt, das er behandelt. Gesamtzahl: alle Einträge. */
+async function ego() {
+  const count = async (params) => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const r = await fetch(`https://www.ieg-ego.eu/search?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(60000) });
+        if (r.ok) {
+          const text = (await r.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+          const m = /(?:Search results|Suchergebnisse)\s*([\d.,]+)/i.exec(text);
+          return m ? Number(m[1].replace(/[.,]/g, '')) : 0;
+        }
+      } catch { /* erneut versuchen */ }
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+    throw new Error(`EGO antwortet nicht: ${JSON.stringify(params)}`);
+  };
+  const decades = [];
+  for (let y = 1450; y <= 2010; y += 10) decades.push(y);
+  const counts = new Array(decades.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < decades.length) { const i = next++; counts[i] = await count({ timeframe: String(decades[i]) }); }
+  }));
+  const total = await count({ portal_type: 'Site' });
+  return { start: 1450, step: 10, total, before: 0, after: 0, counts };
+}
+
+/** Religionsfrieden (EuReD): alle Texte über eine breite Volltextsuche; Jahr aus den
+ *  <date>-Angaben des Titels, sonst aus dem Titeltext (wie im Adapter). */
+async function eured() {
+  const API = 'https://exist.ulb.tu-darmstadt.de/1/r/edoc/search/collection/pa000008.xml';
+  const q = 'die OR der OR und OR et OR de'; // trifft praktisch jeden Text, deutsch, lateinisch, französisch
+  const years = new Map();
+  for (let start = 1; ; start += 25) {
+    const p = new URLSearchParams({ q });
+    if (start > 1) p.set('start', String(start));
+    const r = await fetch(`${API}?${p}`, { signal: AbortSignal.timeout(60000) });
+    if (!r.ok) throw new Error(`${r.status} bei EuReD`);
+    const xml = await r.text();
+    const count = Number(/count="(\d+)"/.exec(xml)?.[1] || 0);
+    for (const block of xml.split('<file ').slice(1)) {
+      const id = /id="([^"]+)"/.exec(block)?.[1];
+      let ys = [...block.matchAll(/\b(?:when|from|to)="(-?\d{3,4})/g)].map((m) => Number(m[1]));
+      if (!ys.length) ys = [...block.replace(/<[^>]+>/g, ' ').matchAll(/\b(1[3-9]\d\d)\b/g)].map((m) => Number(m[1]));
+      if (id) years.set(id, ys.length ? Math.min(...ys) : null);
+    }
+    if (start + 25 > count) break;
+  }
+  const first = 1480;
+  const end = 1810;
+  const counts = new Array((end - first) / 10).fill(0);
+  let before = 0;
+  let after = 0;
+  for (const y of years.values()) {
+    if (y == null) continue;
+    if (y < first) before += 1;
+    else if (y >= end) after += 1;
+    else counts[Math.floor((y - first) / 10)] += 1;
+  }
+  return { start: first, step: 10, total: years.size, before, after, counts };
+}
+
 /** Friedensverträge: Datendatei des Portals. */
 async function friver() {
   const docs = Object.values(await json('https://friedensvertraege.ieg-mainz.de/data.json'));
@@ -123,7 +186,7 @@ async function friver() {
 const month = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(new Date());
 const out = {
   stand: month,
-  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope: nach Laufzeit), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
+  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope und EGO: in jedem Jahrzehnt, das sie betreffen), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
   sources: {
     ddb: await ddb(),
     apd: await ddb('sector_fct:sec_01'),
@@ -132,6 +195,8 @@ const out = {
     ckg: await ckg(),
     rijks: await rijks(),
     friver: await friver(),
+    ego: await ego(),
+    eured: await eured(),
   },
 };
 await writeFile(new URL('../_data/bestand.json', import.meta.url), `${JSON.stringify(out)}\n`);

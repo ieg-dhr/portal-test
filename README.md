@@ -17,9 +17,9 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 
 Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO und EuReD; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge, Religionsfrieden (EuReD) und Zeitungsportal (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für Archivportal-D, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden (EuReD) und Zeitungsportal (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
-Th. Wübbena 2026 (Eintrag `credit` in `_config.yml`, erscheint im Seitenfuß und unter „Quellen“).
+Einen Vermerk im Seitenfuß und unter „Quellen“ setzt der Eintrag `credit` in `_config.yml` (derzeit keiner).
 
 ## Auf GitHub Pages veröffentlichen
 

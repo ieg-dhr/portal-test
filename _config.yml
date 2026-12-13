@@ -8,8 +8,9 @@ tagline: Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten mit einer 
 description: Föderierte Suche im Archivportal-D, im Culture Knowledge Graph, in der Deutschen Digitalen Bibliothek, im Deutschen Zeitungsportal, in EGO – Europäische Geschichte Online, in den Europäischen Friedensverträgen der Vormoderne und den Europäischen Religionsfrieden Digital, im Kalliope-Verbund, in RADAR4Memory und im Rijksmuseum.
 lang: de
 
-# Vermerk im Seitenfuß und unter „Quellen“ (leer lassen: kein Vermerk)
-credit: Th. Wübbena 2026
+# Vermerk im Seitenfuß und unter „Quellen“, z. B. credit: "Name 2026".
+# Ohne Eintrag erscheint kein Vermerk.
+# credit: ""
 
 # baseurl: "/quellensuche"
 
