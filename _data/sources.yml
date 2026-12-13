@@ -1,9 +1,10 @@
 # Welche Quellen die Suche anbietet.
 # Reihenfolge = Reihenfolge auf der Seite (Quellenauswahl, Trefferübersicht,
-# Ergebnisabschnitte); derzeit alphabetisch nach dem Kurznamen (EuReD
-# heißt dort „Religionsfrieden“).
+# Ergebnisabschnitte): zuerst die Quellen, alphabetisch nach dem Kurznamen (EuReD
+# heißt dort „Religionsfrieden“), dann die Gruppe „Forschungsdaten“.
 #   enabled:    false blendet die Quelle komplett aus
 #   default_on: false lässt sie anwählbar, aber beim Start abgewählt
+#   group:      forschungsdaten stellt sie in die eigene Gruppe „Forschungsdaten“
 #
 # Neue Quellen: Adapter in assets/js/sources/ anlegen, in
 # assets/js/sources/index.js eintragen und hier ergänzen (siehe README).
@@ -44,14 +45,6 @@
   # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Katalog.
   proxy: "https://portal-test.wuebbena.workers.dev"
 
-- id: r4m          # RADAR4Memory (Forschungsdaten, FIZ Karlsruhe)
-  enabled: true
-  default_on: true
-  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md):
-  # RADAR erlaubt keine Abfragen aus dem Browser.
-  # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Repositorium.
-  proxy: "https://portal-test.wuebbena.workers.dev"
-
 - id: eured        # Europäische Religionsfrieden Digital (Kurzname „Religionsfrieden“)
   enabled: true
   default_on: true
@@ -63,3 +56,19 @@
 - id: zp           # Deutsches Zeitungsportal
   enabled: true
   default_on: true
+
+# ---------- Gruppe „Forschungsdaten“ ----------
+
+- id: r4m          # RADAR4Memory (Forschungsdaten, FIZ Karlsruhe)
+  enabled: true
+  default_on: true
+  group: forschungsdaten
+  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md):
+  # RADAR erlaubt keine Abfragen aus dem Browser.
+  # Leer lassen: Die Seite verlinkt dann nur auf die Suche im Repositorium.
+  proxy: "https://portal-test.wuebbena.workers.dev"
+
+- id: datacite     # DataCite: Forschungsdaten mit DOI aus vielen Repositorien
+  enabled: true
+  default_on: true
+  group: forschungsdaten

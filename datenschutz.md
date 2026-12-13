@@ -39,6 +39,7 @@ Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die Schnittstellen
 - EGO | Europäische Geschichte Online (IEG), sofern unter „Quellen“ ausgewählt
 - Europäische Religionsfrieden Digital (Server der Universitäts- und Landesbibliothek Darmstadt)
 - Rijksmuseum Amsterdam
+- DataCite (DataCite e. V., Hannover) für die Forschungsdaten
 
 Die Portale erhalten dabei Ihre IP-Adresse und die Suchanfrage, wie bei einem Besuch ihrer Websites. Für diese Verarbeitung sind sie selbst verantwortlich; es gelten ihre Datenschutzerklärungen. Als Herkunft (Referrer) teilt Ihr Browser ihnen nur die Adresse dieser Website mit, nicht die vollständige Adresse Ihrer Suche.
 

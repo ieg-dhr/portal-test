@@ -26,6 +26,16 @@ const sources = yamlSources
   .filter(Boolean);
 const byId = Object.fromEntries(sources.map((s) => [s.id, s]));
 
+/* Gruppen in Quellenauswahl, Trefferübersicht und Ergebnisabschnitten (group in
+   _data/sources.yml). Quellen ohne Gruppe stehen zuerst. */
+const GROUPS = { forschungsdaten: 'Forschungsdaten' };
+const groupOf = (s) => (GROUPS[s?.config?.group] ? s.config.group : '');
+/** Liefert die Gruppe, wenn mit dieser Quelle eine neue beginnt. */
+const startsGroup = (list, i) => {
+  const g = groupOf(list[i]);
+  return g && (i === 0 || groupOf(list[i - 1]) !== g) ? g : '';
+};
+
 /* ---------- Zustand ---------- */
 
 const state = {
@@ -158,7 +168,8 @@ const emptyEl = $('#empty-sources');
 /* ---------- Formular ---------- */
 
 function buildToggles() {
-  toggles.innerHTML = sources.map((s) => `
+  toggles.innerHTML = sources.map((s, i) => `${startsGroup(sources, i) ? `
+    <p class="toggle-group">${esc(GROUPS[groupOf(s)])}</p>` : ''}
     <label class="toggle" data-src="${s.id}">
       <input type="checkbox" name="quellen" value="${s.id}">
       <span>${esc(s.short)}</span>${toggleStrip(siteConfig.bestand?.sources?.[s.id])}
@@ -457,14 +468,14 @@ function dedupeOf(s, plan = planFor(s, scope())) {
   const of = plan.global.dedupe;
   if (!of) return null;
   if (s.hidesDuplicates && !s.hidesDuplicates(state.filters[s.id] || [], plan.global, state.options[s.id] || {})) return null;
-  return { of, label: s.support.duplicates.label };
+  return { of, label: s.support.duplicates.label, note: s.support.duplicates.note };
 }
 
 /** Satz für die Zeitleiste, wenn eine Spur ohne Doppeltes zählt. */
 function dedupeNote(list) {
   return list
     .filter(({ dup }) => dup)
-    .map(({ s, dup }) => ` ${s.short} ohne ${dup.label}, das unter ${byId[dup.of]?.short || dup.of} steht.`)
+    .map(({ s, dup }) => ` ${dup.note || `${s.short} ohne ${dup.label}, das unter ${byId[dup.of]?.short || dup.of} steht.`}`)
     .join('');
 }
 
@@ -709,10 +720,12 @@ function ledgerCount(run) {
 }
 
 function renderLedger() {
-  const rows = activeSources().map((s) => ({ s, run: state.runs[s.id], count: ledgerCount(state.runs[s.id]) }));
+  const active = activeSources();
+  const rows = active.map((s) => ({ s, run: state.runs[s.id], count: ledgerCount(state.runs[s.id]) }));
   const max = Math.max(1, ...rows.map((r) => r.count.value || 0));
   const scale = (v) => (v ? Math.max(0.03, Math.log10(v + 1) / Math.log10(max + 1)) : 0);
-  ledgerEl.innerHTML = rows.map(({ s, run, count }) => `
+  ledgerEl.innerHTML = rows.map(({ s, run, count }, i) => `${startsGroup(active, i) ? `
+    <li class="ledger-group">${esc(GROUPS[groupOf(s)])}</li>` : ''}
     <li class="ledger-row${count.value === 0 ? ' is-zero' : ''}${state.focus === s.id ? ' is-focus' : ''}" data-src="${s.id}" data-status="${run?.status || 'loading'}">
       <a href="#src-${s.id}"${state.focus === s.id ? ' aria-current="true"' : ''} title="${state.focus === s.id ? 'Wieder alle Quellen zeigen' : `Nur ${esc(s.name)} zeigen`}">
         <span class="ledger-name">${esc(s.short)}</span>
@@ -748,6 +761,15 @@ function applyFocus() {
     const quiet = isQuietEmpty(id);
     if (quiet) empty.push(id);
     el.hidden = state.focus ? id !== state.focus : quiet;
+  }
+  // Überschrift einer Gruppe („Forschungsdaten“) über ihrem ersten sichtbaren Abschnitt,
+  // nicht wenn nur eine Quelle gezeigt wird.
+  let previous = '';
+  for (const el of sectionsEl.children) {
+    const group = el.hidden ? previous : el.dataset.group || '';
+    if (!el.hidden && group && group !== previous && !state.focus) el.dataset.groupStart = GROUPS[group];
+    else delete el.dataset.groupStart;
+    previous = group;
   }
   focusBar.hidden = !state.focus;
   setHtml(focusBar, state.focus
@@ -800,6 +822,7 @@ function layoutResults() {
       el.className = 'source';
       el.id = `src-${id}`;
       el.dataset.src = id;
+      if (groupOf(byId[id])) el.dataset.group = groupOf(byId[id]);
       el.setAttribute('aria-labelledby', `h-${id}`);
       el.innerHTML = `
         <header class="source-head"></header>
@@ -834,7 +857,7 @@ function renderSection(id, { focusNew = false } = {}) {
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
 
   // Kopf
-  const portalLabel = { apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen' }[id] || 'Im Portal öffnen';
+  const portalLabel = { apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen', datacite: 'In DataCite Commons öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
     <h2 id="h-${id}">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>
@@ -1238,12 +1261,22 @@ function buildIntroSources() {
   const list = $('#intro-sources');
   if (!list) return;
   // Alphabetisch nach Namen; Kästchen und Abschnitte behalten die Reihenfolge aus _data/sources.yml.
-  const byName = [...sources].sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  list.innerHTML = byName.map((s) => `
+  // Forschungsdaten stehen in einer eigenen Liste darunter.
+  const byName = (group) => sources
+    .filter((s) => groupOf(s) === group)
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .map((s) => `
     <li data-src="${s.id}">
       <a href="${esc(s.homepage)}" target="_blank" rel="noopener">${esc(s.name)}</a>
       <span>${esc(s.description)}</span>
     </li>`).join('');
+  list.innerHTML = byName('');
+  const data = $('#intro-data');
+  if (data) {
+    data.innerHTML = byName('forschungsdaten');
+    data.hidden = !data.innerHTML;
+    $('#intro-data-heading').hidden = data.hidden;
+  }
 }
 
 /* ---------- Start ---------- */

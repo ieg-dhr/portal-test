@@ -49,6 +49,7 @@
   --c-friver: #877c70;
   --c-kalliope: #5a3820;
   --c-r4m: #663a6a;
+  --c-datacite: #3f5f8a;
   --c-rijks: #c55d7d;
   --c-zp: #a3432a;
   /* Dazu zwei kühlere Töne für EGO (Oliv) und EuReD (Petrol), damit sie sich von
@@ -66,6 +67,7 @@
 [data-src="apd"] { --c: var(--c-apd); }
 [data-src="ckg"] { --c: var(--c-ckg); }
 [data-src="ddb"] { --c: var(--c-ddb); }
+[data-src="datacite"] { --c: var(--c-datacite); }
 [data-src="friver"] { --c: var(--c-friver); }
 [data-src="kalliope"] { --c: var(--c-kalliope); }
 [data-src="r4m"] { --c: var(--c-r4m); }
@@ -392,6 +394,8 @@ legend {
   color: var(--ink-2);
 }
 .toggle:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Überschrift einer Gruppe (Forschungsdaten) über ihren Schaltern */
+.toggle-group { grid-column: 1 / -1; margin: 0.35rem 0 -0.1rem; font-size: 0.9rem; color: var(--ink-2); }
 .toggle { position: relative; }
 /* Bestand je Jahrzehnt seit 1450; außerhalb eines eingetragenen Zeitraums blass */
 .toggle-strip { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 3px; pointer-events: none; }
@@ -452,6 +456,7 @@ legend {
   border-left: 4px solid var(--c);
 }
 .intro-sources a { font-weight: 600; }
+.intro-group { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.5rem; }
 .intro-sources span { color: var(--ink-2); }
 .intro p { max-width: var(--measure); }
 
@@ -522,6 +527,7 @@ legend {
 .ledger-row.is-zero .ledger-name,
 .ledger-row.is-zero .ledger-count { color: var(--ink-2); font-weight: 400; }
 .ledger-name { font-weight: 600; }
+.ledger-group { padding: 0.9rem 0 0.3rem; font-size: 0.85rem; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
 .ledger-count {
   font-variant-numeric: tabular-nums;
   font-size: 0.98rem;
@@ -728,6 +734,19 @@ legend {
 .empty-sources .linklike { font-size: inherit; padding: 0; }
 
 .sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+/* Der erste sichtbare Abschnitt einer Gruppe bekommt ihre Überschrift (data-group-start). */
+.source[data-group-start] { position: relative; margin-top: 1.4rem; }
+.source[data-group-start]::before {
+  content: attr(data-group-start);
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: calc(4px + 0.45rem);
+  font-family: var(--serif);
+  font-weight: 620;
+  font-size: 1.15rem;
+  color: var(--ink);
+}
 
 .source {
   background: var(--surface);
@@ -1009,6 +1028,7 @@ mark {
     scrollbar-width: thin;
   }
   .ledger-row { flex: 0 0 auto; }
+  .ledger-group { flex: 0 0 auto; align-self: center; padding: 0 0.2rem 0 0.6rem; border-bottom: 0; }
   .ledger-row a {
     grid-template-columns: auto auto;
     border-bottom: 0;

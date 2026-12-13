@@ -18,8 +18,12 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Europäische Friedensverträge | Datendatei des Portals (`data.json`) | nein, aber Proxy nötig | ja, nach Vertragsdatum |
 | Europäische Religionsfrieden Digital | REST-Schnittstelle von wdbplus (XML) | nein | ja, nach dem Datum der Regelung |
 | Kalliope-Verbund | SRU-Schnittstelle (CQL, MODS) | nein, aber Proxy nötig | ja, nach Entstehungszeit |
-| RADAR4Memory | Suche der Weboberfläche (HTML-Ausschnitt) | nein, aber Proxy nötig | nein |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | nein | nur Jahr, Jahrzehnt oder Jahrhundert |
+| **Forschungsdaten** | | | |
+| RADAR4Memory | Suche der Weboberfläche (HTML-Ausschnitt) | nein, aber Proxy nötig | nein |
+| DataCite | REST-API (JSON) | nein | nein |
+
+Die Forschungsdaten stehen auf der Seite in einer eigenen Gruppe: Es sind keine Quellen im engeren Sinn, sondern veröffentlichte Ergebnisse historischer Arbeit, etwa Datenbanken, Transkriptionen, Register oder Interviews.
 
 ## Gemeinsame Eingrenzungen
 
@@ -29,6 +33,7 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 |---|---|---|---|---|---|
 | Archivportal-D | wie DDB | wie DDB | wie DDB | ja | wie DDB |
 | Culture KG | Bezeichnung | Bezeichnung | Bezeichnung | mit Abbildung | Namensformen in der Bezeichnung |
+| DataCite | Titel | Ersteller:innen | überall | alles digital | bis zu drei Namensformen |
 | DDB | Titel | beteiligte Personen und Körperschaften | Ortsangaben | ja | GND-Nummer und Namensformen |
 | EGO | überall | überall | überall | alles digital | eine Namensform im Freitext |
 | Friedensverträge | Vertragstitel | Vertragspartner | Vertragsort | mit Digitalisat | GND-Nummer und Namensformen |
@@ -105,6 +110,23 @@ Die SRU-Schnittstelle sendet keine CORS-Header. Die Seite fragt sie deshalb übe
 Ein Treffer zeigt Titel, Fachgebiet, Ersteller:innen, das Datum der Datenpublikation und den Anfang der Beschreibung; der Link öffnet die Seite des Datensatzes. Mehrere Wörter müssen alle vorkommen. `AND`, `OR` und `NOT` beantwortet die Suche mit einem Fehler, die Seite entfernt sie deshalb; Anführungszeichen und ein vorangestelltes Minus wirken nicht. Sortiert wird nach Relevanz oder Publikationsdatum. Feldsuche, Zeitraum und Facetten bietet die Suche nicht; die Datensätze tragen nur ein Erstellungs- und Publikationsjahr, keine historische Datierung. Ein GND-Datensatz wird als Name im Freitext gesucht.
 
 RADAR sendet keine CORS-Header. Die Seite fragt deshalb über den Proxy (Route `/radar4memory/search`); er reicht nur diese Suche mit festen Parametern durch und hält Antworten eine Stunde vor. Ohne Proxy verlinkt der Abschnitt auf die Suche im Repositorium. Eine Abfrage dauert meist zwei bis fünf Sekunden.
+
+## DataCite
+
+[DataCite](https://datacite.org/) vergibt DOIs für Forschungsdaten und verzeichnet die Metadaten aller so registrierten Datensätze, aus Zenodo, figshare, RADAR, den Dataverse-Installationen und vielen anderen Repositorien. Die Seite fragt die [REST-API](https://support.datacite.org/docs/api) ab (`https://api.datacite.org/dois`); sie erlaubt Abfragen aus dem Browser und braucht keinen Schlüssel.
+
+Ohne Eingrenzung ist das Ergebnis sehr breit: Für „Reformation“ fand DataCite im Dezember 2026 rund 11.000 Einträge, überwiegend Texte und Aufsätze aller Fächer, darunter auch Physik. Voreingestellt sind deshalb zwei Eingrenzungen, die im Abschnitt als Auswahlfelder stehen und sich aufheben lassen:
+
+- **Fach: Geschichte** – Einträge mit einem Schlagwort, das „histor“ oder „geschicht“ enthält (History, Histoire, Historia, Geschichte, Kirchengeschichte …), oder mit der Fächerklassifikation „History and archaeology“. Was ohne Fachangabe hochgeladen wurde, fällt dabei heraus.
+- **Art: Datensätze und Sammlungen** – die DataCite-Arten Dataset und Collection. Mit „alle Arten“ erscheinen auch Texte, Bilder, Audiovisuelles und Weiteres.
+
+Ein Hinweis im Abschnitt nennt, wie viele Einträge es ohne diese Eingrenzung wären und welche Arten dann überwiegen. Facetten: Repositorium, Art, Sprache und Erscheinungsjahr. Sortiert wird nach Relevanz oder nach dem Datum der Registrierung.
+
+Ältere Versionen desselben Datensatzes blendet die Seite aus: bei Zenodo über die Beziehung „IsVersionOf“, bei figshare über die Versionsnummer am Ende der DOI (`.v1`, `.v2` …). Datensätze aus RADAR4Memory stehen auch in DataCite; sucht RADAR4Memory mit, blendet DataCite sie aus und nennt ihre Zahl. Mit „Datensätze aus RADAR4Memory auch hier zeigen“ erscheinen sie wieder. Die meisten Datensätze von RADAR4Memory sind in DataCite allerdings als Text oder Audiovisuelles eingetragen und fallen unter die Voreinstellung ohnehin nicht.
+
+Ein Treffer zeigt Titel, Art, Lizenz und Erscheinungsjahr („veröffentlicht 2024“), Ersteller:innen, das Repositorium, die DOI und den Anfang der Beschreibung; der Link führt über die DOI zum Datensatz. Nennt der Titel einen Zeitraum („1339–1550“, „1544 à 1564“), steht er als „behandelt …“ dabei. Er ist aus dem Titel erschlossen, nicht aus einem eigenen Feld. Einen Zeitraumfilter und eine Verteilung in der Zeitleiste gibt es nicht, weil DataCite nur das Erscheinungsjahr kennt.
+
+Gesucht wird in der Suchsprache von Elasticsearch: Mehrere Wörter müssen alle vorkommen, Anführungszeichen bilden eine Phrase, `*` kürzt am Wortende, `AND`, `OR` und `NOT` verknüpfen. Klammern, Doppelpunkte und andere Sonderzeichen beantwortet die Schnittstelle mit einem Fehler; die Seite entfernt sie und weist darauf hin. „Titel“ sucht in den Titeln, „Person“ unter den Ersteller:innen. Ein GND-Datensatz wird über bis zu drei Namensformen gesucht. Eine Abfrage dauert meist unter zwei Sekunden; die Zahl ohne Eingrenzung und die der ausgeblendeten RADAR4Memory-Datensätze kommen mit je einer weiteren kleinen Anfrage.
 
 ## Rijksmuseum
 

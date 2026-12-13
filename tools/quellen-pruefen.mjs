@@ -29,6 +29,7 @@ globalThis.DOMParser = new JSDOM('').window.DOMParser;
 const TESTS = {
   apd: 'Luther',
   ckg: 'Luther',
+  datacite: 'Reformation',
   ddb: 'Luther',
   ego: 'Luther',
   eured: 'Kaiser',

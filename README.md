@@ -12,12 +12,13 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Europäische Religionsfrieden Digital (EuReD) | REST-Schnittstelle von wdbplus (XML) | Einleitungen und edierte Texte mit Facetten (Art, Modul) und Zeitleiste |
 | Europäische Friedensverträge (IEG) | Datendatei des Portals, Suche im Browser (über den Proxy) | Verträge mit Facetten und Zeitleiste; ohne Proxy Link ins Portal |
 | Kalliope-Verbund | SRU-Schnittstelle, CQL, MODS 3.7 (über den Proxy) | Nachlässe, Briefe, Autographen mit Verfasser:in, Adressat:in, Einrichtung und Signatur; ohne Proxy Link in den Katalog |
-| RADAR4Memory | Suche der Weboberfläche, HTML-Ausschnitt (über den Proxy) | Forschungsdaten mit Fachgebiet, Ersteller:innen und Beschreibung; ohne Proxy Link ins Repositorium |
+| RADAR4Memory (Gruppe Forschungsdaten) | Suche der Weboberfläche, HTML-Ausschnitt (über den Proxy) | Forschungsdaten mit Fachgebiet, Ersteller:innen und Beschreibung; ohne Proxy Link ins Repositorium |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | Objekte mit Abbildung |
+| DataCite (Gruppe Forschungsdaten) | REST-API `api.datacite.org/dois` | Forschungsdaten mit DOI, voreingestellt auf Fach Geschichte und Datensätze/Sammlungen; Facetten Repositorium, Art, Sprache, Jahr |
 
-Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO und EuReD; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
+Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO, EuReD und DataCite; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl und einer Zeile je Quelle (auf der Startseite der Bestand je Jahrzehnt mit Kernzeitraum und Schätzung für einen gewählten Zeitraum; nach einer Suche die Treffer je Abschnitt vor dem Bestand, für Archivportal-D, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden und Zeitungsportal; die übrigen Quellen mit Trefferzahl und Grund), Bestandsstreifen in den Quellenschaltern, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl und einer Zeile je Quelle (auf der Startseite der Bestand je Jahrzehnt mit Kernzeitraum und Schätzung für einen gewählten Zeitraum; nach einer Suche die Treffer je Abschnitt vor dem Bestand, für Archivportal-D, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden und Zeitungsportal; die übrigen Quellen mit Trefferzahl und Grund), Bestandsstreifen in den Quellenschaltern, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl) und keine doppelten Forschungsdaten (dasselbe bei DataCite und RADAR4Memory, dazu ältere Versionen eines Datensatzes), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
 Einen Vermerk im Seitenfuß und unter „Quellen“ setzt der Eintrag `credit` in `_config.yml` (derzeit keiner).
 
@@ -42,7 +43,7 @@ bundle exec jekyll serve
 
 - `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`), Kontakt und Repository für „Über diese Seite“ sowie die Adressen von Impressum und Datenschutzerklärung im Seitenfuß.
 - `impressum.md`, `datenschutz.md`: Impressum und Datenschutzerklärung dieser Seite. Kommt eine Quelle oder ein Dienst hinzu (etwa ein anderer Proxy), muss die Datenschutzerklärung mitgeändert werden.
-- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Proxy-Adresse für die Friedensverträge, Kalliope und RADAR4Memory.
+- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Gruppe (`group: forschungsdaten` stellt eine Quelle in die Gruppe „Forschungsdaten“), Proxy-Adresse für die Friedensverträge, Kalliope und RADAR4Memory.
 
 ### Farben
 
@@ -109,6 +110,7 @@ export const beispielSource = {
     fields: { title: true, person: true },          // fehlende Felder: Suche überall, mit Hinweis
     digital: 'filter',                             // 'filter' | 'all' (alles digitalisiert)
     duplicates: { of: 'apd', label: 'Archivgut' }, // optional: Teil des Bestands, den eine andere Quelle auch zeigt
+                                                   // (note: eigener Satz für die Zeitleiste)
   },
 
   async search({ q, from, to, options, filters, cursor, pageSize, signal, config, global }) {
