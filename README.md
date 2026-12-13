@@ -51,6 +51,15 @@ Siehe [`proxy/README.md`](proxy/README.md). Kurz: Ohne Proxy erscheinen für die
 
 Die Friedensverträge haben keine Such-API. Der Adapter lädt wie das Portal selbst die Datendatei mit allen Verträgen (`data.json`, rund 4 MB) einmal je Sitzung und sucht im Browser. Sendet friedensvertraege.ieg-mainz.de für diese Datei eines Tages den Header `Access-Control-Allow-Origin`, geht es auch ohne Proxy: `proxy` leer lassen und `data_url: "https://friedensvertraege.ieg-mainz.de/data.json"` eintragen. Da das Portal zum IEG gehört, lässt sich das vielleicht mit der IT des Instituts klären.
 
+## Automatische Prüfungen
+
+Zwei GitHub Actions halten die Seite im Blick. Beide lassen sich unter **Actions** auch von Hand starten (**Run workflow**).
+
+- **Quellen prüfen** (`.github/workflows/quellen-pruefen.yml`, täglich): `tools/quellen-pruefen.mjs` stellt jeder Quelle eine Testsuche mit denselben Adaptern und Einstellungen wie die Website, bei Friedensverträgen, Kalliope und RADAR4Memory über den eingetragenen Proxy. Liefert eine Quelle keine Treffer, legt die Action ein Issue mit dem Label `quellenpruefung` an oder aktualisiert das offene; antworten wieder alle Quellen, schließt sie es. Damit der Proxy die Anfragen annimmt, gibt sich das Skript als `https://<Besitzer>.github.io` aus; bei eigener Domain die Umgebungsvariable `SITE_ORIGIN` im Workflow setzen. Lokal: `npm ci --prefix tools && node tools/quellen-pruefen.mjs`.
+- **Bestand aktualisieren** (`.github/workflows/bestand-aktualisieren.yml`, vierteljährlich): führt `tools/bestand.mjs` aus, übernimmt eine geänderte `_data/bestand.json` in `main` und fordert einen Pages-Build an. Der Stand („Stand …“) erscheint auf der Startseite, unter „Quellen“ und unter „Hilfe“.
+
+Voraussetzungen: Actions und Issues sind im Repository aktiviert. Die Workflows fordern ihre Rechte selbst an (`permissions`: Issues schreiben bzw. Inhalte schreiben und Pages-Build anfordern); schränkt die Organisation die Rechte von Workflows ein, muss sie das für dieses Repository erlauben. GitHub pausiert zeitgesteuerte Actions in öffentlichen Repositorys nach 60 Tagen ohne Aktivität und kündigt das per E-Mail an; die vierteljährlichen Commits der Bestands-Action halten das Repository aktiv.
+
 ## Aufbau
 
 ```
@@ -70,6 +79,9 @@ assets/js/lib/scope.js   gemeinsame Eingrenzungen: was jede Quelle davon umsetzt
 assets/js/sources/       ein Adapter je Quelle
 proxy/                   optionaler Proxy für Friedensverträge, Kalliope und RADAR4Memory
 tools/bestand.mjs        erneuert _data/bestand.json (node tools/bestand.mjs)
+tools/quellen-pruefen.mjs  Testsuche in jeder Quelle (siehe „Automatische Prüfungen“)
+tools/package.json       Abhängigkeiten der Hilfsprogramme (jsdom, yaml), nicht der Website
+.github/workflows/       GitHub Actions: Quellen prüfen, Bestand aktualisieren
 ```
 
 ## Eine Quelle ergänzen

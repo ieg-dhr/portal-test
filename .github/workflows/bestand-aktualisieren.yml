@@ -1,0 +1,56 @@
+# Zählt vierteljährlich den Gesamtbestand je Jahrzehnt neu (tools/bestand.mjs)
+# und übernimmt eine geänderte _data/bestand.json in den Branch main.
+# Der Stand erscheint auf der Startseite, unter „Quellen“ und unter „Hilfe“.
+# Manuell starten: Actions → Bestand aktualisieren → Run workflow.
+
+name: Bestand aktualisieren
+
+on:
+  schedule:
+    - cron: '41 3 2 1,4,7,10 *'   # am 2. Januar, April, Juli und Oktober, 03:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: bestand-aktualisieren
+  cancel-in-progress: false
+
+jobs:
+  bestand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bestand zählen (dauert etwa fünf Minuten)
+        run: node tools/bestand.mjs
+
+      - name: Geänderte Datei übernehmen
+        id: commit
+        run: |
+          if git diff --quiet -- _data/bestand.json; then
+            echo "Keine Änderung am Bestand."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _data/bestand.json
+          git commit -m "Bestand je Jahrzehnt aktualisiert ($(date -u +%Y-%m))"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Commits mit dem GITHUB_TOKEN lösen keinen Pages-Build aus; deshalb
+      # wird er hier ausdrücklich angefordert.
+      - name: GitHub Pages neu bauen
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages-Build konnte nicht angefordert werden; er folgt mit dem nächsten Push."

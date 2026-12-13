@@ -7,6 +7,16 @@ export function esc(value) {
   }[c]));
 }
 
+/**
+ * Nur http(s)-Adressen als Link zulassen. Links in Treffern stammen aus Daten
+ * Dritter (Datenfeeds, MODS-Datensätze); esc() allein verhindert kein
+ * „javascript:“. Gibt die Adresse oder einen leeren String zurück.
+ */
+export function safeUrl(url) {
+  const s = String(url ?? '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
 /** Solr-Highlighting (<em>…</em>) sicher in <mark>…</mark> umwandeln. */
 export function highlightSnippet(snippet) {
   let open = false;

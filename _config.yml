@@ -13,16 +13,32 @@ credit: Th. Wübbena 2026
 
 # baseurl: "/quellensuche"
 
+# Kontakt und Quellcode, genannt unter „Quellen“ → „Über diese Seite“
+# (leer lassen: kein Hinweis)
+contact_email: digital@ieg-mainz.de
+repository_url: https://github.com/ieg-dhr/portal-test
+
+# Vorschau für geteilte Links (Open Graph, Twitter/X, Mastodon, Messenger),
+# erzeugt von jekyll-seo-tag. Das Vorschaubild gilt für alle Seiten.
+plugins:
+  - jekyll-seo-tag
+defaults:
+  - scope:
+      path: ""
+    values:
+      image: /assets/img/vorschau.png
+
 quellensuche:
   # Treffer, die pro Quelle auf einmal geladen werden (5 bis 50)
   page_size: 10
 
 # Rechtliche Seiten (für öffentlich betriebene Seiten in Deutschland erforderlich).
-# Leer lassen, um die Links auszublenden. Die Seiten des IEG lauten
-# https://www.ieg-mainz.de/impressum/ und https://www.ieg-mainz.de/datenschutz/;
-# ob sie diese Seite abdecken, klären Sie bitte mit der Öffentlichkeitsarbeit.
-impressum_url: ""
-datenschutz_url: ""
+# Leer lassen, um die Links auszublenden. Eingetragen sind die Seiten des IEG.
+# Die Datenschutzerklärung des IEG nennt GitHub Pages und Cloudflare nicht; die
+# Angaben dazu stehen unter „Quellen“ → „Datenschutz“. Ob die Seiten des IEG diese
+# Website abdecken, bitte mit der Öffentlichkeitsarbeit und dem Datenschutz klären.
+impressum_url: "https://www.ieg-mainz.de/impressum/"
+datenschutz_url: "https://www.ieg-mainz.de/datenschutzerklaerung/"
 
 navigation:
   - title: Suche

@@ -1,6 +1,7 @@
 // Erzeugt _data/bestand.json neu: Objekte je Jahrzehnt für die Zeitleiste der Startseite.
 // Aufruf im Hauptordner des Repositorys (Node 18 oder neuer):  node tools/bestand.mjs
-// Danach die geänderte Datei _data/bestand.json hochladen. Dauer: etwa fünf Minuten,
+// Danach die geänderte Datei _data/bestand.json hochladen. Vierteljährlich erledigt das
+// die GitHub Action .github/workflows/bestand-aktualisieren.yml. Dauer: etwa fünf Minuten,
 // fast alles davon für Kalliope (eine Anfrage je Jahrzehnt, jede einige Sekunden).
 
 import { writeFile } from 'node:fs/promises';

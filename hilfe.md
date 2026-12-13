@@ -42,7 +42,7 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 ## Zeitleiste
 
-Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträgen, Kalliope, Rijksmuseum und Zeitungsportal je Jahrzehnt, in dieser alphabetischen Reihenfolge. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand Dezember 2026).
+Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträgen, Kalliope, Rijksmuseum und Zeitungsportal je Jahrzehnt, in dieser alphabetischen Reihenfolge. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand {{ site.data.bestand.stand }}).
 
 Über den Ergebnissen zeigt die Zeitleiste für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal je eine Spur, ebenfalls alphabetisch, mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht. „Zahlen je Quelle“ klappt eine Tabelle auf: Treffer mit Jahresangabe, davon außerhalb der Ansicht, und Treffer ohne Jahresangabe. Quellen ohne Treffer haben keine Spur.
 

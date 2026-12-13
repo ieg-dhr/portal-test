@@ -1,0 +1,10 @@
+{
+  "name": "quellensuche-tools",
+  "private": true,
+  "description": "Hilfsprogramme für die Quellensuche (nur für die GitHub Actions und lokale Prüfungen, nicht für die Website).",
+  "type": "module",
+  "dependencies": {
+    "jsdom": "^26.1.0",
+    "yaml": "^2.8.0"
+  }
+}

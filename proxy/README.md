@@ -50,7 +50,8 @@ Die Adresse des Workers mit angehängtem `/friver/data.json` im Browser öffnen,
 - **Friedensverträge:** Er reicht unter `/friver/data.json` genau eine Datei unverändert durch, nur lesend. Ob die Datei seit dem letzten Laden geändert wurde, prüft er beim Portal (ETag), sodass Browser eine schon geladene Kopie weiterverwenden können. Die Suche selbst läuft im Browser.
 - **Kalliope:** Er reicht unter `/kalliope/sru` nur Suchanfragen (`operation=searchRetrieve`) mit den Parametern `version`, `query`, `startRecord`, `maximumRecords` (höchstens 50) und `recordSchema` an die SRU-Schnittstelle weiter, nur lesend. Antwortet Kalliope nicht, versucht er es einmal erneut. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache, sodass wiederholte Suchen Kalliope nicht erneut belasten.
 - **RADAR4Memory:** Er reicht unter `/radar4memory/search` nur die Suche der Weboberfläche mit den Parametern `query`, `maxNumOfRecords` (10, 20, 50 oder 100), `selectedPage`, `offset` und `sort` (Publikationsdatum) weiter, nur lesend. Antwortet RADAR nicht, versucht er es einmal erneut; erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
-- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope und RADAR4Memory im Cache von Cloudflare, eine Stunde lang.
+- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope und RADAR4Memory im Cache von Cloudflare, eine Stunde lang. Damit auch Cloudflare keine Aufrufprotokolle anlegt, schaltet `wrangler.toml` die Workers Logs ab (`[observability] enabled = false`). Wer den Worker nur im Dashboard pflegt, prüft das unter **Settings** → **Observability**.
+- Cloudflare selbst verarbeitet als Betreiber die IP-Adressen der Anfragen. Die Seite „Quellen“ nennt das im Abschnitt „Datenschutz“.
 
 ## Hinweise zu den Friedensverträgen
 

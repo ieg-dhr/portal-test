@@ -1,6 +1,6 @@
 // Quellensuche – Oberfläche, Zustand und Ablauf der parallelen Abfragen.
 
-import { esc, formatCount } from './lib/util.js';
+import { esc, formatCount, safeUrl } from './lib/util.js';
 import { allSources } from './sources/index.js';
 import { createTimeline, DEFAULT_NOTE } from './timeline.js';
 import { planFor, isField } from './lib/scope.js';
@@ -872,7 +872,8 @@ function renderBody(src, run) {
 }
 
 function renderHit(item) {
-  const link = (inner) => (item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener">${inner}</a>` : inner);
+  const href = safeUrl(item.url);
+  const link = (inner) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : inner);
   // Treffer ohne Bild beginnen links; nur Treffer mit Bild bekommen die Bildspalte.
   const thumb = item.thumb
     ? `<div class="hit-thumb"><img src="${esc(item.thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>`
@@ -968,8 +969,11 @@ $('#export-csv')?.addEventListener('click', () => {
         item.ref, item.context, item.url, item.thumb]);
     }
   }
+  // Excel und LibreOffice werten Zellen, die mit =, +, -, @ beginnen, als Formel aus.
+  // Ein vorangestelltes Apostroph macht sie zu Text (negative Zahlen wie -500 bleiben).
   const cell = (v) => {
-    const t = String(v ?? '').replace(/\s+/g, ' ').trim();
+    let t = String(v ?? '').replace(/\s+/g, ' ').trim();
+    if (/^[=+@]/.test(t) || (/^-/.test(t) && !/^-\d+([.,]\d+)?$/.test(t))) t = `'${t}`;
     return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   const csv = `﻿${rows.map((r) => r.map(cell).join(';')).join('\r\n')}`;

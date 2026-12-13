@@ -98,16 +98,29 @@ Für Archivportal-D, DDB und Zeitungsportal zählt die Seite die Treffer je Zeit
 
 Kalliope, RADAR4Memory und das Rijksmuseum fehlen in der Zeitleiste nach einer Suche. Kalliope und das Rijksmuseum könnten nur eine Zeitspanne je Anfrage zählen; eine Zeitleiste bräuchte 40 bis über 100 Anfragen pro Suche, bei Kalliope je einige Sekunden. Die Datensätze von RADAR4Memory haben keine historische Datierung. Die Spuren stehen alphabetisch nach ihrer Beschriftung.
 
-Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jedem Aufruf zu zählen, würde die Schnittstellen bis zu 20 Sekunden beschäftigen. Die Zahlen liegen deshalb in `_data/bestand.json` (Stand Dezember 2026); erzeugt werden sie mit einer Bereichsfacette (`facet.range`) über `begin_time` für Archivportal-D und DDB, mit einer SPARQL-Abfrage für den Culture Knowledge Graph, aus der Datendatei für die Friedensverträge, mit je einer Zählanfrage pro Jahrzehnt für Kalliope (`ead.unitdate`) und das Rijksmuseum (`creationDate`, etwa `164*`) und mit einer Facettenabfrage je Jahrzehnt für das Zeitungsportal. Kalliope und das Rijksmuseum erscheinen deshalb nur auf der Startseite. Bei Kalliope zählen Stücke mit einer Laufzeit, etwa Briefsammlungen, in jedem Jahrzehnt, das sie berühren; beim Culture Knowledge Graph zählen Objekte mit mehreren Datierungen mehrfach. Das Skript `tools/bestand.mjs` erneuert die Datei.
+Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jedem Aufruf zu zählen, würde die Schnittstellen bis zu 20 Sekunden beschäftigen. Die Zahlen liegen deshalb in `_data/bestand.json` (Stand {{ site.data.bestand.stand }}); erzeugt werden sie mit einer Bereichsfacette (`facet.range`) über `begin_time` für Archivportal-D und DDB, mit einer SPARQL-Abfrage für den Culture Knowledge Graph, aus der Datendatei für die Friedensverträge, mit je einer Zählanfrage pro Jahrzehnt für Kalliope (`ead.unitdate`) und das Rijksmuseum (`creationDate`, etwa `164*`) und mit einer Facettenabfrage je Jahrzehnt für das Zeitungsportal. Kalliope und das Rijksmuseum erscheinen deshalb nur auf der Startseite. Bei Kalliope zählen Stücke mit einer Laufzeit, etwa Briefsammlungen, in jedem Jahrzehnt, das sie berühren; beim Culture Knowledge Graph zählen Objekte mit mehreren Datierungen mehrfach. Das Skript `tools/bestand.mjs` erneuert die Datei.
 
 ## Datenschutz
 
-Die Seite setzt keine Cookies und bindet keine externen Schriften oder Skripte ein. Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Die Datendatei der Friedensverträge und die Anfragen an Kalliope und RADAR4Memory laufen, sofern eingerichtet, über den Proxy der Betreiber:innen dieser Seite; die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt. Vorschaubilder werden von den Bildservern der Einrichtungen geladen. Für die Vorschläge aus der GND geht der eingegebene Text ab drei Zeichen an lobid-gnd des Hochschulbibliothekszentrums NRW (hbz).
+Die Seite setzt keine Cookies, zählt keine Besuche und bindet keine externen Schriften oder Skripte ein. Beim Aufruf und bei der Suche erfahren jedoch mehrere Anbieter Ihre IP-Adresse:
 
+- **Hosting bei GitHub Pages.** Die Seite liegt auf GitHub Pages, einem Dienst von GitHub, Inc. (USA). GitHub protokolliert beim Aufruf die IP-Adresse und speichert sie zu Sicherheitszwecken, auch wenn Sie nicht bei GitHub angemeldet sind ([Angaben von GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)).
+- **Anfragen an die Portale.** Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die ausgewählten Portale; diese sehen dabei Ihre IP-Adresse, wie bei einem Besuch ihrer Websites. Vorschaubilder werden von den Bildservern der Einrichtungen geladen.
+- **Proxy bei Cloudflare.** Die Datendatei der Friedensverträge und die Anfragen an Kalliope und RADAR4Memory laufen über einen Proxy, den die Betreiber:innen dieser Seite als Cloudflare Worker betreiben. Dabei verarbeitet Cloudflare, Inc. (USA) Ihre IP-Adresse und die Suchanfrage in seinen Rechenzentren in Europa und den USA; Cloudflare ist nach dem EU-U.S. Data Privacy Framework zertifiziert ([Datenschutzerklärung von Cloudflare](https://www.cloudflare.com/privacypolicy/)). Der Proxy schreibt keine eigenen Protokolle; die Antworten von Kalliope und RADAR4Memory hält Cloudflare eine Stunde im Cache. Die Suche in den Friedensverträgen selbst findet nur in Ihrem Browser statt.
+- **GND-Vorschläge.** Für die Vorschläge aus der GND geht der eingegebene Text ab drei Zeichen an lobid-gnd des Hochschulbibliothekszentrums NRW (hbz).
+{% if site.datenschutz_url != "" %}
+Alles Weitere, auch zu Ihren Rechten und zur verantwortlichen Stelle, steht in der [Datenschutzerklärung]({{ site.datenschutz_url }}).
+{% endif %}
 ## Nutzungsbedingungen
 
 Die Metadaten der DDB-API stehen unter CC0; für Digitalisate gelten die Rechteangaben am Objekt. Anwendungen auf Basis der DDB-API sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein. Die Metadaten von RADAR stehen ebenfalls unter CC0. Für die übrigen Quellen gelten deren Bedingungen.
 
 ## Über diese Seite
 
+Die Quellensuche entsteht im DH Lab des [Leibniz-Instituts für Europäische Geschichte (IEG)](https://www.ieg-mainz.de/) in Mainz, das digitale Methoden für die historische Forschung entwickelt. Aus der Arbeit des DH Lab berichtet [sein Blog](https://dhlab.hypotheses.org/).
+{% if site.repository_url != "" %}
+Der Quellcode liegt [auf GitHub]({{ site.repository_url }}). Die README dort beschreibt den Aufbau der Seite und wie sich eine weitere Quelle anbinden lässt.
+{% endif %}{% if site.contact_email != "" or site.repository_url != "" %}
+**Rückmeldungen:** Fehler, fehlende oder falsche Treffer und Wünsche nach weiteren Quellen nehmen wir gern entgegen{% if site.contact_email != "" %}, per E-Mail an [{{ site.contact_email }}](mailto:{{ site.contact_email }}){% endif %}{% if site.repository_url != "" %}{% if site.contact_email != "" %} oder{% endif %} als [Issue auf GitHub]({{ site.repository_url }}/issues){% endif %}. Am meisten hilft der Link zu der Suche, bei der etwas nicht stimmt („Link zur Suche kopieren“).
+{% endif %}
 {{ site.credit }}

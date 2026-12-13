@@ -9,3 +9,9 @@ name = "quellensuche-proxy"
 main = "cloudflare-worker.js"
 compatibility_date = "2026-11-01"
 keep_vars = true
+
+# Keine Aufrufprotokolle bei Cloudflare speichern (Workers Logs), passend zur
+# Angabe unter „Quellen“ → „Datenschutz“. Im Dashboard unter Settings →
+# Observability lässt sich prüfen, dass die Protokollierung aus ist.
+[observability]
+enabled = false

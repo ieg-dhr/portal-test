@@ -1,0 +1,67 @@
+# Prüft jeden Morgen, ob alle Quellen der Quellensuche antworten.
+# Schlägt eine Quelle fehl, legt die Action ein Issue mit dem Label
+# „quellenpruefung“ an (oder aktualisiert das offene). Antworten wieder alle
+# Quellen, schließt sie das Issue. Manuell starten: Actions → Quellen prüfen →
+# Run workflow.
+
+name: Quellen prüfen
+
+on:
+  schedule:
+    - cron: '17 4 * * *'   # täglich 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: quellen-pruefen
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hilfsprogramme installieren
+        run: npm ci --prefix tools --no-audit --no-fund
+
+      - name: Testsuche in jeder Quelle
+        id: check
+        continue-on-error: true
+        run: node tools/quellen-pruefen.mjs --bericht pruefbericht.md
+
+      - name: Issue anlegen oder aktualisieren
+        if: steps.check.outcome == 'failure'
+        run: |
+          gh label create quellenpruefung --color 8d1c3f \
+            --description "Automatische Prüfung der Quellen" 2>/dev/null || true
+          nr=$(gh issue list --label quellenpruefung --state open --json number --jq '.[0].number // empty')
+          if [ -n "$nr" ]; then
+            gh issue edit "$nr" --body-file pruefbericht.md
+          else
+            gh issue create --title "Quellenprüfung: Mindestens eine Quelle antwortet nicht" \
+              --label quellenpruefung --body-file pruefbericht.md
+          fi
+
+      - name: Offenes Issue schließen
+        if: steps.check.outcome == 'success'
+        run: |
+          nr=$(gh issue list --label quellenpruefung --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$nr" ]; then
+            gh issue close "$nr" --comment "Alle Quellen antworten wieder (Prüfung vom $(date -u '+%d.%m.%Y %H:%M') UTC)."
+          fi
+
+      - name: Lauf als fehlgeschlagen markieren
+        if: steps.check.outcome == 'failure'
+        run: exit 1
