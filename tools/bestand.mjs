@@ -2,12 +2,18 @@
 // Aufruf im Hauptordner des Repositorys (Node 22 oder neuer):  node tools/bestand.mjs
 // Danach die geänderte Datei _data/bestand.json hochladen. Vierteljährlich erledigt das
 // die GitHub Action .github/workflows/bestand-aktualisieren.yml. Dauer: etwa fünf Minuten,
-// fast alles davon für Kalliope (eine Anfrage je Jahrzehnt, jede einige Sekunden).
+// das meiste davon für Kalliope (eine Anfrage je Jahrzehnt, nacheinander).
+//
+// Antwortet eine Quelle nicht, bleiben ihre bisherigen Zahlen stehen (mit dem Stand,
+// aus dem sie stammen), die übrigen werden erneuert. Die nicht neu gezählten Quellen
+// nennt das Skript am Ende und, in der GitHub Action, in der Ausgabe „unvollstaendig“.
 
-import { writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { ddbDayFromDate } from '../assets/js/sources/ddb-api.js';
 
 const API = 'https://api.deutsche-digitale-bibliothek.de/2/search/index';
+const FILE = new URL('../_data/bestand.json', import.meta.url);
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const START = 500;
 const END = 2030;
 
@@ -46,30 +52,40 @@ async function zp() {
 }
 
 /** Kalliope: eine Zählanfrage (SRU, maximumRecords=0) je Jahrzehnt. Stücke mit
- *  Laufzeit zählen in jedem Jahrzehnt, das sie berühren. */
+ *  Laufzeit zählen in jedem Jahrzehnt, das sie berühren.
+ *  Kalliope sperrt Absender, die schnell hintereinander fragen, für kurze Zeit mit
+ *  „403 Forbidden“ (bei vier gleichzeitigen Anfragen schon nach wenigen Sekunden),
+ *  und jede weitere Anfrage während der Sperre verlängert sie. Deshalb fragt das
+ *  Skript nacheinander mit einer Sekunde Pause und wartet nach einer Sperre 30, 60
+ *  und 120 Sekunden, bevor es dieselbe Anfrage wiederholt. */
 async function kalliope() {
   const count = async (query) => {
     const p = new URLSearchParams({ version: '1.2', operation: 'searchRetrieve', query, maximumRecords: '0', recordSchema: 'mods37' });
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    let problem = '';
+    for (const pause of [0, 30, 60, 120]) {
+      if (pause) {
+        console.log(`Kalliope: ${problem}, warte ${pause} s …`);
+        await sleep(pause * 1000);
+      }
       try {
-        const text = await (await fetch(`https://kalliope-verbund.info/sru?${p}`, { signal: AbortSignal.timeout(60000) })).text();
-        const m = /numberOfRecords>(\d+)/.exec(text);
-        if (m) return Number(m[1]);
-      } catch { /* erneut versuchen */ }
-      await new Promise((r) => setTimeout(r, 2000));
+        const r = await fetch(`https://kalliope-verbund.info/sru?${p}`, { signal: AbortSignal.timeout(60000) });
+        const m = /numberOfRecords>(\d+)/.exec(await r.text());
+        if (r.ok && m) {
+          await sleep(1000);
+          return Number(m[1]);
+        }
+        problem = `HTTP ${r.status}`;
+      } catch (error) {
+        problem = error.name === 'TimeoutError' ? 'keine Antwort binnen 60 s' : error.message;
+      }
     }
-    throw new Error(`Kalliope antwortet nicht: ${query}`);
+    throw new Error(`Kalliope antwortet nicht (${problem}) auf ${query}`);
   };
-  const jobs = [];
-  for (let y = 1000; y < END; y += 10) jobs.push(`ead.unitdate>=${y} AND ead.unitdate<=${y + 9}`);
-  const counts = new Array(jobs.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    while (next < jobs.length) { const i = next++; counts[i] = await count(jobs[i]); }
-  }));
-  const [before, after, total] = await Promise.all([
-    count('ead.unitdate<=999'), count(`ead.unitdate>=${END}`), count('ead.unitdate>=1'),
-  ]);
+  const counts = [];
+  for (let y = 1000; y < END; y += 10) counts.push(await count(`ead.unitdate>=${y} AND ead.unitdate<=${y + 9}`));
+  const before = await count('ead.unitdate<=999');
+  const after = await count(`ead.unitdate>=${END}`);
+  const total = await count('ead.unitdate>=1');
   return { start: 1000, step: 10, total, before, after, counts };
 }
 
@@ -122,7 +138,7 @@ async function ego() {
           return m ? Number(m[1].replace(/[.,]/g, '')) : 0;
         }
       } catch { /* erneut versuchen */ }
-      await new Promise((res) => setTimeout(res, 2000));
+      await sleep((attempt + 1) * 10000);
     }
     throw new Error(`EGO antwortet nicht: ${JSON.stringify(params)}`);
   };
@@ -130,7 +146,8 @@ async function ego() {
   for (let y = 1450; y <= 2010; y += 10) decades.push(y);
   const counts = new Array(decades.length);
   let next = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  // Höchstens zwei Anfragen gleichzeitig, um den Server des IEG zu schonen.
+  await Promise.all(Array.from({ length: 2 }, async () => {
     while (next < decades.length) { const i = next++; counts[i] = await count({ timeframe: String(decades[i]) }); }
   }));
   const total = await count({ portal_type: 'Site' });
@@ -183,21 +200,45 @@ async function friver() {
   return { start: 1450, step: 10, total: docs.length, before: 0, after: 0, counts };
 }
 
+let previous = {};
+try { previous = JSON.parse(await readFile(FILE, 'utf8')); } catch { /* erste Erzeugung */ }
+
 const month = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(new Date());
+const jobs = {
+  ddb: () => ddb(),
+  apd: () => ddb('sector_fct:sec_01'),
+  kalliope,
+  zp,
+  ckg,
+  rijks,
+  friver,
+  ego,
+  eured,
+};
+const sources = {};
+const failed = [];
+for (const [id, run] of Object.entries(jobs)) {
+  const started = Date.now();
+  try {
+    sources[id] = await run();
+    console.log(`${id}: ${sources[id].total} Einträge (${Math.round((Date.now() - started) / 1000)} s)`);
+  } catch (error) {
+    failed.push(id);
+    const old = previous.sources?.[id];
+    if (old) sources[id] = { ...old, stand: old.stand || previous.stand };
+    // In der GitHub Action eine Warnung im Lauf, sonst eine gewöhnliche Zeile.
+    console.log(`::warning title=Bestand ${id}::${error.message}${old ? ` – die Zahlen vom ${sources[id].stand} bleiben stehen.` : ''}`);
+  }
+}
+if (failed.length === Object.keys(jobs).length) {
+  console.error('Keine Quelle hat geantwortet; _data/bestand.json bleibt unverändert.');
+  process.exit(1);
+}
 const out = {
   stand: month,
   hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope und EGO: in jedem Jahrzehnt, das sie betreffen), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
-  sources: {
-    ddb: await ddb(),
-    apd: await ddb('sector_fct:sec_01'),
-    kalliope: await kalliope(),
-    zp: await zp(),
-    ckg: await ckg(),
-    rijks: await rijks(),
-    friver: await friver(),
-    ego: await ego(),
-    eured: await eured(),
-  },
+  sources,
 };
-await writeFile(new URL('../_data/bestand.json', import.meta.url), `${JSON.stringify(out)}\n`);
-console.log(`_data/bestand.json geschrieben (Stand ${month}).`);
+await writeFile(FILE, `${JSON.stringify(out)}\n`);
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `unvollstaendig=${failed.join(', ')}\n`);
+console.log(`_data/bestand.json geschrieben (Stand ${month})${failed.length ? `; nicht neu gezählt: ${failed.join(', ')}` : ''}.`);

@@ -1,6 +1,9 @@
 # Zählt vierteljährlich den Gesamtbestand je Jahrzehnt neu (tools/bestand.mjs)
 # und übernimmt eine geänderte _data/bestand.json in den Branch main.
 # Der Stand erscheint auf der Startseite, unter „Quellen“ und unter „Hilfe“.
+# Antwortet eine Quelle nicht, bleiben ihre bisherigen Zahlen stehen; die übrigen
+# werden trotzdem übernommen, und der Lauf endet als fehlgeschlagen mit dem Namen
+# der Quelle, damit es auffällt.
 # Manuell starten: Actions → Bestand aktualisieren → Run workflow.
 
 name: Bestand aktualisieren
@@ -23,13 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Bestand zählen (dauert etwa fünf Minuten)
+        id: zaehlen
         run: node tools/bestand.mjs
 
       - name: Geänderte Datei übernehmen
@@ -54,3 +58,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages-Build konnte nicht angefordert werden; er folgt mit dem nächsten Push."
+
+      - name: Nicht neu gezählte Quellen melden
+        if: steps.zaehlen.outputs.unvollstaendig != ''
+        run: |
+          echo "::error title=Bestand unvollständig::Nicht neu gezählt (bisherige Zahlen bleiben stehen): ${{ steps.zaehlen.outputs.unvollstaendig }}"
+          exit 1
