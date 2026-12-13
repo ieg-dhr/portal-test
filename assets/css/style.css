@@ -51,6 +51,10 @@
   --c-r4m: #663a6a;
   --c-rijks: #c55d7d;
   --c-zp: #a3432a;
+  /* Dazu zwei kühlere Töne für EGO (Oliv) und EuReD (Petrol), damit sie sich von
+     ihren Nachbarn DDB, Friedensverträge, RADAR4Memory und Rijksmuseum abheben. */
+  --c-ego: #5f6b3c;
+  --c-eured: #2f6a73;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -67,6 +71,8 @@
 [data-src="r4m"] { --c: var(--c-r4m); }
 [data-src="rijks"] { --c: var(--c-rijks); }
 [data-src="zp"] { --c: var(--c-zp); }
+[data-src="ego"] { --c: var(--c-ego); }
+[data-src="eured"] { --c: var(--c-eured); }
 
 *, *::before, *::after { box-sizing: border-box; }
 

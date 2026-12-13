@@ -8,14 +8,16 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | Forschungsdaten-Objekte, Facette Datenfeed, Zeitleiste |
 | Deutsche Digitale Bibliothek | DDB-API v2, Solr-Index `search` | Trefferliste, Facetten, Zeitraumfilter |
 | Deutsches Zeitungsportal | DDB-API v2, Solr-Index `newspaper-issues` | Zeitungsseiten mit Textausschnitten |
+| EGO – Europäische Geschichte Online (IEG) | Suchseite des Portals (Plone), HTML-Ausschnitt | Beiträge, Medien und Abbildungen mit Autor:in und Beschreibung; beim Start abgewählt |
+| Europäische Religionsfrieden Digital (EuReD) | REST-Schnittstelle von wdbplus (XML) | Einleitungen und edierte Texte mit Facetten (Art, Modul) und Zeitleiste |
 | Europäische Friedensverträge (IEG) | Datendatei des Portals, Suche im Browser (über den Proxy) | Verträge mit Facetten und Zeitleiste; ohne Proxy Link ins Portal |
 | Kalliope-Verbund | SRU-Schnittstelle, CQL, MODS 3.7 (über den Proxy) | Nachlässe, Briefe, Autographen mit Verfasser:in, Adressat:in, Einrichtung und Signatur; ohne Proxy Link in den Katalog |
 | RADAR4Memory | Suche der Weboberfläche, HTML-Ausschnitt (über den Proxy) | Forschungsdaten mit Fachgebiet, Ersteller:innen und Beschreibung; ohne Proxy Link ins Repositorium |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | Objekte mit Abbildung |
 
-Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
+Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO und EuReD; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
 
-Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge, Religionsfrieden (EuReD) und Zeitungsportal (auf der Startseite mit dem Gesamtbestand je Jahrzehnt, dort auch Kalliope und Rijksmuseum), Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
 Th. Wübbena 2026 (Eintrag `credit` in `_config.yml`, erscheint im Seitenfuß und unter „Quellen“).
 
@@ -138,7 +140,8 @@ Die eigentliche Anwendung ist reines HTML, CSS und JavaScript ohne Build-Schritt
 
 ## Grenzen
 
-- Die Trefferzahlen der Quellen sind nicht direkt vergleichbar: Der Culture Knowledge Graph durchsucht nur Objektbezeichnungen, die Friedensverträge suchen standardmäßig nur in Titel, Vertragspartnern und Orten, beim Rijksmuseum ist die Zahl in der Standardeinstellung eine Untergrenze, das Zeitungsportal zählt Seiten.
+- Die Trefferzahlen der Quellen sind nicht direkt vergleichbar: EGO zählt deutsche und englische Fassungen eines Beitrags getrennt; Der Culture Knowledge Graph durchsucht nur Objektbezeichnungen, die Friedensverträge suchen standardmäßig nur in Titel, Vertragspartnern und Orten, beim Rijksmuseum ist die Zahl in der Standardeinstellung eine Untergrenze, das Zeitungsportal zählt Seiten.
+- EGO wird über die Suchseite des Portals abgefragt, deren HTML die Seite ausliest. Ändert EGO die Gestaltung, muss der Adapter (`assets/js/sources/ego.js`) angepasst werden; die tägliche Prüfung meldet das.
 - RADAR4Memory wird über die Suche der Weboberfläche abgefragt, weil die REST-API von RADAR alle RADAR-Instanzen durchsucht und keine Freitextsuche kennt. Ändert RADAR das HTML dieser Suche, muss der Adapter angepasst werden.
 - Die Suchsyntax unterscheidet sich je Quelle (siehe Seite „Hilfe“).
 - Ändert ein Anbieter seine Schnittstelle, muss der jeweilige Adapter angepasst werden. Jeder Abschnitt zeigt dann einen Fehler, die anderen Quellen arbeiten weiter.

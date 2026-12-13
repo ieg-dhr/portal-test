@@ -30,6 +30,8 @@ const TESTS = {
   apd: 'Luther',
   ckg: 'Luther',
   ddb: 'Luther',
+  ego: 'Luther',
+  eured: 'Kaiser',
   friver: 'Münster',
   kalliope: 'Luther',
   r4m: 'Interview',

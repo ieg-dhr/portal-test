@@ -14,7 +14,9 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | nein | ja, nach Anfangsjahr der Datierung |
 | Deutsche Digitale Bibliothek | Solr-Index `search`, API Version 2 | nein | ja |
 | Deutsches Zeitungsportal | Solr-Index `newspaper-issues` | nein | ja, nach Erscheinungsdatum |
+| EGO | Suchseite des Portals (HTML) | nein | ja, nach Jahrzehnten |
 | Europäische Friedensverträge | Datendatei des Portals (`data.json`) | nein, aber Proxy nötig | ja, nach Vertragsdatum |
+| Europäische Religionsfrieden Digital | REST-Schnittstelle von wdbplus (XML) | nein | ja, nach dem Datum der Regelung |
 | Kalliope-Verbund | SRU-Schnittstelle (CQL, MODS) | nein, aber Proxy nötig | ja, nach Entstehungszeit |
 | RADAR4Memory | Suche der Weboberfläche (HTML-Ausschnitt) | nein, aber Proxy nötig | nein |
 | Rijksmuseum | Search API, PID-Resolver, IIIF | nein | nur Jahr, Jahrzehnt oder Jahrhundert |
@@ -28,9 +30,11 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | Archivportal-D | wie DDB | wie DDB | wie DDB | ja | wie DDB |
 | Culture KG | Bezeichnung | Bezeichnung | Bezeichnung | mit Abbildung | Namensformen in der Bezeichnung |
 | DDB | Titel | beteiligte Personen und Körperschaften | Ortsangaben | ja | GND-Nummer und Namensformen |
+| EGO | überall | überall | überall | alles digital | eine Namensform im Freitext |
 | Friedensverträge | Vertragstitel | Vertragspartner | Vertragsort | mit Digitalisat | GND-Nummer und Namensformen |
 | Kalliope | Titel | Personen und Körperschaften | Entstehungsort | nicht möglich | GND-Nummer als Verfasser oder Adressat; Orte über Namensformen |
 | RADAR4Memory | überall | überall | überall | alles digital | Name im Freitext |
+| Religionsfrieden (EuReD) | überall | überall | überall | alles digital | bis zu drei Namensformen im Volltext |
 | Rijksmuseum | Titel | Künstler:in und dargestellte Person | überall | mit Abbildung | bis zu drei Namensformen |
 | Zeitungsportal | Titel der Zeitung | Volltext | Volltext | immer digitalisiert | Namensformen im Volltext |
 
@@ -60,6 +64,14 @@ Der Zeitraumfilter nutzt die Felder `begin_time` und `end_time` des Index. Gefun
 
 Gesucht wird im Volltext der Zeitungsseiten (`plainpagefulltext`) des Index `newspaper-issues`. Ein Treffer ist eine Seite; der Link öffnet die Ausgabe im Zeitungsportal auf dieser Seite. Das Zeitungsportal selbst zählt Ausgaben, deshalb nennt es meist etwas weniger Treffer als diese Seite. Die Textausschnitte mit hervorgehobenen Fundstellen stammen aus der OCR und enthalten deren Fehler, auch Zeichen wie das lange s (ſ). Die Treffer erscheinen nach Relevanz; eine Sortierung nach Datum bietet die Schnittstelle nicht an. Facetten: Zeitungstitel und Verbreitungsort.
 
+## EGO | Europäische Geschichte Online
+
+[EGO](https://www.ieg-ego.eu/) ist die transkulturelle Geschichte Europas im Internet, herausgegeben vom IEG: begutachtete Beiträge zur Geschichte Europas zwischen 1450 und 1950, verknüpft mit Medien (Bildern, Karten, Quellen) und Abbildungen, auf Deutsch und Englisch. Es sind Forschungsbeiträge, keine Quellen im engeren Sinn; die Quelle ist deshalb beim Start abgewählt.
+
+Eine Such-API hat EGO nicht. Abgefragt wird die Suchseite des Portals (`/search?SearchableText=…`), die Abfragen von anderen Websites erlaubt; die Seite liest die Trefferliste aus dem HTML aus. Ändert EGO die Gestaltung dieser Seite, muss der Adapter angepasst werden; der Abschnitt meldet das dann. Ein Treffer zeigt Titel, Art (Beitrag, Medium oder Abbildung) und Sprache, Autor:innen, den Ort im Portal und den Anfang der Beschreibung. Deutsche und englische Fassungen eines Beitrags erscheinen als eigene Treffer.
+
+Alle Wörter müssen vorkommen, `*` kürzt am Wortende. Anführungszeichen, Klammern und `AND`, `OR`, `NOT` wirken nicht verlässlich; die Seite entfernt sie. „Inhalt“ grenzt auf Beiträge ein, so wie die Suche des Portals selbst. Der Zeitraum nutzt die Zeitangabe der Einträge in Jahrzehnten (von 1450 bis 2010); ein gewählter Zeitraum wird auf ganze Jahrzehnte erweitert. Facetten und eine Zeitleiste gibt es nicht, weil die Suchseite keine Zählungen liefert. Ein GND-Datensatz wird als Name im Freitext gesucht.
+
 ## Europäische Friedensverträge
 
 [Europäische Friedensverträge der Vormoderne in Daten](https://friedensvertraege.ieg-mainz.de/) (FriVer+) ist ein Angebot des IEG mit rund 1.800 Verträgen von 1450 bis 1789. Zu jedem Vertrag gibt es Datum, Vertragspartner, Orte, Sprache und Angaben zur Überlieferung, bei vielen auch Digitalisate, bei einigen Transkriptionen, Editionen und ein Regest.
@@ -69,6 +81,14 @@ Das Portal hat keine Such-API. Es lädt alle Verträge als eine Datei (`data.jso
 Gesucht wird standardmäßig in Titel, Vertragspartnern und Orten, unter „Suchen in“ auf Wunsch auch in Regest, Überlieferung, Drucken und Literatur. Alle Wörter müssen vorkommen, auch als Wortteil (`Westfal` findet „Westfälisch“); Groß- und Kleinschreibung und Akzente spielen keine Rolle, `ue` findet auch `ü`. Ausgeschlossen wird mit `-Wort` oder `NOT Wort`, eine Wortgruppe steht in Anführungszeichen, `*` allein zeigt alle Verträge. Facetten: Vertragspartner, Ort, Sprache und was im Portal vorhanden ist (Digitalisat, Transkription, Edition). Sortiert wird nach Relevanz oder Datum. Der Link eines Treffers öffnet die Vertragsseite im Portal.
 
 Die Abfrage aller Verträge lässt sich mit „Datendatei“ direkt laden, etwa für eigene Auswertungen in Python oder R.
+
+## Europäische Religionsfrieden Digital
+
+[Europäische Religionsfrieden Digital](https://eured.de/) (EuReD) ediert die Rechtsordnungen konfessioneller Koexistenz in Europa von 1485 bis 1802, mit Einleitungen, in zwölf Modulen; ein Vorhaben der Akademie der Wissenschaften und der Literatur Mainz mit der ULB Darmstadt. In der Quellensuche heißt die Quelle kurz „Religionsfrieden“.
+
+Abgefragt wird die REST-Schnittstelle der Edition (wdbplus auf dem eXist-Server der ULB Darmstadt, `search/collection/pa000008.xml`), die Abfragen aus dem Browser erlaubt. Gesucht wird im Volltext der Einleitungen und edierten Texte. Die Schnittstelle versteht die Lucene-Syntax: Mehrere Wörter müssen alle vorkommen, `"…"` ist eine Phrase, `*` kürzt am Wortende (nicht am Wortanfang), `AND`, `OR` und `NOT` verknüpfen. Zeichen, an denen die Schnittstelle scheitert (etwa Klammern), entfernt die Seite und sagt es.
+
+Die Schnittstelle liefert 25 Treffer je Seite mit Titel, Datierung und Autor:in der Einleitung, aber weder Zeitraumfilter noch Facetten. Weil die Edition klein ist (rund 130 Dateien), lädt die Seite alle Treffer einer Suche in wenigen Anfragen und filtert, zählt und sortiert selbst: nach Zeitraum (Datum der Regelung), nach Art (Einleitung oder edierter Text) und nach Modul, sortiert nach Relevanz oder Datum. So bekommt die Quelle auch eine Spur in der Zeitleiste. Der Link eines Treffers öffnet den Text in der Edition. Ein GND-Datensatz wird über bis zu drei Namensformen im Volltext gesucht.
 
 ## Kalliope-Verbund
 
@@ -94,11 +114,11 @@ Die Search API kennt keine Freitextsuche über alle Felder. Standardmäßig frag
 
 ## Zeitleiste
 
-Für Archivportal-D, DDB und Zeitungsportal zählt die Seite die Treffer je Zeitabschnitt mit Facettenabfragen (`facet.query`) an denselben Solr-Indizes. Gezählt wird nach Anfangsdatum (`begin_time`) bzw. Erscheinungsdatum (`publication_date`). Zuerst entsteht eine Übersicht in 50-Jahres-Schritten von 500 bis 2049; daraus wählt die Seite die Spanne, in der 96 Prozent der datierten Treffer liegen; Treffer außerhalb nennt die Tabelle „Zahlen je Quelle“ unter der Zeitleiste, und zählt dort feiner, je nach verfügbarer Breite in 1-, 2-, 5-, 10-, 25-, 50- oder 100-Jahres-Schritten. Die Zählung berücksichtigt die Facettenfilter der jeweiligen Quelle, nicht aber den gewählten Zeitraum, damit dieser sich wieder erweitern lässt. Für den Culture Knowledge Graph zählt eine einzige SPARQL-Abfrage die Treffer je Jahr; daraus bildet die Seite alle Abschnitte. Für die Friedensverträge zählt die Seite selbst, nach dem Vertragsdatum.
+Für Archivportal-D, DDB und Zeitungsportal zählt die Seite die Treffer je Zeitabschnitt mit Facettenabfragen (`facet.query`) an denselben Solr-Indizes. Gezählt wird nach Anfangsdatum (`begin_time`) bzw. Erscheinungsdatum (`publication_date`). Zuerst entsteht eine Übersicht in 50-Jahres-Schritten von 500 bis 2049; daraus wählt die Seite die Spanne, in der 96 Prozent der datierten Treffer liegen; Treffer außerhalb nennt die Tabelle „Zahlen je Quelle“ unter der Zeitleiste, und zählt dort feiner, je nach verfügbarer Breite in 1-, 2-, 5-, 10-, 25-, 50- oder 100-Jahres-Schritten. Die Zählung berücksichtigt die Facettenfilter der jeweiligen Quelle, nicht aber den gewählten Zeitraum, damit dieser sich wieder erweitern lässt. Für den Culture Knowledge Graph zählt eine einzige SPARQL-Abfrage die Treffer je Jahr; daraus bildet die Seite alle Abschnitte. Für die Friedensverträge und die Religionsfrieden zählt die Seite selbst, nach dem Vertrags- bzw. Regelungsdatum.
 
-Kalliope, RADAR4Memory und das Rijksmuseum fehlen in der Zeitleiste nach einer Suche. Kalliope und das Rijksmuseum könnten nur eine Zeitspanne je Anfrage zählen; eine Zeitleiste bräuchte 40 bis über 100 Anfragen pro Suche, bei Kalliope je einige Sekunden. Die Datensätze von RADAR4Memory haben keine historische Datierung. Die Spuren stehen alphabetisch nach ihrer Beschriftung.
+EGO, Kalliope, RADAR4Memory und das Rijksmuseum fehlen in der Zeitleiste nach einer Suche. EGO, Kalliope und das Rijksmuseum könnten nur eine Zeitspanne je Anfrage zählen; eine Zeitleiste bräuchte 40 bis über 100 Anfragen pro Suche, bei Kalliope je einige Sekunden. Die Datensätze von RADAR4Memory haben keine historische Datierung. Die Spuren stehen alphabetisch nach ihrer Beschriftung.
 
-Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jedem Aufruf zu zählen, würde die Schnittstellen bis zu 20 Sekunden beschäftigen. Die Zahlen liegen deshalb in `_data/bestand.json` (Stand {{ site.data.bestand.stand }}); erzeugt werden sie mit einer Bereichsfacette (`facet.range`) über `begin_time` für Archivportal-D und DDB, mit einer SPARQL-Abfrage für den Culture Knowledge Graph, aus der Datendatei für die Friedensverträge, mit je einer Zählanfrage pro Jahrzehnt für Kalliope (`ead.unitdate`) und das Rijksmuseum (`creationDate`, etwa `164*`) und mit einer Facettenabfrage je Jahrzehnt für das Zeitungsportal. Kalliope und das Rijksmuseum erscheinen deshalb nur auf der Startseite. Bei Kalliope zählen Stücke mit einer Laufzeit, etwa Briefsammlungen, in jedem Jahrzehnt, das sie berühren; beim Culture Knowledge Graph zählen Objekte mit mehreren Datierungen mehrfach. Das Skript `tools/bestand.mjs` erneuert die Datei.
+Die Zeitleiste der Startseite zeigt den Gesamtbestand je Jahrzehnt. Ihn bei jedem Aufruf zu zählen, würde die Schnittstellen bis zu 20 Sekunden beschäftigen. Die Zahlen liegen deshalb in `_data/bestand.json` (Stand {{ site.data.bestand.stand }}); erzeugt werden sie mit einer Bereichsfacette (`facet.range`) über `begin_time` für Archivportal-D und DDB, mit einer SPARQL-Abfrage für den Culture Knowledge Graph, aus der Datendatei für die Friedensverträge, mit je einer Zählanfrage pro Jahrzehnt für Kalliope (`ead.unitdate`) und das Rijksmuseum (`creationDate`, etwa `164*`) und mit einer Facettenabfrage je Jahrzehnt für das Zeitungsportal. Kalliope und das Rijksmuseum erscheinen deshalb nur auf der Startseite. EGO und die Religionsfrieden fehlen dort, weil ihre Schnittstellen keinen Gesamtbestand nach Jahren liefern. Bei Kalliope zählen Stücke mit einer Laufzeit, etwa Briefsammlungen, in jedem Jahrzehnt, das sie berühren; beim Culture Knowledge Graph zählen Objekte mit mehreren Datierungen mehrfach. Das Skript `tools/bestand.mjs` erneuert die Datei.
 
 ## Datenschutz
 

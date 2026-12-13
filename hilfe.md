@@ -25,6 +25,10 @@ Kalliope versteht die Suchsprache CQL: Mehrere Wörter müssen alle vorkommen, `
 
 RADAR4Memory sucht nach allen eingegebenen Wörtern. `AND`, `OR` und `NOT` beantwortet die Suche mit einem Fehler; die Seite entfernt sie deshalb und weist darauf hin. Phrasen in Anführungszeichen und ein vorangestelltes Minus wirken dort nicht.
 
+Die Religionsfrieden (EuReD) verstehen die Suchsprache Lucene: Mehrere Wörter müssen alle vorkommen, `"Augsburger Religionsfrieden"` ist eine Phrase, `Religionsfried*` kürzt am Wortende, `AND`, `OR` und `NOT` (auch `-Wort`) verknüpfen. Ein `*` am Wortanfang, Klammern und andere Sonderzeichen versteht die Schnittstelle nicht; die Seite entfernt sie und weist darauf hin. Gesucht wird im Volltext der Einleitungen und edierten Texte.
+
+EGO sucht nach allen eingegebenen Wörtern, `*` kürzt am Wortende. Anführungszeichen, Klammern und `AND`, `OR`, `NOT` wirken dort nicht verlässlich; die Seite entfernt sie. Umlaute sollten ausgeschrieben werden (`Münster`, nicht `Muenster`).
+
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
 ## Personen und Orte aus der GND
@@ -44,7 +48,7 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 Auf der Startseite zeigt die Zeitleiste den Gesamtbestand von Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträgen, Kalliope, Rijksmuseum und Zeitungsportal je Jahrzehnt, in dieser alphabetischen Reihenfolge. Ein Zeitraum, der dort gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand {{ site.data.bestand.stand }}).
 
-Über den Ergebnissen zeigt die Zeitleiste für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge und Zeitungsportal je eine Spur, ebenfalls alphabetisch, mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht. „Zahlen je Quelle“ klappt eine Tabelle auf: Treffer mit Jahresangabe, davon außerhalb der Ansicht, und Treffer ohne Jahresangabe. Quellen ohne Treffer haben keine Spur.
+Über den Ergebnissen zeigt die Zeitleiste für Archivportal-D, Culture Knowledge Graph, DDB, Friedensverträge, Religionsfrieden und Zeitungsportal je eine Spur, ebenfalls alphabetisch, mit der Verteilung der Treffer über die Zeit. Jede Spur hat ihren eigenen Maßstab; die Höhe der Balken zeigt also die Verteilung innerhalb einer Quelle, nicht den Vergleich zwischen den Quellen. Die genauen Zahlen erscheinen unter der Zeitleiste, wenn der Mauszeiger über einem Abschnitt steht. „Zahlen je Quelle“ klappt eine Tabelle auf: Treffer mit Jahresangabe, davon außerhalb der Ansicht, und Treffer ohne Jahresangabe. Quellen ohne Treffer haben keine Spur.
 
 - Ziehen über die Zeitleiste setzt einen Zeitraum, ein Klick wählt einen einzelnen Abschnitt. Die Suche wird dann für alle Quellen mit Zeitraumfilter neu ausgeführt.
 - „Auf Zeitraum vergrößern“ zeigt den gewählten Zeitraum in feineren Schritten, bis hinunter zu einzelnen Jahren. „Gesamte Zeitspanne zeigen“ kehrt zur Übersicht zurück.
@@ -55,7 +59,7 @@ Treffer ohne Jahresangabe tauchen in der Zeitleiste nicht auf; ihre Zahl steht i
 
 ## Zeitraum
 
-Der Zeitraum gilt für das Archivportal-D, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit) und das Zeitungsportal. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory kennt keinen Zeitraum; der Abschnitt weist darauf hin.
+Der Zeitraum gilt für das Archivportal-D, den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit), die Religionsfrieden (nach dem Datum der Regelung) und das Zeitungsportal. EGO filtert nach den Jahrzehnten, die ein Eintrag behandelt; der Zeitraum wird dafür auf ganze Jahrzehnte erweitert. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory kennt keinen Zeitraum; der Abschnitt weist darauf hin.
 
 ## Filter und Optionen
 
@@ -93,4 +97,4 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 | `nur` | nur diese Quelle zeigen (die anderen werden trotzdem durchsucht) | `nur=kalliope` |
 
-Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).
+Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `ddb` (Deutsche Digitale Bibliothek), `ego` (EGO), `eured` (Religionsfrieden), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal).

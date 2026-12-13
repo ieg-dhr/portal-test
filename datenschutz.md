@@ -36,6 +36,8 @@ Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die Schnittstellen
 
 - Deutsche Digitale Bibliothek (auch für Archivportal-D und Deutsches Zeitungsportal)
 - Culture Knowledge Graph von NFDI4Culture
+- EGO | Europäische Geschichte Online (IEG), sofern unter „Quellen“ ausgewählt
+- Europäische Religionsfrieden Digital (Server der Universitäts- und Landesbibliothek Darmstadt)
 - Rijksmuseum Amsterdam
 
 Die Portale erhalten dabei Ihre IP-Adresse und die Suchanfrage, wie bei einem Besuch ihrer Websites. Für diese Verarbeitung sind sie selbst verantwortlich; es gelten ihre Datenschutzerklärungen. Als Herkunft (Referrer) teilt Ihr Browser ihnen nur die Adresse dieser Website mit, nicht die vollständige Adresse Ihrer Suche.

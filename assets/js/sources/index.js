@@ -5,6 +5,8 @@
 
 import { ddbSource, apdSource } from './ddb.js';
 import { ckgSource } from './ckg.js';
+import { egoSource } from './ego.js';
+import { euredSource } from './eured.js';
 import { friverSource } from './friedensvertraege.js';
 import { kalliopeSource } from './kalliope.js';
 import { radar4memorySource } from './radar4memory.js';
@@ -15,6 +17,8 @@ export const allSources = [
   apdSource,
   ckgSource,
   ddbSource,
+  egoSource,
+  euredSource,
   friverSource,
   kalliopeSource,
   radar4memorySource,
