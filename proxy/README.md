@@ -1,12 +1,13 @@
-# Proxy für die Friedensverträge, Kalliope und RADAR4Memory
+# Proxy für die Friedensverträge, Kalliope, RADAR4Memory und Europeana
 
-Drei Quellen lassen sich nicht direkt aus dem Browser abfragen:
+Vier Quellen lassen sich nicht direkt aus dem Browser abfragen:
 
 - **Europäische Friedensverträge der Vormoderne (IEG):** Das Portal stellt alle Verträge als eine Datei bereit (`https://friedensvertraege.ieg-mainz.de/data.json`), sendet dafür aber keine CORS-Header. Andere Websites dürfen sie deshalb nicht laden.
 - **Kalliope-Verbund:** Die SRU-Schnittstelle (`https://kalliope-verbund.info/sru`) sendet keine CORS-Header.
 - **RADAR4Memory:** Die Suche der Weboberfläche (`https://radar4memory.radar-service.eu/radar/ajax/searchEntities`) sendet keine CORS-Header.
+- **Europeana:** Die Search API erlaubt Abfragen aus dem Browser, verlangt aber einen API-Schlüssel, und Europeana bittet darum, ihn nicht in Websites oder Quelltext sichtbar zu machen. Der Worker hält ihn als geheime Variable.
 
-Der Worker in diesem Ordner übernimmt alle drei. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
+Der Worker in diesem Ordner übernimmt alle vier. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
 
 ## Einrichtung im Cloudflare-Dashboard (ohne Kommandozeile)
 
@@ -14,7 +15,8 @@ Der Worker in diesem Ordner übernimmt alle drei. Ohne ihn zeigt die Quellensuch
 2. **Workers & Pages** → **Create** → **Create Worker**, einen Namen vergeben (z. B. `quellensuche-proxy`) und **Deploy** wählen.
 3. **Edit code**, den Inhalt von `cloudflare-worker.js` vollständig einfügen und erneut **Deploy** wählen.
 4. Unter **Settings** → **Variables and Secrets** eine Variable `ALLOWED_ORIGINS` anlegen, Wert z. B. `https://ihr-name.github.io,http://localhost:4000`: die Adresse Ihrer GitHub-Pages-Seite ohne Pfad und ohne Schrägstrich am Ende. Speichern und neu deployen.
-5. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver`, `kalliope` **und** `r4m` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
+5. Für Europeana am selben Ort mit **Add** eine Variable vom Typ **Secret** anlegen: Name `EUROPEANA_KEY`, Wert der API-Schlüssel von Europeana (erhältlich nach Anmeldung unter „Manage API key“ im Europeana-Konto). Als Secret ist der Wert danach auch im Dashboard nicht mehr lesbar. Speichern und neu deployen.
+6. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver`, `kalliope`, `r4m` **und** `europeana` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
 
 Die Bezeichnungen im Cloudflare-Dashboard ändern sich gelegentlich; die Schritte bleiben im Kern gleich.
 
@@ -26,7 +28,7 @@ Wer den Worker mit dem Repository verbindet, muss Cloudflare sagen, dass der Wor
    - **Root directory:** `proxy`
    - **Build command:** leer lassen
    - **Deploy command:** `npx wrangler deploy`
-2. Unter **Settings** → **Variables and Secrets** die Variable `ALLOWED_ORIGINS` anlegen (siehe oben, Schritt 4).
+2. Unter **Settings** → **Variables and Secrets** die Variable `ALLOWED_ORIGINS` und das Secret `EUROPEANA_KEY` anlegen (siehe oben, Schritte 4 und 5).
 3. Einen neuen Build auslösen (**Deployments** → **Retry build** oder eine Änderung ins Repository schieben).
 
 Den Namen des Workers übernimmt Workers Builds automatisch; der Name in `wrangler.toml` muss nicht angepasst werden. Ist der Worker so verbunden, wird jede geänderte `cloudflare-worker.js` im Repository automatisch neu veröffentlicht.
@@ -38,7 +40,7 @@ cd proxy
 npx wrangler deploy
 ```
 
-Danach `ALLOWED_ORIGINS` im Dashboard setzen (siehe oben).
+Danach `ALLOWED_ORIGINS` im Dashboard setzen (siehe oben) und den Europeana-Schlüssel als Secret hinterlegen: `npx wrangler secret put EUROPEANA_KEY`.
 
 ## Prüfen, ob der Worker läuft
 
@@ -50,7 +52,8 @@ Die Adresse des Workers mit angehängtem `/friver/data.json` im Browser öffnen,
 - **Friedensverträge:** Er reicht unter `/friver/data.json` genau eine Datei unverändert durch, nur lesend. Ob die Datei seit dem letzten Laden geändert wurde, prüft er beim Portal (ETag), sodass Browser eine schon geladene Kopie weiterverwenden können. Die Suche selbst läuft im Browser.
 - **Kalliope:** Er reicht unter `/kalliope/sru` nur Suchanfragen (`operation=searchRetrieve`) mit den Parametern `version`, `query`, `startRecord`, `maximumRecords` (höchstens 50) und `recordSchema` an die SRU-Schnittstelle weiter, nur lesend. Antwortet Kalliope nicht, versucht er es einmal erneut. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache, sodass wiederholte Suchen Kalliope nicht erneut belasten.
 - **RADAR4Memory:** Er reicht unter `/radar4memory/search` nur die Suche der Weboberfläche mit den Parametern `query`, `maxNumOfRecords` (10, 20, 50 oder 100), `selectedPage`, `offset` und `sort` (Publikationsdatum) weiter, nur lesend. Antwortet RADAR nicht, versucht er es einmal erneut; erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
-- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope und RADAR4Memory im Cache von Cloudflare, eine Stunde lang. Damit auch Cloudflare keine Aufrufprotokolle anlegt, schaltet `wrangler.toml` die Workers Logs ab (`[observability] enabled = false`). Wer den Worker nur im Dashboard pflegt, prüft das unter **Settings** → **Observability**.
+- **Europeana:** Er reicht unter `/europeana/search` nur Suchanfragen an die Search API weiter (Parameter `query`, `qf`, `rows`, `start`, `profile`, `facet`, Facettengrenzen, `sort`, `media`, `thumbnail`, `reusability`, `lang`) und hängt den Schlüssel aus `EUROPEANA_KEY` als Header `X-Api-Key` an. Die API wiederholt den Schlüssel in jeder Antwort (Feld `apikey`, Links `link` der Treffer); der Worker entfernt ihn, bevor die Antwort den Browser erreicht. Fehlt `EUROPEANA_KEY`, antwortet er mit einer Fehlermeldung, die im Abschnitt Europeana erscheint. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
+- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope, RADAR4Memory und Europeana im Cache von Cloudflare, eine Stunde lang. Damit auch Cloudflare keine Aufrufprotokolle anlegt, schaltet `wrangler.toml` die Workers Logs ab (`[observability] enabled = false`). Wer den Worker nur im Dashboard pflegt, prüft das unter **Settings** → **Observability**.
 - Cloudflare selbst verarbeitet als Betreiber die IP-Adressen der Anfragen. Die Seite „Quellen“ nennt das im Abschnitt „Datenschutz“.
 
 ## Hinweise zu den Friedensverträgen
@@ -61,4 +64,4 @@ Einfacher wäre es ohne Proxy: Sendet friedensvertraege.ieg-mainz.de für `data.
 
 ## Andere Infrastruktur
 
-Die Anfragen laufen über Cloudflare. Wenn das in Ihrer Einrichtung nicht gewünscht ist, eignet sich auch ein eigener kleiner Server: Er muss die drei Pfade wie der Worker weiterleiten und für Ihre Website den Header `Access-Control-Allow-Origin` setzen.
+Die Anfragen laufen über Cloudflare. Wenn das in Ihrer Einrichtung nicht gewünscht ist, eignet sich auch ein eigener kleiner Server: Er muss die vier Pfade wie der Worker weiterleiten und für Ihre Website den Header `Access-Control-Allow-Origin` setzen.

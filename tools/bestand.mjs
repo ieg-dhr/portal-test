@@ -231,6 +231,42 @@ async function correspsearch() {
   return { start: first, step: 10, total, before, after, counts };
 }
 
+/** Europeana: alle Jahre auf einmal über die Facette YEAR (ein Objekt zählt in jedem
+ *  Jahr, das es trägt), einmal mit allen Objekten und einmal ohne die, die die DDB an
+ *  Europeana liefert (für die Zeitleiste, wenn die DDB mitsucht). Abgefragt über den
+ *  Proxy aus _data/sources.yml, der den API-Schlüssel hält; das Skript gibt sich dafür
+ *  als die veröffentlichte Seite aus (wie tools/quellen-pruefen.mjs). */
+async function europeana() {
+  const yml = await readFile(new URL('../_data/sources.yml', import.meta.url), 'utf8');
+  const block = yml.split(/\n- id:\s*/).find((b) => /^europeana\b/.test(b)) || '';
+  const proxy = (/\n\s*proxy:\s*"([^"]*)"/.exec(block)?.[1] || '').replace(/\/+$/, '');
+  if (!proxy) throw new Error('Kein Proxy für Europeana in _data/sources.yml eingetragen.');
+  const owner = (process.env.GITHUB_REPOSITORY_OWNER || 'ieg-dhr').toLowerCase();
+  const origin = process.env.SITE_ORIGIN || `https://${owner}.github.io`;
+  const first = 1000;
+  const years = async (qf) => {
+    const p = new URLSearchParams({ query: '*', rows: '0', profile: 'minimal facets', facet: 'YEAR', 'f.YEAR.facet.limit': '5000' });
+    if (qf) p.append('qf', qf);
+    const r = await fetch(`${proxy}/europeana/search?${p}`, { headers: { Origin: origin }, signal: AbortSignal.timeout(120000) });
+    if (!r.ok) throw new Error(`Europeana über den Proxy: HTTP ${r.status} ${(await r.text()).slice(0, 120)}`);
+    const j = await r.json();
+    const counts = new Array((END - first) / 10).fill(0);
+    let before = 0;
+    let after = 0;
+    for (const f of j.facets?.find((x) => x.name === 'YEAR')?.fields || []) {
+      const y = parseInt(f.label, 10);
+      if (!Number.isFinite(y)) continue;
+      if (y < first) before += f.count;
+      else if (y >= END) after += f.count;
+      else counts[Math.floor((y - first) / 10)] += f.count;
+    }
+    return { start: first, step: 10, total: j.totalResults, before, after, counts };
+  };
+  const all = await years('');
+  const withoutDdb = await years('-PROVIDER:"German Digital Library"');
+  return { ...all, without: { ddb: withoutDdb } };
+}
+
 /** Friedensverträge: Datendatei des Portals. */
 async function friver() {
   const docs = Object.values(await json('https://friedensvertraege.ieg-mainz.de/data.json'));
@@ -256,6 +292,7 @@ const jobs = {
   rijks,
   friver,
   ego,
+  europeana,
   eured,
 };
 const sources = {};
@@ -279,7 +316,7 @@ if (failed.length === Object.keys(jobs).length) {
 }
 const out = {
   stand: month,
-  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope, correspSearch und EGO: in jedem Jahrzehnt, das sie betreffen), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
+  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope, correspSearch und EGO: in jedem Jahrzehnt, das sie betreffen), für die Zeitleiste der Startseite. Bei Europeana zusätzlich ohne die Objekte aus der DDB (without.ddb). Neu erzeugen mit tools/bestand.mjs.',
   sources,
 };
 await writeFile(FILE, `${JSON.stringify(out)}\n`);

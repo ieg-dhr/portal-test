@@ -9,6 +9,7 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Culture Knowledge Graph | SPARQL-Endpunkt von NFDI4Culture | Forschungsdaten-Objekte, Facette Datenfeed, Zeitleiste |
 | Deutsche Digitale Bibliothek | DDB-API v2, Solr-Index `search` | Trefferliste, Facetten, Zeitraumfilter |
 | Deutsches Zeitungsportal | DDB-API v2, Solr-Index `newspaper-issues` | Zeitungsseiten mit Textausschnitten |
+| Europeana | Search API (über den Proxy, der den API-Schlüssel hält) | Objekte aus ganz Europa mit Vorschaubild, Facetten Art, Land, Einrichtung, Aggregator; Zeitleiste; ohne die Objekte aus der DDB, wenn die DDB mitsucht |
 | EGO – Europäische Geschichte Online (IEG) | Suchseite des Portals (Plone), HTML-Ausschnitt | Beiträge, Medien und Abbildungen mit Autor:in und Beschreibung |
 | Europäische Religionsfrieden Digital (EuReD) | REST-Schnittstelle von wdbplus (XML) | Einleitungen und edierte Texte mit Facetten (Art, Modul) und Zeitleiste |
 | Europäische Friedensverträge (IEG) | Datendatei des Portals, Suche im Browser (über den Proxy) | Verträge mit Facetten und Zeitleiste; ohne Proxy Link ins Portal |
@@ -17,9 +18,9 @@ Eine statische Website, die mit einer Suchanfrage mehrere Kulturerbe-Portale gle
 | Rijksmuseum | Search API, PID-Resolver, IIIF | Objekte mit Abbildung |
 | DataCite (Gruppe Forschungsdaten) | REST-API `api.datacite.org/dois` | Forschungsdaten mit DOI, voreingestellt auf Fach Geschichte und Datensätze/Sammlungen; Facetten Repositorium, Art, Sprache, Jahr |
 
-Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO, EuReD, DataCite und correspSearch; das wurde im Dezember 2026 geprüft. Für diese drei liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei.
+Es gibt keinen Server und keinen eigenen Index. Der Browser der Nutzer:innen fragt die öffentlichen Schnittstellen direkt ab. Bis auf die Friedensverträge, Kalliope und RADAR4Memory erlauben das alle Quellen ohne Schlüssel, auch EGO, EuReD, DataCite und correspSearch; das wurde im Dezember 2026 geprüft. Europeana erlaubt Abfragen aus dem Browser, verlangt aber einen API-Schlüssel, der nicht in der Website stehen soll. Für diese vier liegt im Ordner `proxy/` ein kleiner Cloudflare Worker bei; den Europeana-Schlüssel hält er als geheime Variable `EUROPEANA_KEY`.
 
-Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl und einer Zeile je Quelle (auf der Startseite der Bestand je Jahrzehnt mit Kernzeitraum und Schätzung für einen gewählten Zeitraum; nach einer Suche die Treffer je Abschnitt vor dem Bestand, für Archivportal-D, correspSearch, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden und Zeitungsportal; die übrigen Quellen mit Trefferzahl und Grund), Bestandsstreifen in den Quellenschaltern, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl) und keine doppelten Forschungsdaten (dasselbe bei DataCite und RADAR4Memory, dazu ältere Versionen eines Datensatzes), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
+Weitere Funktionen: Vorschläge von Personen und Orten aus der GND mit Suche nach allen Namensformen und der GND-Nummer, gemeinsame Eingrenzung nach Feld (Titel, Person, Ort) und „nur mit Digitalisat“, Zeitleiste mit Zeitraumauswahl und einer Zeile je Quelle (auf der Startseite der Bestand je Jahrzehnt mit Kernzeitraum und Schätzung für einen gewählten Zeitraum; nach einer Suche die Treffer je Abschnitt vor dem Bestand, für Archivportal-D, correspSearch, Culture Knowledge Graph, DDB, EGO, Friedensverträge, Religionsfrieden und Zeitungsportal; die übrigen Quellen mit Trefferzahl und Grund), Bestandsstreifen in den Quellenschaltern, Facettenfilter je Quelle, An- und Abwahl einzelner Quellen, keine doppelten Archivalien (sucht das Archivportal-D mit, blendet die DDB ihr Archivgut aus und nennt dessen Zahl), keine doppelten Objekte in Europeana (sucht die DDB mit, blendet Europeana aus, was die DDB dorthin liefert) und keine doppelten Forschungsdaten (dasselbe bei DataCite und RADAR4Memory, dazu ältere Versionen eines Datensatzes), „Weitere Treffer laden“, Export der geladenen Treffer als CSV, Links zur Originalsuche und zur Roh-API-Anfrage, teilbare Such-URLs.
 
 Einen Vermerk im Seitenfuß und unter „Quellen“ setzt der Eintrag `credit` in `_config.yml` (derzeit keiner).
 
@@ -44,7 +45,7 @@ bundle exec jekyll serve
 
 - `_config.yml`: Titel, Unterzeile, Treffer pro Nachladen (`page_size`), Kontakt und Repository für „Über diese Seite“ sowie die Adressen von Impressum und Datenschutzerklärung im Seitenfuß.
 - `impressum.md`, `datenschutz.md`: Impressum und Datenschutzerklärung dieser Seite. Kommt eine Quelle oder ein Dienst hinzu (etwa ein anderer Proxy), muss die Datenschutzerklärung mitgeändert werden.
-- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Gruppe (`group: forschungsdaten` stellt eine Quelle in die Gruppe „Forschungsdaten“), Proxy-Adresse für die Friedensverträge, Kalliope und RADAR4Memory.
+- `_data/sources.yml`: Quellen ein- und ausblenden, Reihenfolge, Vorauswahl beim Start, Gruppe (`group: forschungsdaten` stellt eine Quelle in die Gruppe „Forschungsdaten“), Proxy-Adresse für die Friedensverträge, Kalliope, RADAR4Memory und Europeana.
 
 ### Farben
 
@@ -83,7 +84,7 @@ assets/js/lib/util.js    Hilfsfunktionen
 assets/js/lib/gnd.js     GND-Vorschläge und Namensformen (lobid-gnd)
 assets/js/lib/scope.js   gemeinsame Eingrenzungen: was jede Quelle davon umsetzt
 assets/js/sources/       ein Adapter je Quelle
-proxy/                   optionaler Proxy für Friedensverträge, Kalliope und RADAR4Memory
+proxy/                   optionaler Proxy für Friedensverträge, Kalliope, RADAR4Memory und Europeana
 tools/bestand.mjs        erneuert _data/bestand.json (node tools/bestand.mjs)
 tools/quellen-pruefen.mjs  Testsuche in jeder Quelle (siehe „Automatische Prüfungen“)
 tools/package.json       Abhängigkeiten der Hilfsprogramme (jsdom, yaml), nicht der Website
@@ -147,6 +148,7 @@ Die eigentliche Anwendung ist reines HTML, CSS und JavaScript ohne Build-Schritt
 - Die Trefferzahlen der Quellen sind nicht direkt vergleichbar: EGO zählt deutsche und englische Fassungen eines Beitrags getrennt; Der Culture Knowledge Graph durchsucht nur Objektbezeichnungen, die Friedensverträge suchen standardmäßig nur in Titel, Vertragspartnern und Orten, beim Rijksmuseum ist die Zahl in der Standardeinstellung eine Untergrenze, das Zeitungsportal zählt Seiten.
 - EGO wird über die Suchseite des Portals abgefragt, deren HTML die Seite ausliest. Ändert EGO die Gestaltung, muss der Adapter (`assets/js/sources/ego.js`) angepasst werden; die tägliche Prüfung meldet das.
 - correspSearch kennt keine Freitextsuche und findet Briefe nur über eine GND-Person oder einen Ort mit GeoNames-Verknüpfung. Die API (noch als Beta bezeichnet) nimmt nur wenige Anfragen je Sekunde an; der Adapter reiht seine Anfragen deshalb in eine Warteschlange, und die Zeitleiste füllt sich dort erst nach einigen Sekunden.
+- Europeana gibt über die Search API nur die ersten 1.000 Treffer einer Suche in Relevanzfolge heraus. Der Schlüssel liegt im Proxy; Europeana empfiehlt für Dienste einen Projektschlüssel statt eines persönlichen, weil persönliche Schlüssel nur geringe Abfragegrenzen haben.
 - RADAR4Memory wird über die Suche der Weboberfläche abgefragt, weil die REST-API von RADAR alle RADAR-Instanzen durchsucht und keine Freitextsuche kennt. Ändert RADAR das HTML dieser Suche, muss der Adapter angepasst werden.
 - Die Suchsyntax unterscheidet sich je Quelle (siehe Seite „Hilfe“).
 - Ändert ein Anbieter seine Schnittstelle, muss der jeweilige Adapter angepasst werden. Jeder Abschnitt zeigt dann einen Fehler, die anderen Quellen arbeiten weiter.

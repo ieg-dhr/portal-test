@@ -479,11 +479,18 @@ function dedupeNote(list) {
     .join('');
 }
 
-/** Bestand einer Quelle für die Zeitleiste, ohne Doppeltes, wenn die Quelle es gerade ausblendet. */
+/**
+ * Bestand einer Quelle für die Zeitleiste, ohne Doppeltes, wenn die Quelle es gerade
+ * ausblendet. Liegt eine eigene Zählung ohne den doppelten Teil vor (Europeana ohne
+ * die Objekte aus der DDB: without.ddb), gilt sie; sonst wird der Bestand der anderen
+ * Quelle abgezogen (DDB ohne Archivportal-D, das ganz in der DDB enthalten ist).
+ */
 function bestandFor(s, dup) {
   const data = bestand[s.id];
   if (!data?.counts?.length) return null;
-  return dup && bestand[dup.of] ? bestandWithout(data, bestand[dup.of]) : data;
+  if (!dup) return data;
+  if (data.without?.[dup.of]?.counts?.length) return { ...data.without[dup.of] };
+  return bestand[dup.of] ? bestandWithout(data, bestand[dup.of]) : data;
 }
 
 /** Zeilen alphabetisch nach Kurznamen; die Gruppe „Forschungsdaten“ wie überall auf der Seite am Ende. */
@@ -509,7 +516,7 @@ function refreshHomeTimeline() {
   // Zeitleiste soll zeigen, welche Zeiträume jede Quelle abdeckt, bevor man wählt.
   const rows = sources.map((s) => {
     const d = dedupeOf(s);
-    const dup = d && bestand[d.of] ? d : null;
+    const dup = d && (bestand[d.of] || bestand[s.id]?.without?.[d.of]) ? d : null;
     const data = bestandFor(s, dup);
     return {
       s,
@@ -558,7 +565,7 @@ function refreshTimeline() {
         id: s.id,
         short: s.short,
         basis: s.dateBasis || '',
-        bestand: bestandFor(s, d && bestand[d.of] ? d : null),
+        bestand: bestandFor(s, d && (bestand[d.of] || bestand[s.id]?.without?.[d.of]) ? d : null),
         key: counts ? JSON.stringify([state.q, state.options[s.id], state.filters[s.id], plan.global.field, plan.global.digital, plan.global.entity?.id, plan.global.dedupe]) : '',
         histogram: counts
           ? (bins) => s.dateHistogram({
@@ -862,7 +869,7 @@ function renderSection(id, { focusNew = false } = {}) {
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
 
   // Kopf
-  const portalLabel = { apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', correspsearch: 'In correspSearch öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen', datacite: 'In DataCite Commons öffnen' }[id] || 'Im Portal öffnen';
+  const portalLabel = { europeana: 'Bei Europeana öffnen', apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', correspsearch: 'In correspSearch öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen', datacite: 'In DataCite Commons öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
     <h2 id="h-${id}">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>

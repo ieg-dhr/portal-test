@@ -9,6 +9,7 @@ import { correspsearchSource } from './correspsearch.js';
 import { dataciteSource } from './datacite.js';
 import { egoSource } from './ego.js';
 import { euredSource } from './eured.js';
+import { europeanaSource } from './europeana.js';
 import { friverSource } from './friedensvertraege.js';
 import { kalliopeSource } from './kalliope.js';
 import { radar4memorySource } from './radar4memory.js';
@@ -23,6 +24,7 @@ export const allSources = [
   ddbSource,
   egoSource,
   euredSource,
+  europeanaSource,
   friverSource,
   kalliopeSource,
   radar4memorySource,

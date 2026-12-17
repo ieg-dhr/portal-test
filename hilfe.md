@@ -29,6 +29,8 @@ Die Religionsfrieden (EuReD) verstehen die Suchsprache Lucene: Mehrere Wörter m
 
 EGO sucht nach allen eingegebenen Wörtern, `*` kürzt am Wortende. Anführungszeichen, Klammern und `AND`, `OR`, `NOT` wirken dort nicht verlässlich; die Seite entfernt sie. Umlaute sollten ausgeschrieben werden (`Münster`, nicht `Muenster`).
 
+Europeana sucht wie DataCite in der Suchsprache Solr: alle eingegebenen Wörter, `"…"` als Phrase, `*` am Wortende, `AND`, `OR` und `NOT`. Doppelpunkte und Klammern entfernt die Seite.
+
 DataCite (Forschungsdaten) sucht nach allen eingegebenen Wörtern; `"…"` bildet eine Phrase, `*` kürzt am Wortende, `AND`, `OR` und `NOT` verknüpfen. Klammern, Doppelpunkte und andere Sonderzeichen entfernt die Seite, weil die Schnittstelle sie mit einem Fehler beantwortet.
 
 correspSearch (Briefe aus Editionen) kennt keine Suchwörter, sondern nur Personen und Orte aus Normdaten. Der Abschnitt sucht deshalb erst, wenn ein GND-Datensatz gewählt ist (siehe unten); ohne ihn schlägt er Personen zum Suchtext vor, zu denen es Briefe gibt.
@@ -52,7 +54,7 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 ## Zeitleiste
 
-Die Zeitleiste zeigt auf der Startseite alle Quellen, nach einer Suche die ausgewählten, jeweils eine Zeile, alphabetisch nach dem Namen der Quelle; RADAR4Memory und DataCite stehen wie überall auf der Seite als Gruppe „Forschungsdaten“ am Ende. Unter dem Namen steht, wonach die Quelle datiert: Anfangsdatum (Archivportal-D, DDB), Erscheinungsdatum (Zeitungsportal), Laufzeit (Kalliope), Briefdatum (correspSearch), Entstehungszeit (Rijksmuseum), Vertrags- oder Regelungsdatum (Friedensverträge, Religionsfrieden), bei EGO die behandelte Zeit. Die Jahre bedeuten also nicht in jeder Zeile dasselbe.
+Die Zeitleiste zeigt auf der Startseite alle Quellen, nach einer Suche die ausgewählten, jeweils eine Zeile, alphabetisch nach dem Namen der Quelle; RADAR4Memory und DataCite stehen wie überall auf der Seite als Gruppe „Forschungsdaten“ am Ende. Unter dem Namen steht, wonach die Quelle datiert: Anfangsdatum (Archivportal-D, DDB), Erscheinungsdatum (Zeitungsportal), Laufzeit (Kalliope), Briefdatum (correspSearch), Jahr der Datierung (Europeana), Entstehungszeit (Rijksmuseum), Vertrags- oder Regelungsdatum (Friedensverträge, Religionsfrieden), bei EGO die behandelte Zeit. Die Jahre bedeuten also nicht in jeder Zeile dasselbe.
 
 Auf der Startseite zeigt jede Zeile den Bestand der Quelle je Jahrzehnt als Farbstreifen: je dunkler, desto mehr Material in dieser Quelle. Quellen, die unter „Quellen“ nicht angehakt sind, erscheinen blass. Die Farbe vergleicht nur innerhalb einer Quelle; wie groß eine Quelle ist, steht rechts als Zahl, darunter der Kernzeitraum, in dem 90 Prozent der datierten Objekte liegen. Wird ein Zeitraum gewählt, in der Zeitleiste oder in den Feldern „von“ und „bis“, steht rechts stattdessen eine Schätzung, wie viel vom Bestand hineinfällt; so ist vor der Suche zu sehen, welche Quellen für diesen Zeitraum überhaupt in Frage kommen. Ein Zeitraum, der in der Zeitleiste gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. RADAR4Memory und DataCite haben keine historische Datierung; ihre Zeilen sind schraffiert. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand {{ site.data.bestand.stand }}). Dieselben Zahlen zeigt ein schmaler Streifen unten in jedem Quellenschalter (1450 bis heute; außerhalb eines eingetragenen Zeitraums blass); der Hinweis beim Zeigen auf einen Schalter nennt Umfang, Kernzeitraum und die Schätzung für den Zeitraum.
 
@@ -67,7 +69,7 @@ Treffer ohne Jahresangabe tauchen in den Balken nicht auf; ihren Anteil zeigt de
 
 ## Zeitraum
 
-Der Zeitraum gilt für das Archivportal-D, correspSearch (nach dem Briefdatum; Briefe mit Zeitspanne, wenn sie ihn berühren), den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit), die Religionsfrieden (nach dem Datum der Regelung) und das Zeitungsportal. EGO filtert nach den Jahrzehnten, die ein Eintrag behandelt; der Zeitraum wird dafür auf ganze Jahrzehnte erweitert. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory und DataCite kennen keinen Zeitraum; die Abschnitte weisen darauf hin.
+Der Zeitraum gilt für das Archivportal-D, Europeana (nach dem Jahr der Datierung), correspSearch (nach dem Briefdatum; Briefe mit Zeitspanne, wenn sie ihn berühren), den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit), die Religionsfrieden (nach dem Datum der Regelung) und das Zeitungsportal. EGO filtert nach den Jahrzehnten, die ein Eintrag behandelt; der Zeitraum wird dafür auf ganze Jahrzehnte erweitert. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory und DataCite kennen keinen Zeitraum; die Abschnitte weisen darauf hin.
 
 ## Filter und Optionen
 
@@ -84,6 +86,8 @@ DataCite verzeichnet Forschungsdaten aller Fächer. Voreingestellt sind deshalb 
 Ein Klick auf eine Quelle unter „Treffer je Quelle“ zeigt nur deren Abschnitt; ein zweiter Klick oder „Alle Quellen zeigen“ zeigt wieder alle. Die übrigen Quellen werden dabei nicht neu abgefragt. Quellen ohne Treffer erscheinen nicht als eigener Abschnitt, sondern in einer Zeile am Ende („Keine Treffer in …“); auch von dort lässt sich ihr Abschnitt mit den Einstellungen der Quelle öffnen. In der Zeitleiste behalten sie ihre Zeile mit „keine Treffer“.
 
 Die DDB enthält auch das Archivgut des Archivportals-D. Sind beide Quellen ausgewählt, zeigt die DDB es nicht noch einmal: Archivalien stehen dann nur unter Archivportal-D, und der Abschnitt DDB nennt die Zahl der ausgeblendeten Treffer. Mit „Archivgut auch hier zeigen“ im Abschnitt DDB erscheinen sie dort wieder. Ohne Archivportal-D zeigt die DDB ihren ganzen Bestand. Die Zeitleiste zählt die DDB entsprechend ohne Archivgut.
+
+Ebenso enthält Europeana die Objekte, die die DDB weiterliefert. Sucht die DDB mit, zeigt Europeana nur, was nicht aus der DDB kommt, und nennt die Zahl der ausgeblendeten Objekte. Mit „Objekte aus der DDB auch hier zeigen“ im Abschnitt Europeana erscheinen sie dort wieder.
 
 ## Ergebnisse weiterverwenden
 
@@ -107,4 +111,4 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 | `nur` | nur diese Quelle zeigen (die anderen werden trotzdem durchsucht) | `nur=kalliope` |
 
-Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `correspsearch` (correspSearch), `ddb` (Deutsche Digitale Bibliothek), `ego` (EGO), `eured` (Religionsfrieden), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal), `datacite` (DataCite).
+Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `correspsearch` (correspSearch), `ddb` (Deutsche Digitale Bibliothek), `ego` (EGO), `eured` (Religionsfrieden), `europeana` (Europeana), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal), `datacite` (DataCite).

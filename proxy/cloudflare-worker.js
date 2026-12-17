@@ -16,12 +16,21 @@
 //    Datensätze von RADAR4Memory, sendet aber keine CORS-Header. Der Worker
 //    reicht nur diese Suche mit einer festen Liste von Parametern durch.
 //
-// Der Worker antwortet nur Websites aus ALLOWED_ORIGINS. Er protokolliert
-// nichts; gespeichert werden nur Antworten von Kalliope und RADAR4Memory im
-// Cache von Cloudflare (eine Stunde).
+// 4. Europeana (Pfad /europeana/search)
+//    Die Search API (api.europeana.eu/record/v2/search.json) erlaubt Abfragen aus
+//    dem Browser, verlangt aber einen API-Schlüssel, und Europeana bittet darum,
+//    Schlüssel nicht in Websites oder Quelltext sichtbar zu machen. Der Worker hängt
+//    den Schlüssel aus seiner geheimen Variablen EUROPEANA_KEY an (Header X-Api-Key),
+//    reicht nur Suchanfragen mit einer festen Liste von Parametern durch und entfernt
+//    den Schlüssel, den die API in jeder Antwort wiederholt („apikey“, Links „link“).
 //
-// Einstellung (Umgebungsvariable des Workers):
+// Der Worker antwortet nur Websites aus ALLOWED_ORIGINS. Er protokolliert
+// nichts; gespeichert werden nur Antworten von Kalliope, RADAR4Memory und
+// Europeana im Cache von Cloudflare (eine Stunde).
+//
+// Einstellungen (Variablen des Workers):
 //   ALLOWED_ORIGINS = https://ihr-name.github.io,http://localhost:4000
+//   EUROPEANA_KEY   = API-Schlüssel von Europeana (als Secret, nicht als Text)
 
 const FRIVER_DATA = 'https://friedensvertraege.ieg-mainz.de/data.json';
 
@@ -43,6 +52,68 @@ const R4M_PARAMS = {
   offset: /^\d{1,6}$/,
   sort: /^technicalMetadata\.archiveDate\/sort\.(descending|ascending)$/,
 };
+
+const EUROPEANA_SEARCH = 'https://api.europeana.eu/record/v2/search.json';
+// Mehrfach erlaubt: qf (mehrere Filter), sort (mehrere Sortierschlüssel).
+const EUROPEANA_PARAMS = {
+  query: /^[\s\S]{1,1500}$/,
+  qf: /^[\s\S]{1,500}$/,
+  rows: /^\d{1,2}$|^100$/,
+  start: /^\d{1,4}$/,
+  profile: /^(minimal|standard|rich|facets|breadcrumbs)( (minimal|standard|rich|facets|breadcrumbs))*$/,
+  facet: /^[A-Z_,]{1,100}$/,
+  'f.YEAR.facet.limit': /^\d{1,4}$/,
+  'f.TYPE.facet.limit': /^\d{1,3}$/,
+  'f.COUNTRY.facet.limit': /^\d{1,3}$/,
+  'f.DATA_PROVIDER.facet.limit': /^\d{1,3}$/,
+  'f.PROVIDER.facet.limit': /^\d{1,3}$/,
+  sort: /^(score|has_thumbnails|has_media|timestamp_created|timestamp_update) (asc|desc)$/,
+  media: /^(true|false)$/,
+  thumbnail: /^(true|false)$/,
+  reusability: /^(open|restricted|permission)$/,
+  lang: /^[a-z]{2}$/,
+};
+const EUROPEANA_MULTI = new Set(['qf', 'sort']);
+
+async function europeana(request, cors, env) {
+  if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
+  const key = String(env.EUROPEANA_KEY || '').trim();
+  if (!key) return plain('Im Proxy ist kein Europeana-Schlüssel hinterlegt (Variable EUROPEANA_KEY).', 503, cors);
+  const params = new URLSearchParams();
+  for (const [name, value] of new URL(request.url).searchParams) {
+    if (!EUROPEANA_PARAMS[name]?.test(value)) return plain(`Parameter nicht freigegeben: ${name}`, 400, cors);
+    if (EUROPEANA_MULTI.has(name)) params.append(name, value);
+    else params.set(name, value);
+  }
+  if (!params.get('query')) return plain('Nur Suchanfragen mit query sind freigegeben.', 400, cors);
+  const init = {
+    headers: { Accept: 'application/json', 'X-Api-Key': key, 'User-Agent': 'Quellensuche-Proxy (Cloudflare Worker)' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '300-599': 0 } },
+  };
+  let upstream = null;
+  for (let attempt = 0; attempt < 2 && !upstream; attempt += 1) {
+    try {
+      const response = await fetch(`${EUROPEANA_SEARCH}?${params}`, init);
+      if (response.status < 500 || attempt === 1) upstream = response;
+    } catch {
+      upstream = null;
+    }
+  }
+  if (!upstream) return plain('Europeana ist nicht erreichbar.', 502, cors);
+  // Die API wiederholt den Schlüssel in der Antwort; er darf den Browser nicht erreichen.
+  let text = await upstream.text();
+  try {
+    const json = JSON.parse(text);
+    delete json.apikey;
+    for (const item of json.items || []) delete item.link;
+    text = JSON.stringify(json);
+  } catch { /* keine JSON-Antwort: unten trotzdem bereinigen */ }
+  text = text.split(key).join('');
+  return new Response(text, {
+    status: upstream.status,
+    headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' },
+  });
+}
 
 /** GET mit festen Parametern durchreichen; einmal wiederholen, Erfolg eine Stunde cachen. */
 async function passThrough(request, cors, { base, rules, accept, contentType, name }) {
@@ -178,6 +249,7 @@ export default {
     if (url.pathname === '/friver/data.json') return friver(request, cors);
     if (url.pathname === '/kalliope/sru') return kalliope(request, cors);
     if (url.pathname === '/radar4memory/search') return radar4memory(request, cors);
+    if (url.pathname === '/europeana/search') return europeana(request, cors, env);
     return plain('Pfad nicht freigegeben.', 404, cors);
   },
 };

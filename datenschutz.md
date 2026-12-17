@@ -40,13 +40,14 @@ Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die Schnittstellen
 - EGO | Europäische Geschichte Online (IEG), sofern unter „Quellen“ ausgewählt
 - Europäische Religionsfrieden Digital (Server der Universitäts- und Landesbibliothek Darmstadt)
 - Rijksmuseum Amsterdam
+- Europeana (Europeana Foundation, Den Haag), aber nur für Vorschaubilder direkt; die Suche selbst geht über den Proxy (siehe unten)
 - DataCite (DataCite e. V., Hannover) für die Forschungsdaten
 
 Die Portale erhalten dabei Ihre IP-Adresse und die Suchanfrage, wie bei einem Besuch ihrer Websites. Für diese Verarbeitung sind sie selbst verantwortlich; es gelten ihre Datenschutzerklärungen. Als Herkunft (Referrer) teilt Ihr Browser ihnen nur die Adresse dieser Website mit, nicht die vollständige Adresse Ihrer Suche.
 
 ### Suche über den Proxy bei Cloudflare
 
-Kalliope, RADAR4Memory und die Europäischen Friedensverträge erlauben keine Abfragen direkt aus dem Browser. Diese Anfragen gehen deshalb an einen Proxy, einen Cloudflare Worker, der sie weiterreicht. Dabei verarbeitet Cloudflare, Inc. (USA) in seinen Rechenzentren in Europa und den USA Ihre IP-Adresse und, bei Kalliope und RADAR4Memory, die Suchanfrage ([Datenschutzerklärung von Cloudflare](https://www.cloudflare.com/privacypolicy/)). Bei den Friedensverträgen lädt der Proxy nur die Datendatei mit allen Verträgen; gesucht wird darin allein in Ihrem Browser, die Suchanfrage verlässt ihn nicht. Der Proxy reicht Ihre IP-Adresse nicht an die drei Portale weiter und legt keine Protokolle an. Die Antworten von Kalliope und RADAR4Memory hält Cloudflare eine Stunde im Zwischenspeicher, ohne Ihre IP-Adresse.
+Kalliope, RADAR4Memory und die Europäischen Friedensverträge erlauben keine Abfragen direkt aus dem Browser; Europeana verlangt einen Schlüssel, der nicht in der Website stehen soll. Diese Anfragen gehen deshalb an einen Proxy, einen Cloudflare Worker, der sie weiterreicht. Dabei verarbeitet Cloudflare, Inc. (USA) in seinen Rechenzentren in Europa und den USA Ihre IP-Adresse und, bei Kalliope, RADAR4Memory und Europeana, die Suchanfrage ([Datenschutzerklärung von Cloudflare](https://www.cloudflare.com/privacypolicy/)). Bei den Friedensverträgen lädt der Proxy nur die Datendatei mit allen Verträgen; gesucht wird darin allein in Ihrem Browser, die Suchanfrage verlässt ihn nicht. Der Proxy reicht Ihre IP-Adresse nicht an die Portale weiter und legt keine Protokolle an. Die Antworten von Kalliope, RADAR4Memory und Europeana hält Cloudflare eine Stunde im Zwischenspeicher, ohne Ihre IP-Adresse.
 
 ### Vorschläge aus der GND: lobid-gnd
 

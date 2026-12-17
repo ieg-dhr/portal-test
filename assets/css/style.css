@@ -58,6 +58,8 @@
   --c-eured: #2f6a73;
   /* correspSearch: Tintenblau-Violett, zwischen Archivportal-D (Ocker) und Culture KG (Anthrazit). */
   --c-correspsearch: #55519a;
+  /* Europeana: kräftiges Blau, zwischen EGO (Oliv) und Friedensverträgen (Taupe). */
+  --c-europeana: #1d6b9e;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -78,6 +80,7 @@
 [data-src="zp"] { --c: var(--c-zp); }
 [data-src="ego"] { --c: var(--c-ego); }
 [data-src="eured"] { --c: var(--c-eured); }
+[data-src="europeana"] { --c: var(--c-europeana); }
 
 *, *::before, *::after { box-sizing: border-box; }
 

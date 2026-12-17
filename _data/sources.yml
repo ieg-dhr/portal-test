@@ -32,6 +32,15 @@
   # Beiträge und Medien, keine Quellen im engeren Sinn; trotzdem beim Start ausgewählt.
   default_on: true
 
+- id: europeana    # Europeana (Kulturerbe aus ganz Europa)
+  enabled: true
+  default_on: true
+  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md): Er hält
+  # den API-Schlüssel von Europeana als geheime Variable EUROPEANA_KEY, damit er
+  # nicht in der Website steht. Leer lassen: Die Seite verlinkt dann nur auf die
+  # Suche bei Europeana.
+  proxy: "https://portal-test.wuebbena.workers.dev"
+
 - id: friver       # Europäische Friedensverträge der Vormoderne (IEG)
   enabled: true
   default_on: true
