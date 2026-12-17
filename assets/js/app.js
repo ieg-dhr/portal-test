@@ -486,11 +486,11 @@ function bestandFor(s, dup) {
   return dup && bestand[dup.of] ? bestandWithout(data, bestand[dup.of]) : data;
 }
 
-/** Zeilen chronologisch nach Beginn des Kernzeitraums, Quellen ohne Bestand zuletzt. */
-function byCoverage(a, b) {
-  const ya = coreSpan(a.bestand)?.[0] ?? Infinity;
-  const yb = coreSpan(b.bestand)?.[0] ?? Infinity;
-  return (ya - yb) || a.short.localeCompare(b.short, 'de');
+/** Zeilen alphabetisch nach Kurznamen; die Gruppe „Forschungsdaten“ wie überall auf der Seite am Ende. */
+function byName(a, b) {
+  const ga = groupOf(byId[a.id]) ? 1 : 0;
+  const gb = groupOf(byId[b.id]) ? 1 : 0;
+  return (ga - gb) || a.short.localeCompare(b.short, 'de');
 }
 
 /** Kann die Quelle ihre Treffer je Zeitabschnitt zählen (bei diesen Eingrenzungen)? */
@@ -538,7 +538,7 @@ function refreshHomeTimeline() {
     // Fest auf die Neuzeit: Einzelne sehr frühe Datierungen (etwa im Culture KG)
     // würden die Ansicht sonst bis ins Mittelalter dehnen und vergröbern.
     window: { start: 1450, end: new Date().getFullYear() },
-    lanes: rows.map(({ lane }) => lane).sort(byCoverage),
+    lanes: rows.map(({ lane }) => lane).sort(byName),
   });
 }
 
@@ -577,7 +577,7 @@ function refreshTimeline() {
     from: state.from,
     to: state.to,
     note: DEFAULT_NOTE + dedupeNote(rows),
-    lanes: rows.map(({ lane }) => lane).sort(byCoverage),
+    lanes: rows.map(({ lane }) => lane).sort(byName),
   });
 }
 
