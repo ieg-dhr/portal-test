@@ -2,7 +2,7 @@
 // Aufruf im Hauptordner des Repositorys (Node 22 oder neuer):  node tools/bestand.mjs
 // Danach die geänderte Datei _data/bestand.json hochladen. Vierteljährlich erledigt das
 // die GitHub Action .github/workflows/bestand-aktualisieren.yml. Dauer: etwa fünf Minuten,
-// das meiste davon für Kalliope (eine Anfrage je Jahrzehnt, nacheinander).
+// das meiste davon für Kalliope und correspSearch (eine Anfrage je Jahrzehnt, nacheinander).
 //
 // Antwortet eine Quelle nicht, bleiben ihre bisherigen Zahlen stehen (mit dem Stand,
 // aus dem sie stammen), die übrigen werden erneuert. Die nicht neu gezählten Quellen
@@ -189,6 +189,48 @@ async function eured() {
   return { start: first, step: 10, total: years.size, before, after, counts };
 }
 
+/** correspSearch: Briefe je Jahrzehnt über die API (Zeitraum d); Briefe mit Zeitspanne
+ *  zählen in jedem Jahrzehnt, das sie berühren. Die Gesamtzahl stammt aus der Statistik
+ *  des Dienstes (die API zählt ohne Eingrenzung nur bis 200.000). Die API erlaubt nur
+ *  wenige Anfragen je Sekunde (sonst HTTP 429): nacheinander mit Pause. */
+async function correspsearch() {
+  const pad = (y) => String(y).padStart(4, '0');
+  const count = async (d) => {
+    let problem = '';
+    for (const pause of [0, 5, 15, 30, 60]) {
+      if (pause) {
+        console.log(`correspSearch: ${problem}, warte ${pause} s …`);
+        await sleep(pause * 1000);
+      }
+      try {
+        const r = await fetch(`https://correspsearch.net/api/v2.0/tei-json.xql?d=${d}`, { signal: AbortSignal.timeout(60000) });
+        const m = /of (\d+) hits/.exec(await r.text());
+        if (r.ok && m) {
+          await sleep(500);
+          return Number(m[1]);
+        }
+        problem = `HTTP ${r.status}`;
+      } catch (error) {
+        problem = error.name === 'TimeoutError' ? 'keine Antwort binnen 60 s' : error.message;
+      }
+    }
+    throw new Error(`correspSearch antwortet nicht (${problem}) auf d=${d}`);
+  };
+  const first = 1400;
+  const counts = [];
+  for (let y = first; y < END; y += 10) counts.push(await count(`${pad(y)}-01-01-${pad(y + 9)}-12-31`));
+  const before = await count(`0001-01-01-${pad(first - 1)}-12-31`);
+  const after = await count(`${END}-01-01-9999-12-31`);
+  let total = 0;
+  try {
+    const r = await fetch('https://correspsearch.net/resources/statistic.xml', { signal: AbortSignal.timeout(60000) });
+    const all = [...(await r.text()).matchAll(/<row name="correspDesc">(\d+)<\/row>/g)];
+    total = Number(all.at(-1)?.[1] || 0);
+  } catch { /* unten aus den Jahrzehnten */ }
+  if (!total) total = await count(`0001-01-01-9999-12-31`);
+  return { start: first, step: 10, total, before, after, counts };
+}
+
 /** Friedensverträge: Datendatei des Portals. */
 async function friver() {
   const docs = Object.values(await json('https://friedensvertraege.ieg-mainz.de/data.json'));
@@ -208,6 +250,7 @@ const jobs = {
   ddb: () => ddb(),
   apd: () => ddb('sector_fct:sec_01'),
   kalliope,
+  correspsearch,
   zp,
   ckg,
   rijks,
@@ -236,7 +279,7 @@ if (failed.length === Object.keys(jobs).length) {
 }
 const out = {
   stand: month,
-  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope und EGO: in jedem Jahrzehnt, das sie betreffen), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
+  hinweis: 'Anzahl der Objekte je Jahrzehnt nach Anfangsjahr (Kalliope, correspSearch und EGO: in jedem Jahrzehnt, das sie betreffen), für die Zeitleiste der Startseite. Neu erzeugen mit tools/bestand.mjs.',
   sources,
 };
 await writeFile(FILE, `${JSON.stringify(out)}\n`);

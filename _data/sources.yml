@@ -13,6 +13,12 @@
   enabled: true
   default_on: true
 
+- id: correspsearch  # correspSearch (BBAW): Briefe aus gedruckten und digitalen Editionen
+  enabled: true
+  # Sucht nur mit einer GND-Person oder einem GND-Ort; ohne schlägt der Abschnitt
+  # passende Personen vor. Beim Start ausgewählt.
+  default_on: true
+
 - id: ckg          # Culture Knowledge Graph (NFDI4Culture)
   enabled: true
   default_on: true

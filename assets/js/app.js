@@ -493,14 +493,14 @@ function byCoverage(a, b) {
   return (ya - yb) || a.short.localeCompare(b.short, 'de');
 }
 
-/** Kann die Quelle ihre Treffer je Zeitabschnitt zählen? */
-const canCount = (s) => typeof s.dateHistogram === 'function' && s.canHistogram?.() !== false;
+/** Kann die Quelle ihre Treffer je Zeitabschnitt zählen (bei diesen Eingrenzungen)? */
+const canCount = (s, global) => typeof s.dateHistogram === 'function' && s.canHistogram?.(global) !== false;
 
 /** Warum eine Zeile keine Zeitverteilung zeigt. */
 function noDistributionReason(s, plan) {
   if (s.dateSupport === 'none') return 'ohne historische Datierung';
   if (plan?.skip) return 'nicht durchsucht';
-  return 'Verteilung nicht abrufbar';
+  return s.histogramReason?.(plan?.global) || 'Verteilung nicht abrufbar';
 }
 
 function refreshHomeTimeline() {
@@ -550,7 +550,7 @@ function refreshTimeline() {
   const rows = activeSources().map((s) => {
     const plan = planFor(s, scope());
     const d = plan.skip ? null : dedupeOf(s, plan);
-    const counts = !plan.skip && s.dateSupport !== 'none' && canCount(s);
+    const counts = !plan.skip && s.dateSupport !== 'none' && canCount(s, plan.global);
     return {
       s,
       dup: d,
@@ -661,6 +661,11 @@ async function runSource(id, append) {
         raw: result.raw || '',
         notices: [...plan.notices, ...[].concat(result.notice || [])],
         links: result.links || null,
+        choices: result.choices || null,
+        choicesLabel: result.choicesLabel || '',
+        statusLabel: result.statusLabel || '',
+        emptyText: result.emptyText ?? null,
+        portalUrl: result.portalUrl || '',
         mode: result.status || 'ok',
       });
       result.totalPromise?.then((total) => {
@@ -840,7 +845,7 @@ function headCountText(run) {
   if (!run || run.status === 'loading') return 'Suche läuft …';
   if (run.status === 'error') return 'Abfrage fehlgeschlagen';
   if (run.mode === 'linkout') return 'Suche im Portal';
-  if (run.mode === 'skip') return 'nicht durchsucht';
+  if (run.mode === 'skip') return run.statusLabel || 'nicht durchsucht';
   if (run.total == null) {
     if (run.totalPending) return 'Treffer werden gezählt …';
     return run.items.length ? 'Trefferzahl nicht ermittelt' : '';
@@ -857,12 +862,12 @@ function renderSection(id, { focusNew = false } = {}) {
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
 
   // Kopf
-  const portalLabel = { apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen', datacite: 'In DataCite Commons öffnen' }[id] || 'Im Portal öffnen';
+  const portalLabel = { apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', correspsearch: 'In correspSearch öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen', datacite: 'In DataCite Commons öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
     <h2 id="h-${id}">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>
     <p class="source-links">
-      <a href="${esc(src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
+      <a href="${esc(safeUrl(run?.portalUrl) || src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
       ${run?.apiUrl ? `<a href="${esc(run.apiUrl)}" target="_blank" rel="noopener">${esc(run.apiUrlLabel || 'API-Anfrage')}</a>` : ''}
       ${run?.apiQuery ? `<button type="button" class="linklike" data-action="copy-query">${esc(run.apiQueryLabel)}</button>` : ''}
     </p>`;
@@ -965,9 +970,17 @@ function renderBody(src, run) {
     const links = run.links?.length ? run.links : [{ label: `„${state.q}“ im Portal suchen`, url: src.portalUrl(state.q) }];
     html += `<p class="linkouts">${links.map((l) => `<a class="button-link" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</p>`;
   }
+  // Vorschläge aus der GND (correspSearch sucht nur über Normdaten): ein Klick wählt
+  // den Datensatz für die ganze Suche, wie ein Vorschlag unter dem Suchfeld.
+  if (run.choices?.length) {
+    html += `<div class="choices">${run.choicesLabel ? `<span class="facet-label">${esc(run.choicesLabel)}</span>` : ''}
+      ${run.choices.map((c) => `<button type="button" class="chip" data-action="choose-entity" data-gnd="${esc(c.id)}" data-name="${esc(c.name)}">${esc(c.label)}${c.note ? ` <span class="chip-count">${esc(c.note)}</span>` : ''}</button>`).join('')}
+    </div>`;
+  }
   if (run.raw) html += `<pre class="raw">${esc(run.raw.slice(0, 6000))}</pre>`;
   if (run.mode === 'ok' && !run.items.length && !run.raw) {
-    html += '<p class="empty">Keine Treffer. Versuchen Sie einen anderen Begriff, eine Trunkierung mit * oder entfernen Sie Filter.</p>';
+    const empty = run.emptyText ?? 'Keine Treffer. Versuchen Sie einen anderen Begriff, eine Trunkierung mit * oder entfernen Sie Filter.';
+    if (empty) html += `<p class="empty">${esc(empty)}</p>`;
   }
   return html;
 }
@@ -1006,6 +1019,7 @@ sectionsEl.addEventListener('click', async (event) => {
   const action = target.dataset.action;
   if (action === 'more') runSource(id, true);
   if (action === 'retry') runSource(id, false);
+  if (action === 'choose-entity') selectEntity({ id: target.dataset.gnd, name: target.dataset.name });
   if (action === 'filter') {
     const field = target.dataset.field;
     // Facetten mit single: true erlauben nur einen Wert (z. B. eine Schreibweise statt des Suchworts).
@@ -1191,16 +1205,23 @@ async function fetchSuggestions(text) {
   }
 }
 
-async function pickSuggestion(index) {
+function pickSuggestion(index) {
   const item = suggestions[index];
   closeSuggestions();
-  if (!item) return;
+  if (item) selectEntity(item);
+}
+
+/** GND-Datensatz für die Suche wählen (aus den Vorschlägen oder aus einem Abschnitt). */
+async function selectEntity(item) {
+  if (!item?.id) return;
   input.value = item.name;
   state.entityId = item.id;
   state.entityQuery = item.name;
   state.entity = null;
-  gndChip.hidden = false;
-  gndChip.textContent = `${item.name}: Namensformen werden aus der GND geladen …`;
+  if (gndChip) {
+    gndChip.hidden = false;
+    gndChip.textContent = `${item.name}: Namensformen werden aus der GND geladen …`;
+  }
   try {
     const entity = await loadEntity(item.id);
     if (state.entityId !== item.id) return;

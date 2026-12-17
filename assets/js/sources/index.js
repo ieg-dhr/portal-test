@@ -5,6 +5,7 @@
 
 import { ddbSource, apdSource } from './ddb.js';
 import { ckgSource } from './ckg.js';
+import { correspsearchSource } from './correspsearch.js';
 import { dataciteSource } from './datacite.js';
 import { egoSource } from './ego.js';
 import { euredSource } from './eured.js';
@@ -17,6 +18,7 @@ import { zeitungsportalSource } from './zeitungsportal.js';
 export const allSources = [
   apdSource,
   ckgSource,
+  correspsearchSource,
   dataciteSource,
   ddbSource,
   egoSource,

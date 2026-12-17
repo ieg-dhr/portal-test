@@ -36,6 +36,7 @@ Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die Schnittstellen
 
 - Deutsche Digitale Bibliothek (auch für Archivportal-D und Deutsches Zeitungsportal)
 - Culture Knowledge Graph von NFDI4Culture
+- correspSearch (Berlin-Brandenburgische Akademie der Wissenschaften); hier geht statt des Suchbegriffs die GND-Nummer der gewählten oder vorgeschlagenen Personen bzw. die GeoNames-Kennung eines gewählten Orts an den Dienst
 - EGO | Europäische Geschichte Online (IEG), sofern unter „Quellen“ ausgewählt
 - Europäische Religionsfrieden Digital (Server der Universitäts- und Landesbibliothek Darmstadt)
 - Rijksmuseum Amsterdam
@@ -49,7 +50,7 @@ Kalliope, RADAR4Memory und die Europäischen Friedensverträge erlauben keine Ab
 
 ### Vorschläge aus der GND: lobid-gnd
 
-Ab drei eingegebenen Zeichen fragt die Seite Vorschläge aus der Gemeinsamen Normdatei bei lobid-gnd ab, einem Dienst des Hochschulbibliothekszentrums des Landes Nordrhein-Westfalen (hbz) in Köln. lobid-gnd erhält dabei Ihre IP-Adresse und den eingegebenen Text, bei einem gewählten Vorschlag auch dessen GND-Nummer.
+Ab drei eingegebenen Zeichen fragt die Seite Vorschläge aus der Gemeinsamen Normdatei bei lobid-gnd ab, einem Dienst des Hochschulbibliothekszentrums des Landes Nordrhein-Westfalen (hbz) in Köln. lobid-gnd erhält dabei Ihre IP-Adresse und den eingegebenen Text, bei einem gewählten Vorschlag auch dessen GND-Nummer. Ist correspSearch ausgewählt und kein GND-Datensatz gewählt, fragt die Seite bei einer Suche außerdem den Suchbegriff bei lobid-gnd ab, um Personen mit Briefen vorzuschlagen.
 
 ### Vorschaubilder und Links
 

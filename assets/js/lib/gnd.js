@@ -79,6 +79,9 @@ export async function loadEntity(id, { signal } = {}) {
     kind: kindFromTypes(json.type),
     info: [dates.length ? dates.join('–') : '', ...occupations].filter(Boolean).join(', '),
     names: [json.preferredName, ...(json.variantName || [])].filter(Boolean),
+    // Verknüpfungen mit anderen Normdaten (VIAF, Wikidata, GeoNames …), etwa für
+    // correspSearch, das Orte nur über GeoNames kennt.
+    sameAs: (json.sameAs || []).map((s) => s?.id).filter(Boolean),
   };
 }
 

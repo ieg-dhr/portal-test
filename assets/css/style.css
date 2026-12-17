@@ -56,6 +56,8 @@
      ihren Nachbarn DDB, Friedensverträge, RADAR4Memory und Rijksmuseum abheben. */
   --c-ego: #5f6b3c;
   --c-eured: #2f6a73;
+  /* correspSearch: Tintenblau-Violett, zwischen Archivportal-D (Ocker) und Culture KG (Anthrazit). */
+  --c-correspsearch: #55519a;
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -66,6 +68,7 @@
 
 [data-src="apd"] { --c: var(--c-apd); }
 [data-src="ckg"] { --c: var(--c-ckg); }
+[data-src="correspsearch"] { --c: var(--c-correspsearch); }
 [data-src="ddb"] { --c: var(--c-ddb); }
 [data-src="datacite"] { --c: var(--c-datacite); }
 [data-src="friver"] { --c: var(--c-friver); }
@@ -811,6 +814,8 @@ legend {
 .facet { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; }
 .facet-label { color: var(--ink-2); margin-right: 0.25rem; }
 .facet-pending { margin: 0; color: var(--ink-2); font-style: italic; }
+/* Vorschläge aus der GND in einem Abschnitt (correspSearch) */
+.choices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; margin: 0.5rem 0 0; }
 .filters-active { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
 .chip {

@@ -29,6 +29,7 @@ globalThis.DOMParser = new JSDOM('').window.DOMParser;
 const TESTS = {
   apd: 'Luther',
   ckg: 'Luther',
+  correspsearch: 'Luther, Martin',
   datacite: 'Reformation',
   ddb: 'Luther',
   ego: 'Luther',
@@ -38,6 +39,11 @@ const TESTS = {
   r4m: 'Interview',
   rijks: 'Rembrandt',
   zp: 'Luther',
+};
+
+/** Quellen, die nur mit einem GND-Datensatz suchen (correspSearch: Briefe über Normdaten). */
+const ENTITIES = {
+  correspsearch: { id: '118575449', name: 'Luther, Martin', kind: 'person', info: '1483-1546', names: ['Luther, Martin'], sameAs: [] },
 };
 
 const TIMEOUT = 90_000;
@@ -75,7 +81,7 @@ const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 async function testSearch(src) {
   const q = TESTS[src.id] || 'Luther';
   const options = Object.fromEntries((src.options || []).map((o) => [o.key, o.default]));
-  const { global } = planFor(src, { field: 'all', digital: false, entity: null, active: ids });
+  const { global } = planFor(src, { field: 'all', digital: false, entity: ENTITIES[src.id] || null, active: ids });
   const started = Date.now();
   const result = await src.search({
     q, from: null, to: null, options, filters: [], cursor: null, pageSize: 10,
