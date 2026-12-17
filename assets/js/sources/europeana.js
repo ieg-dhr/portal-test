@@ -188,12 +188,22 @@ export const europeanaSource = {
   options: [
     { key: 'sort', label: 'Sortierung', type: 'select', default: 'relevance', choices: [['relevance', 'Relevanz'], ['bild', 'mit Vorschaubild zuerst']] },
     { key: 'reuse', label: 'Nachnutzung', type: 'select', default: 'all', choices: [['all', 'alle Lizenzen'], ['open', 'frei nachnutzbar']] },
-    { key: 'ddb', label: 'Objekte aus der DDB auch hier zeigen', type: 'checkbox', default: false, when: (o, g) => !!g.dedupe },
+    { key: 'ddb', label: 'Objekte aus der DDB auch hier zeigen', type: 'checkbox', default: false, hidden: true },
   ],
   support: {
     fields: { title: true, person: true, place: true },
     digital: 'filter',
-    duplicates: { of: 'ddb', label: 'Objekte aus der DDB', note: 'Europeana ohne die Objekte, die die DDB an Europeana liefert; sie stehen unter DDB.' },
+    duplicates: {
+      of: 'ddb',
+      option: 'ddb',
+      label: 'Objekte aus der DDB',
+      badge: 'ohne DDB-Objekte',
+      note: 'Europeana ohne die Objekte, die die DDB an Europeana liefert; sie stehen unter DDB.',
+      hiddenText: (n) => (n == null ? 'Was die DDB an Europeana liefert, steht nur unter DDB.'
+        : n === 1 ? '1 Objekt hat die DDB an Europeana geliefert. Es steht nur unter DDB.'
+          : `${formatCount(n)} Objekte hat die DDB an Europeana geliefert. Sie stehen nur unter DDB.`),
+      shownText: 'Objekte, die die DDB an Europeana liefert, werden hier mitgezeigt, obwohl sie auch unter DDB stehen.',
+    },
   },
 
   hidesDuplicates(filters = [], global = {}, options = {}) {
@@ -259,9 +269,6 @@ export const europeanaSource = {
 
     const notice = [];
     if (firstPage) {
-      const hidden = inDdb.status === 'fulfilled' ? inDdb.value?.totalResults : null;
-      if (hidden === 1) notice.push('1 Objekt, das die DDB an Europeana liefert, ist hier ausgeblendet, weil es unter DDB steht.');
-      else if (hidden > 1) notice.push(`${formatCount(hidden)} Objekte, die die DDB an Europeana liefert, sind hier ausgeblendet, weil sie unter DDB stehen.`);
       if (global.entity) {
         notice.push(`Gesucht wird nach der GND-Nummer und den Namensformen ${entityNames(global.entity, { order: 'both', max: 3 }).join(', ')}.`);
       } else {
@@ -279,6 +286,8 @@ export const europeanaSource = {
       facets: firstPage ? facetsFrom(json) : undefined,
       portalUrl: this.portalUrl(q),
       notice,
+      // Zahl der ausgeblendeten Objekte aus der DDB; die Seite zeigt sie über den Treffern.
+      hidden: firstPage && hiding ? (inDdb.status === 'fulfilled' ? inDdb.value?.totalResults ?? null : null) : undefined,
     };
   },
 };

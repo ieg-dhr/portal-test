@@ -197,12 +197,22 @@ export const dataciteSource = {
     { key: 'fach', label: 'Fach', type: 'select', default: 'geschichte', choices: [['geschichte', 'Geschichte'], ['alle', 'alle Fächer']] },
     { key: 'art', label: 'Art', type: 'select', default: 'daten', choices: [['daten', 'Datensätze und Sammlungen'], ['alle', 'alle Arten']] },
     { key: 'sort', label: 'Sortierung', type: 'select', default: 'relevance', choices: [['relevance', 'Relevanz'], ['neu', 'neueste zuerst']] },
-    { key: 'r4m', label: 'Datensätze aus RADAR4Memory auch hier zeigen', type: 'checkbox', default: false, when: (o, g) => !!g.dedupe },
+    { key: 'r4m', label: 'Datensätze aus RADAR4Memory auch hier zeigen', type: 'checkbox', default: false, hidden: true },
   ],
   support: {
     fields: { title: true, person: true },
     digital: 'all',
-    duplicates: { of: 'r4m', label: 'Datensätze aus RADAR4Memory', note: 'DataCite ohne die Datensätze von RADAR4Memory, die dort stehen.' },
+    duplicates: {
+      of: 'r4m',
+      option: 'r4m',
+      label: 'Datensätze aus RADAR4Memory',
+      badge: 'ohne RADAR4Memory',
+      note: 'DataCite ohne die Datensätze von RADAR4Memory, die dort stehen.',
+      hiddenText: (n) => (n == null ? 'Datensätze aus RADAR4Memory stehen nur unter RADAR4Memory.'
+        : n === 1 ? '1 Datensatz stammt aus RADAR4Memory. Er steht nur dort.'
+          : `${formatCount(n)} Datensätze stammen aus RADAR4Memory. Sie stehen nur dort.`),
+      shownText: 'Datensätze aus RADAR4Memory werden hier mitgezeigt, obwohl sie auch unter RADAR4Memory stehen.',
+    },
   },
 
   hidesDuplicates(filters = [], global = {}, options = {}) {
@@ -245,9 +255,6 @@ export const dataciteSource = {
     if (page === 1) {
       const scope = scopeNotice(options, filters, unrestricted.status === 'fulfilled' ? unrestricted.value : null);
       if (scope) notice.push(scope);
-      const hidden = inR4m.status === 'fulfilled' ? inR4m.value?.meta?.total : null;
-      if (hidden === 1) notice.push('1 Datensatz aus RADAR4Memory ist hier ausgeblendet, weil er unter RADAR4Memory steht.');
-      else if (hidden > 1) notice.push(`${formatCount(hidden)} Datensätze aus RADAR4Memory sind hier ausgeblendet, weil sie unter RADAR4Memory stehen.`);
       if (global.entity) notice.push(`Gesucht wird nach den Namensformen aus der GND: ${entityNames(global.entity, { order: 'natural', max: 3 }).join(', ')}.`);
       else if (dataciteTerms(q) !== String(q).replace(/\s+/g, ' ').trim()) notice.push(`Gesucht wird nach: ${dataciteTerms(q) || '–'} (Sonderzeichen entfernt).`);
     }
@@ -258,6 +265,8 @@ export const dataciteSource = {
       facets: page === 1 ? facetsFrom(json.meta) : undefined,
       apiUrl: url,
       notice,
+      // Zahl der ausgeblendeten Datensätze aus RADAR4Memory; die Seite zeigt sie über den Treffern.
+      hidden: page === 1 && hiding ? (inR4m.status === 'fulfilled' ? inR4m.value?.meta?.total ?? null : null) : undefined,
     };
   },
 };

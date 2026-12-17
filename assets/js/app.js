@@ -172,9 +172,22 @@ function buildToggles() {
     <p class="toggle-group">${esc(GROUPS[groupOf(s)])}</p>` : ''}
     <label class="toggle" data-src="${s.id}">
       <input type="checkbox" name="quellen" value="${s.id}">
-      <span>${esc(s.short)}</span>${toggleStrip(siteConfig.bestand?.sources?.[s.id])}
+      <span class="toggle-text"><span class="toggle-name">${esc(s.short)}</span>${s.support?.duplicates ? '<small class="toggle-dup" hidden></small>' : ''}</span>${toggleStrip(siteConfig.bestand?.sources?.[s.id])}
     </label>`).join('');
   updateToggleStrips();
+}
+
+/* Zusatz im Schalter, solange eine Quelle Doppeltes ausblendet („DDB ohne Archivgut“),
+   damit schon bei der Auswahl sichtbar ist, dass die beiden Quellen sich teilen. */
+function updateDupBadges() {
+  const sc = scope();
+  for (const badge of toggles.querySelectorAll('.toggle-dup')) {
+    const s = byId[badge.closest('.toggle').dataset.src];
+    const dup = state.active.has(s.id) ? dedupeOf(s, planFor(s, sc)) : null;
+    badge.hidden = !dup;
+    badge.textContent = dup?.badge || '';
+    badge.title = dup?.note || '';
+  }
 }
 
 /* Schmaler Streifen unten in jedem Quellenschalter: Bestand je Jahrzehnt von 1450
@@ -226,6 +239,7 @@ function syncForm() {
   renderEntityChip();
   for (const box of toggles.querySelectorAll('input')) box.checked = state.active.has(box.value);
   updateToggleStrips();
+  updateDupBadges();
   updateSettingsSummary();
 }
 
@@ -335,6 +349,7 @@ toggles.addEventListener('change', (event) => {
   if (box.checked) state.active.add(box.value);
   else state.active.delete(box.value);
   if (state.focus && !state.active.has(state.focus)) state.focus = null;
+  updateDupBadges();
   if (!state.searched) { refreshTimeline(); return; }
   writeUrl(false);
   if (box.checked) {
@@ -468,7 +483,7 @@ function dedupeOf(s, plan = planFor(s, scope())) {
   const of = plan.global.dedupe;
   if (!of) return null;
   if (s.hidesDuplicates && !s.hidesDuplicates(state.filters[s.id] || [], plan.global, state.options[s.id] || {})) return null;
-  return { of, label: s.support.duplicates.label, note: s.support.duplicates.note };
+  return { ...s.support.duplicates, of };
 }
 
 /** Satz für die Zeitleiste, wenn eine Spur ohne Doppeltes zählt. */
@@ -673,6 +688,7 @@ async function runSource(id, append) {
         statusLabel: result.statusLabel || '',
         emptyText: result.emptyText ?? null,
         portalUrl: result.portalUrl || '',
+        hidden: result.hidden,
         mode: result.status || 'ok',
       });
       result.totalPromise?.then((total) => {
@@ -731,21 +747,39 @@ function ledgerCount(run) {
   return { text: `${run.totalApprox ? '≥ ' : ''}${formatCount(run.total)}`, value: run.total };
 }
 
+/** Ausgeblendete Treffer einer Quelle, die eine andere Quelle zeigt (für Balken und Zeile darunter). */
+function hiddenDup(s, run) {
+  if (run?.status !== 'done' || run.mode !== 'ok' || !(run.hidden > 0)) return null;
+  const dup = dedupeOf(s);
+  return dup && state.active.has(dup.of) ? { of: dup.of, n: run.hidden } : null;
+}
+
 function renderLedger() {
   const active = activeSources();
-  const rows = active.map((s) => ({ s, run: state.runs[s.id], count: ledgerCount(state.runs[s.id]) }));
-  const max = Math.max(1, ...rows.map((r) => r.count.value || 0));
+  const rows = active.map((s) => {
+    const run = state.runs[s.id];
+    const count = ledgerCount(run);
+    return { s, run, count, dup: count.value != null ? hiddenDup(s, run) : null };
+  });
+  const max = Math.max(1, ...rows.map((r) => (r.count.value || 0) + (r.dup?.n || 0)));
   const scale = (v) => (v ? Math.max(0.03, Math.log10(v + 1) / Math.log10(max + 1)) : 0);
-  ledgerEl.innerHTML = rows.map(({ s, run, count }, i) => `${startsGroup(active, i) ? `
+  // Der ausgeblendete Teil verlängert den Balken schraffiert in der Farbe der Quelle,
+  // unter der er steht; die Zeile darunter springt dorthin.
+  const dupFill = ({ count, dup }) => (dup
+    ? `<span class="ledger-dup-fill" style="--w:${scale(count.value + dup.n) - scale(count.value)};--d:var(--c-${dup.of})"></span>`
+    : '');
+  ledgerEl.innerHTML = rows.map(({ s, run, count, dup }, i) => `${startsGroup(active, i) ? `
     <li class="ledger-group">${esc(GROUPS[groupOf(s)])}</li>` : ''}
-    <li class="ledger-row${count.value === 0 ? ' is-zero' : ''}${state.focus === s.id ? ' is-focus' : ''}" data-src="${s.id}" data-status="${run?.status || 'loading'}">
+    <li class="ledger-row${count.value === 0 ? ' is-zero' : ''}${state.focus === s.id ? ' is-focus' : ''}${dup ? ' has-dup' : ''}" data-src="${s.id}" data-status="${run?.status || 'loading'}">
       <a href="#src-${s.id}"${state.focus === s.id ? ' aria-current="true"' : ''} title="${state.focus === s.id ? 'Wieder alle Quellen zeigen' : `Nur ${esc(s.name)} zeigen`}">
         <span class="ledger-name">${esc(s.short)}</span>
         <span class="ledger-count">${esc(count.text)}</span>
-        <span class="ledger-bar" aria-hidden="true"><span style="--w:${scale(count.value)}"></span></span>
-      </a>
+        <span class="ledger-bar" aria-hidden="true"><span style="--w:${scale(count.value)}"></span>${dupFill({ count, dup })}</span>
+      </a>${dup ? `
+      <button type="button" class="ledger-dup" data-goto="${dup.of}" title="Diese Treffer stehen unter ${esc(byId[dup.of].name)}. Zum Abschnitt springen">+ ${formatCount(dup.n)} unter ${esc(byId[dup.of].short)}</button>` : ''}
     </li>`).join('');
   applyFocus();
+  updateDupBadges();
   timeline.refresh();
 }
 
@@ -804,7 +838,27 @@ function setFocus(id) {
   if (top < 0 || top > window.innerHeight * 0.6) (state.focus ? focusBar : target).scrollIntoView({ block: 'start' });
 }
 
+/** Zum Abschnitt einer Quelle springen, etwa von „+ 6.509 unter DDB“ aus. */
+function gotoSource(id) {
+  if (!state.active.has(id)) return;
+  let el = document.getElementById(`src-${id}`);
+  if ((state.focus && state.focus !== id) || !el || el.hidden) {
+    setFocus(id);
+    el = document.getElementById(`src-${id}`);
+  } else {
+    el.scrollIntoView({ block: 'start' });
+  }
+  if (!el) return;
+  $(`#h-${id}`, el)?.focus({ preventScroll: true });
+  el.classList.remove('is-target');
+  void el.offsetWidth; // Hervorhebung bei erneutem Sprung neu starten
+  el.classList.add('is-target');
+  setTimeout(() => el.classList.remove('is-target'), 1600);
+}
+
 ledgerEl.addEventListener('click', (event) => {
+  const goto = event.target.closest('[data-goto]');
+  if (goto) { gotoSource(goto.dataset.goto); return; }
   const link = event.target.closest('.ledger-row a');
   if (!link) return;
   event.preventDefault();
@@ -838,6 +892,7 @@ function layoutResults() {
       el.setAttribute('aria-labelledby', `h-${id}`);
       el.innerHTML = `
         <header class="source-head"></header>
+        <div class="source-dup"></div>
         <div class="source-controls"></div>
         <div class="source-body" aria-live="polite"></div>
         <ol class="hits"></ol>
@@ -861,6 +916,8 @@ function headCountText(run) {
   return run.totalNote ? `${n} (${run.totalNote})` : n;
 }
 
+let dupFocus = null;
+
 function renderSection(id, { focusNew = false } = {}) {
   const el = document.getElementById(`src-${id}`);
   if (!el) return;
@@ -871,13 +928,24 @@ function renderSection(id, { focusNew = false } = {}) {
   // Kopf
   const portalLabel = { europeana: 'Bei Europeana öffnen', apd: 'Im Archivportal-D öffnen', ckg: 'SPARQL-Endpunkt öffnen', correspsearch: 'In correspSearch öffnen', ddb: 'In der DDB öffnen', friver: 'In den Friedensverträgen öffnen', kalliope: 'In Kalliope öffnen', r4m: 'In RADAR4Memory öffnen', rijks: 'Beim Rijksmuseum öffnen', zp: 'Im Zeitungsportal öffnen', ego: 'In EGO öffnen', eured: 'Volltextsuche der Edition öffnen', datacite: 'In DataCite Commons öffnen' }[id] || 'Im Portal öffnen';
   $('.source-head', el).innerHTML = `
-    <h2 id="h-${id}">${esc(src.name)}</h2>
+    <h2 id="h-${id}" tabindex="-1">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>
     <p class="source-links">
       <a href="${esc(safeUrl(run?.portalUrl) || src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
       ${run?.apiUrl ? `<a href="${esc(run.apiUrl)}" target="_blank" rel="noopener">${esc(run.apiUrlLabel || 'API-Anfrage')}</a>` : ''}
       ${run?.apiQuery ? `<button type="button" class="linklike" data-action="copy-query">${esc(run.apiQueryLabel)}</button>` : ''}
     </p>`;
+
+  // Geteilter Bestand mit einer anderen ausgewählten Quelle; ein Knopf darin behält den Fokus.
+  const dupEl = $('.source-dup', el);
+  const focused = dupEl.contains(document.activeElement) ? document.activeElement.dataset.action : null;
+  setHtml(dupEl, renderDupBar(src, run));
+  if (dupFocus === id) {
+    dupFocus = null;
+    $('button', dupEl)?.focus({ preventScroll: true });
+  } else if (focused && !dupEl.contains(document.activeElement)) {
+    $(`[data-action="${focused}"]`, dupEl)?.focus({ preventScroll: true });
+  }
 
   // Optionen, aktive Filter, Facetten
   $('.source-controls', el).innerHTML = renderControls(src, run);
@@ -915,7 +983,7 @@ function renderControls(src, run) {
   // Quellen, die nur ins Portal verlinken, brauchen keine Bedienelemente.
   if (run?.mode === 'linkout' || run?.mode === 'skip') return '';
   const global = planFor(src, scope()).global;
-  const opts = (src.options || []).filter((o) => !o.when || o.when(state.options[src.id], global)).map((o) => {
+  const opts = (src.options || []).filter((o) => !o.hidden && (!o.when || o.when(state.options[src.id], global))).map((o) => {
     const value = state.options[src.id][o.key];
     if (o.type === 'checkbox') {
       return `<label class="opt"><input type="checkbox" data-option="${o.key}" ${value ? 'checked' : ''}> ${esc(o.label)}</label>`;
@@ -992,6 +1060,35 @@ function renderBody(src, run) {
   return html;
 }
 
+/**
+ * Hinweis unter der Trefferzahl, wenn sich zwei ausgewählte Quellen Bestand teilen:
+ * wie viel hier ausgeblendet ist und wo es steht, mit „Hier auch zeigen“; ist es
+ * eingeblendet, „Wieder ausblenden“.
+ */
+function renderDupBar(src, run) {
+  const def = src.support?.duplicates;
+  if (!def?.option || !run || run.status === 'error' || (run.status === 'done' && run.mode !== 'ok')) return '';
+  const plan = planFor(src, scope());
+  if (!plan.global.dedupe) return '';
+  const other = byId[def.of];
+  const help = siteConfig.help ? `<a href="${esc(siteConfig.help)}#doppelte-treffer">Wie hängen die Quellen zusammen?</a>` : '';
+  const swatch = `<span class="dup-swatch" aria-hidden="true"></span>`;
+  if (state.options[src.id]?.[def.option]) {
+    return `<div class="dup-bar is-shown" style="--d:var(--c-${def.of})">
+      <p>${swatch}${esc(def.shownText)}</p>
+      <p class="dup-actions"><button type="button" data-action="dup-hide">Wieder ausblenden</button>${help}</p>
+    </div>`;
+  }
+  const dup = dedupeOf(src, plan);
+  // Während der Suche ohne Zahl, damit der Hinweis stehen bleibt; nichts ausgeblendet: kein Hinweis.
+  const hidden = run.status === 'loading' ? null : run.hidden;
+  if (!dup || hidden === 0 || hidden === undefined) return '';
+  return `<div class="dup-bar" style="--d:var(--c-${def.of})">
+    <p>${swatch}${esc(def.hiddenText(hidden))}</p>
+    <p class="dup-actions"><button type="button" data-action="dup-show">Hier auch zeigen</button><button type="button" class="linklike" data-action="dup-goto" data-of="${def.of}">Zum Abschnitt ${esc(other.short)}</button>${help}</p>
+  </div>`;
+}
+
 function renderHit(item) {
   const href = safeUrl(item.url);
   const link = (inner) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>` : inner);
@@ -1027,6 +1124,16 @@ sectionsEl.addEventListener('click', async (event) => {
   if (action === 'more') runSource(id, true);
   if (action === 'retry') runSource(id, false);
   if (action === 'choose-entity') selectEntity({ id: target.dataset.gnd, name: target.dataset.name });
+  if (action === 'dup-goto') gotoSource(target.dataset.of);
+  if (action === 'dup-show' || action === 'dup-hide') {
+    const option = byId[id].support?.duplicates?.option;
+    if (!option) return;
+    state.options[id][option] = action === 'dup-show';
+    dupFocus = id;
+    writeUrl(false);
+    runSource(id, false);
+    refreshTimeline();
+  }
   if (action === 'filter') {
     const field = target.dataset.field;
     // Facetten mit single: true erlauben nur einen Wert (z. B. eine Schreibweise statt des Suchworts).

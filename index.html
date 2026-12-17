@@ -113,7 +113,7 @@ layout: default
   <p>Die Suche braucht JavaScript, weil sie die Schnittstellen der Portale direkt aus dem Browser abfragt.</p>
 </noscript>
 
-<script id="site-config" type="application/json">{"page_size": {{ site.quellensuche.page_size | default: 10 }}, "sources": {{ site.data.sources | jsonify }}, "bestand": {{ site.data.bestand | jsonify }}}</script>
+<script id="site-config" type="application/json">{"page_size": {{ site.quellensuche.page_size | default: 10 }}, "help": {{ '/hilfe/' | relative_url | jsonify }}, "sources": {{ site.data.sources | jsonify }}, "bestand": {{ site.data.bestand | jsonify }}}</script>
 {%- comment %}
   Versionskennung je Build. GitHub Pages lässt Browser Dateien zehn Minuten
   zwischenspeichern; ohne Kennung kann ein Browser nach einer Veröffentlichung

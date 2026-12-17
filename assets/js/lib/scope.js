@@ -5,10 +5,14 @@
 //   support: {
 //     fields:  { title: true, person: true, place: true },  // fehlt ein Feld: Suche überall
 //     digital: 'filter' | 'all',                            // 'all': alles ist digitalisiert
-//     duplicates: { of: 'apd', label: 'Archivgut' },        // Teil des Bestands, den eine andere
+//     duplicates: { of: 'apd', option: 'archiv', … },       // Teil des Bestands, den eine andere
 //   }                                                       // Quelle ebenfalls zeigt
 // Ist die andere Quelle ausgewählt, bekommt der Adapter global.dedupe = 'apd'
-// und blendet diesen Teil aus (sofern die Nutzerin ihn nicht wieder einblendet).
+// und blendet diesen Teil aus (sofern die Nutzerin ihn nicht mit „Hier auch zeigen“,
+// also der Option `option`, wieder einblendet). Die Zahl des Ausgeblendeten gibt der
+// Adapter als `hidden` zurück; die Seite zeigt sie im Abschnitt (Text aus
+// `hiddenText(n)` bzw. `shownText`), als schraffierte Verlängerung in „Treffer je
+// Quelle“ und als Zusatz `badge` im Quellenschalter („ohne Archivgut“).
 // Hier wird je Quelle entschieden, was der Adapter bekommt und welche Hinweise
 // die Seite dazu anzeigt. So verhalten sich alle Quellen gleich.
 

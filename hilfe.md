@@ -79,15 +79,54 @@ Unter der Überschrift jeder Quelle stehen Facetten wie Sparte, Zeitung oder Dat
 
 Die Kästchen unter dem Suchfeld schalten Quellen ein und aus, „alle“ und „keine“ alle auf einmal. Unter „Forschungsdaten“ stehen RADAR4Memory und DataCite: Sie liefern keine Quellen im engeren Sinn, sondern veröffentlichte Daten aus historischer Forschung, etwa Datenbanken, Register, Transkriptionen oder Interviews. In der Trefferübersicht und bei den Ergebnissen stehen sie ebenfalls als eigene Gruppe am Ende.
 
-DataCite verzeichnet Forschungsdaten aller Fächer. Voreingestellt sind deshalb „Fach: Geschichte“ und „Art: Datensätze und Sammlungen“; beides lässt sich im Abschnitt umstellen, und ein Hinweis nennt, wie viele Einträge es ohne die Eingrenzung wären. Das Jahr bei einem Treffer ist das der Veröffentlichung; „behandelt 1520–1790“ steht dabei, wenn der Titel einen Zeitraum nennt. Datensätze aus RADAR4Memory blendet DataCite aus, solange RADAR4Memory mitsucht. Nach einer Suche wirkt das sofort: Eine abgewählte Quelle verschwindet, eine hinzugenommene wird nachgeladen, die übrigen Ergebnisse bleiben stehen. Auf schmalen Bildschirmen stehen die Eingrenzungen nach einer Suche hinter der Zeile „Eingrenzen“, die sie zusammenfasst; ein Tipp darauf klappt sie auf.
+DataCite verzeichnet Forschungsdaten aller Fächer. Voreingestellt sind deshalb „Fach: Geschichte“ und „Art: Datensätze und Sammlungen“; beides lässt sich im Abschnitt umstellen, und ein Hinweis nennt, wie viele Einträge es ohne die Eingrenzung wären. Das Jahr bei einem Treffer ist das der Veröffentlichung; „behandelt 1520–1790“ steht dabei, wenn der Titel einen Zeitraum nennt. Datensätze aus RADAR4Memory blendet DataCite aus, solange RADAR4Memory mitsucht (siehe [Doppelte Treffer](#doppelte-treffer)). Nach einer Suche wirkt das sofort: Eine abgewählte Quelle verschwindet, eine hinzugenommene wird nachgeladen, die übrigen Ergebnisse bleiben stehen. Auf schmalen Bildschirmen stehen die Eingrenzungen nach einer Suche hinter der Zeile „Eingrenzen“, die sie zusammenfasst; ein Tipp darauf klappt sie auf.
 
 ## Eine Quelle allein ansehen
 
 Ein Klick auf eine Quelle unter „Treffer je Quelle“ zeigt nur deren Abschnitt; ein zweiter Klick oder „Alle Quellen zeigen“ zeigt wieder alle. Die übrigen Quellen werden dabei nicht neu abgefragt. Quellen ohne Treffer erscheinen nicht als eigener Abschnitt, sondern in einer Zeile am Ende („Keine Treffer in …“); auch von dort lässt sich ihr Abschnitt mit den Einstellungen der Quelle öffnen. In der Zeitleiste behalten sie ihre Zeile mit „keine Treffer“.
 
-Die DDB enthält auch das Archivgut des Archivportals-D. Sind beide Quellen ausgewählt, zeigt die DDB es nicht noch einmal: Archivalien stehen dann nur unter Archivportal-D, und der Abschnitt DDB nennt die Zahl der ausgeblendeten Treffer. Mit „Archivgut auch hier zeigen“ im Abschnitt DDB erscheinen sie dort wieder. Ohne Archivportal-D zeigt die DDB ihren ganzen Bestand. Die Zeitleiste zählt die DDB entsprechend ohne Archivgut.
+## Doppelte Treffer {#doppelte-treffer}
 
-Ebenso enthält Europeana die Objekte, die die DDB weiterliefert. Sucht die DDB mit, zeigt Europeana nur, was nicht aus der DDB kommt, und nennt die Zahl der ausgeblendeten Objekte. Mit „Objekte aus der DDB auch hier zeigen“ im Abschnitt Europeana erscheinen sie dort wieder.
+Einige Quellen sind ineinander enthalten: Das Archivportal-D ist der Archivteil der DDB, die DDB gibt ihre Objekte an Europeana weiter, und die Datensätze aus RADAR4Memory erhalten ihre DOI über DataCite. Damit dasselbe Objekt nicht zweimal erscheint, gilt eine Regel: **Jedes Objekt steht dort, wo es der Einrichtung, die es liefert, am nächsten ist.**
+
+<figure class="dup-chain" aria-labelledby="dup-chain-cap">
+  <div class="dup-chain-grid">
+    <span class="dup-from">Archive</span>
+    <span class="dup-cell is-home" data-src="apd">Archivportal-D<span class="visually-hidden">: steht hier</span></span>
+    <span class="dup-cell" data-src="ddb">DDB<span class="visually-hidden">: ausgeblendet, solange Archivportal-D mitsucht</span></span>
+    <span class="dup-cell" data-src="europeana">Europeana<span class="visually-hidden">: ausgeblendet, solange die DDB mitsucht</span></span>
+    <span class="dup-from">Bibliotheken, Museen, Mediatheken und andere Einrichtungen in Deutschland</span>
+    <span class="dup-gap"></span>
+    <span class="dup-cell is-home" data-src="ddb">DDB<span class="visually-hidden">: steht hier</span></span>
+    <span class="dup-cell" data-src="europeana">Europeana<span class="visually-hidden">: ausgeblendet, solange die DDB mitsucht</span></span>
+    <span class="dup-from">Einrichtungen in anderen Ländern</span>
+    <span class="dup-gap"></span>
+    <span class="dup-gap"></span>
+    <span class="dup-cell is-home" data-src="europeana">Europeana<span class="visually-hidden">: steht hier</span></span>
+  </div>
+  <div class="dup-chain-grid is-data">
+    <span class="dup-from">Forschungsdaten aus RADAR4Memory</span>
+    <span class="dup-cell is-home" data-src="r4m">RADAR4Memory<span class="visually-hidden">: steht hier</span></span>
+    <span class="dup-cell" data-src="datacite">DataCite<span class="visually-hidden">: ausgeblendet, solange RADAR4Memory mitsucht</span></span>
+    <span class="dup-from">Forschungsdaten aus anderen Repositorien</span>
+    <span class="dup-gap"></span>
+    <span class="dup-cell is-home" data-src="datacite">DataCite<span class="visually-hidden">: steht hier</span></span>
+  </div>
+  <figcaption id="dup-chain-cap">
+    <span class="dup-key"><span class="dup-cell is-home" aria-hidden="true"></span> Hier steht das Objekt.</span>
+    <span class="dup-key"><span class="dup-cell" aria-hidden="true"></span> Hier ausgeblendet, solange die Quelle links davon mitsucht.</span>
+  </figcaption>
+</figure>
+
+Sind zwei solche Quellen ausgewählt, blendet die rechte den gemeinsamen Teil aus. Das zeigt die Seite an drei Stellen:
+
+- **Bei der Quellenauswahl** steht im Schalter ein Zusatz, etwa „DDB ohne Archivgut“ oder „Europeana ohne DDB-Objekte“. Er erscheint, sobald beide Quellen ausgewählt sind.
+- **Unter „Treffer je Quelle“** verlängert sich der Balken schraffiert, in der Farbe der Quelle, unter der die ausgeblendeten Treffer stehen; darunter steht ihre Zahl, etwa „+ 6.509 unter DDB“. Ein Klick darauf springt zu dieser Quelle.
+- **Im Abschnitt der Quelle** nennt unter der Trefferzahl ein Hinweis, wie viele Treffer ausgeblendet sind und wo sie stehen. „Hier auch zeigen“ nimmt sie in diese Quelle wieder auf; sie erscheinen dann doppelt, und „Wieder ausblenden“ macht das rückgängig. „Zum Abschnitt …“ springt zur anderen Quelle.
+
+Ist nur eine der beiden Quellen ausgewählt, zeigt sie ihren ganzen Bestand. Auch ein Filter auf eine Sparte der DDB oder bei Europeana auf „geliefert über“ hebt das Ausblenden auf. Die Zeitleiste zählt jede Quelle so, wie sie gerade gezeigt wird, also ohne den ausgeblendeten Teil.
+
+Ausgeblendet wird nur zwischen benachbarten Quellen: Europeana blendet aus, was über die DDB kommt, solange die DDB mitsucht. Archivgut, das über die DDB auch zu Europeana gelangt, kann daher doppelt erscheinen, wenn Archivportal-D und Europeana ohne die DDB suchen.
 
 ## Ergebnisse weiterverwenden
 

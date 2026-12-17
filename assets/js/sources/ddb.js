@@ -70,12 +70,25 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
     dateSupport: 'full',
     dateBasis: 'Anfangsdatum',
     options: archiveOnly ? [] : [
-      { key: 'archiv', label: 'Archivgut auch hier zeigen', type: 'checkbox', default: false, when: (o, g) => !!g.dedupe },
+      // Kein Kästchen: Der Hinweis über den Treffern schaltet die Option („Hier auch zeigen“).
+      { key: 'archiv', label: 'Archivgut auch hier zeigen', type: 'checkbox', default: false, hidden: true },
     ],
     support: {
       fields: { title: true, person: true, place: true },
       digital: 'filter',
-      ...(archiveOnly ? {} : { duplicates: { of: 'apd', label: 'Archivgut' } }),
+      ...(archiveOnly ? {} : {
+        duplicates: {
+          of: 'apd',
+          option: 'archiv',
+          label: 'Archivgut',
+          badge: 'ohne Archivgut',
+          note: 'DDB ohne das Archivgut, das unter Archivportal-D steht.',
+          hiddenText: (n) => (n == null ? 'Archivgut steht nur unter Archivportal-D.'
+            : n === 1 ? '1 Treffer aus einem Archiv steht nur unter Archivportal-D.'
+              : `${new Intl.NumberFormat('de-DE').format(n)} Treffer aus Archiven stehen nur unter Archivportal-D.`),
+          shownText: 'Archivgut wird hier mitgezeigt, obwohl es auch unter Archivportal-D steht.',
+        },
+      }),
     },
 
     /**
@@ -184,13 +197,8 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
           .filter((f) => f.values.length > 1 || filters.some((x) => x.field === f.field))
         : undefined;
 
-      let notice;
-      if (hiding && start === 0) {
-        const hidden = json.facet_counts?.facet_queries?.hidden;
-        if (hidden == null) notice = 'Archivgut ist hier ausgeblendet, weil es unter Archivportal-D steht.';
-        else if (hidden === 1) notice = '1 Treffer aus einem Archiv ist hier ausgeblendet, weil er unter Archivportal-D steht.';
-        else if (hidden > 1) notice = `${new Intl.NumberFormat('de-DE').format(hidden)} Treffer aus Archiven sind hier ausgeblendet, weil sie unter Archivportal-D stehen.`;
-      }
+      // Zahl der ausgeblendeten Archivalien; die Seite zeigt sie über den Treffern.
+      const hidden = hiding && start === 0 ? json.facet_counts?.facet_queries?.hidden ?? null : undefined;
 
       const next = start + docs.length;
       return {
@@ -199,7 +207,7 @@ function makeDdbSource({ id, name, short, description, homepage, itemBase, porta
         facets,
         cursor: next < total && docs.length ? { start: next } : null,
         apiUrl: url,
-        notice,
+        hidden,
       };
     },
   };

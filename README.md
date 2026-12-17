@@ -111,8 +111,15 @@ export const beispielSource = {
   support: {                            // was von den gemeinsamen Eingrenzungen umgesetzt wird
     fields: { title: true, person: true },          // fehlende Felder: Suche überall, mit Hinweis
     digital: 'filter',                             // 'filter' | 'all' (alles digitalisiert)
-    duplicates: { of: 'apd', label: 'Archivgut' }, // optional: Teil des Bestands, den eine andere Quelle auch zeigt
-                                                   // (note: eigener Satz für die Zeitleiste)
+    duplicates: {                                  // optional: Teil des Bestands, den eine andere Quelle auch zeigt
+      of: 'apd',                                   // id der anderen Quelle
+      option: 'archiv',                            // Option (hidden: true), die „Hier auch zeigen“ schaltet
+      label: 'Archivgut',
+      badge: 'ohne Archivgut',                     // Zusatz im Quellenschalter
+      note: 'DDB ohne das Archivgut, …',           // Satz für die Zeitleiste und Hinweis am Zusatz
+      hiddenText: (n) => `${n} Treffer …`,         // Hinweis im Abschnitt; n ist null, wenn nicht gezählt
+      shownText: 'Archivgut wird hier mitgezeigt, …',
+    },
   },
 
   async search({ q, from, to, options, filters, cursor, pageSize, signal, config, global }) {
@@ -120,7 +127,8 @@ export const beispielSource = {
     // zugeschnitten (siehe assets/js/lib/scope.js); entity ist ein GND-Datensatz oder null
     // (Namensformen über entityNames() aus assets/js/lib/gnd.js). dedupe ist die id der
     // Quelle aus support.duplicates, wenn sie mitsucht: Dann soll der Adapter diesen Teil
-    // ausblenden; hidesDuplicates(filters, global, options) sagt der Seite, ob er es tut.
+    // ausblenden, hidesDuplicates(filters, global, options) sagt der Seite, ob er es tut, und
+    // `hidden` im Ergebnis nennt die Zahl des Ausgeblendeten (siehe Hilfe, „Doppelte Treffer“).
     // cursor ist beim ersten Aufruf null, danach der zuletzt zurückgegebene Wert
     return {
       total: 123,                       // Trefferzahl oder null
@@ -128,6 +136,7 @@ export const beispielSource = {
       cursor: { page: 2 },              // null, wenn es keine weiteren Treffer gibt
       facets: [{ field, label, values: [{ value, label, count }] }],
       apiUrl: 'https://…',              // Link „API-Anfrage“
+      hidden: 6509,                     // nur mit duplicates: ausgeblendete Treffer (null: nicht gezählt)
     };
   },
 };
