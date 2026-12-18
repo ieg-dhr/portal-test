@@ -419,7 +419,10 @@ legend {
 }
 .toggle-dup[hidden] { display: none; }
 
-/* Zusammenfassung der Eingrenzungen (nur schmale Bildschirme nach einer Suche) */
+/* Zusammenfassung der Eingrenzungen: Nach einer Suche stehen die Einstellungen
+   hinter dieser Zeile, damit die Treffer gleich sichtbar sind. */
+.has-results .settings-toggle { display: flex; }
+.has-results .search:not(.settings-open) .search-settings { display: none; }
 .settings-toggle {
   display: none;
   align-items: baseline;
@@ -668,6 +671,21 @@ legend {
 .tl-legend-title { color: var(--ink); font-weight: 600; }
 .tl-legend-item { display: inline-flex; align-items: center; gap: 0.45rem; font-variant-numeric: lining-nums; }
 .tl-legend-bar { display: inline-block; width: 1.8rem; background: var(--rule-strong); }
+/* Nach einer Suche: Zeitleiste ein- und ausklappen */
+.tl-toggle-wrap { margin: 0; }
+.tl-toggle {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.tl-toggle:hover { border-color: var(--ink); }
+.timeline.is-collapsed .tl-body,
+.timeline.is-collapsed .tl-actions { display: none; }
 
 .tl-grid {
   display: grid;
@@ -706,6 +724,19 @@ legend {
 .tl-share > span { display: block; height: 100%; background: var(--c); }
 /* Startseite: nicht ausgewählte Quellen blass, wie in der Quellenauswahl */
 .tl-labels > div.is-off { color: var(--ink-2); border-left-color: color-mix(in srgb, var(--c) 45%, var(--paper)); }
+/* Nach einer Suche: Quelle ohne Treffer als schmale Zeile */
+.tl-labels > div.is-thin,
+.tl-info > div.is-thin {
+  height: var(--thin-h);
+  margin-bottom: var(--thin-gap);
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.tl-labels > div.is-thin small,
+.tl-info > div.is-thin small { display: none; }
+.tl-info > div.is-thin .tl-main { font-weight: 400; }
 .tl-info > div.is-off { color: var(--ink-2); }
 .tl-off { opacity: 0.4; }
 
@@ -1222,8 +1253,6 @@ mark {
   .source-head { grid-template-columns: 1fr; }
   .source-links { grid-column: 1; grid-row: auto; justify-content: flex-start; }
   .intro-sources li { grid-template-columns: 1fr; }
-  .has-results .settings-toggle { display: flex; }
-  .has-results .search:not(.settings-open) .search-settings { display: none; }
   .has-results .narrow legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .focus-bar { scroll-margin-top: 4rem; }
   .tl-grid { grid-template-columns: 6.6rem minmax(0, 1fr) 7rem; gap: 0 0.5rem; }

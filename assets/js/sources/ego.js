@@ -138,6 +138,9 @@ export const egoSource = {
   homepage: `${BASE}/`,
   dateSupport: 'partial',
   dateBasis: 'behandelte Zeit',
+  // Ein Beitrag zählt in jedem Jahrzehnt, das er behandelt: Jahrzehnte lassen sich
+  // nicht zu größeren Abschnitten zusammenzählen, die Zeitleiste fragt dafür eigens.
+  histogramAdditive: false,
   // Feldsuche gibt es nicht; alle Inhalte sind online.
   support: { fields: {}, digital: 'all' },
   options: [

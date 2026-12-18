@@ -15,17 +15,30 @@
 // verwechselt wird.
 //
 // Ablauf je Suche:
-//   1. Übersicht in 50-Jahres-Schritten (500–2049) je Quelle mit Zählung
+//   1. Übersicht je Quelle mit Zählung: ein Abschnitt 500–1449, danach Jahrzehnte
+//      bis 2049
 //   2. Ansichtsfenster: Spanne, in der 96 % der datierten Treffer liegen
-//   3. Feinzählung im Fenster; Schrittweite passt sich der Breite an
+//   3. Ansicht im Fenster in Jahrzehnten (oder 50, 100 Jahren). Zählt eine Quelle
+//      jeden Treffer in genau einem Abschnitt, wird die Ansicht aus der Übersicht
+//      zusammengezählt, ohne neue Anfrage. Feinere Schritte (1, 2, 5, 25 Jahre)
+//      erst nach „Auf Zeitraum vergrößern“; dann wird eigens gezählt.
 // Die Zählung ignoriert den gewählten Zeitraum, damit man ihn erweitern kann.
+//
+// Nach einer Suche ist die Zeitleiste zunächst eingeklappt und zählt erst, wenn
+// sie aufgeklappt wird; die Wahl gilt dann für weitere Suchen auf der Seite.
+// Quellen ohne Treffer stehen dort als schmale Zeile an ihrem Platz.
 
 import { esc, formatCount } from './lib/util.js';
 
-const OVERVIEW = [];
-for (let y = 500; y < 2050; y += 50) OVERVIEW.push([y, y + 49]);
+const DECADE_START = 1450;
+const OVERVIEW_END = 2049;
+const OVERVIEW = [[500, DECADE_START - 1]];
+for (let y = DECADE_START; y <= OVERVIEW_END; y += 10) OVERVIEW.push([y, y + 9]);
 const STEPS = [1, 2, 5, 10, 25, 50, 100];
+const THIN_H = 14;         // Zeile einer Quelle ohne Treffer (nach einer Suche)
+const THIN_GAP = 4;
 export const DEFAULT_NOTE = 'Treffer je Zeitabschnitt als Balken, blass dahinter der Bestand der Quelle. Ziehen oder Klicken setzt den Zeitraum der Suche.';
+const COLLAPSED_NOTE = 'Treffer je Zeitabschnitt für jede Quelle; dort lässt sich auch ein Zeitraum wählen.';
 const LANE_H = 34;
 const LANE_GAP = 10;
 const AXIS_H = 22;
@@ -129,6 +142,32 @@ const datedOf = (d) => d.dated ?? sum(d.counts) + d.before + d.after;
 const outsideOf = (d) => d.outside ?? d.before + d.after;
 
 /**
+ * Ansicht aus der Übersicht zusammenzählen, ohne neue Anfrage. Nur für Quellen, die
+ * jeden Treffer in genau einem Abschnitt zählen, und nur für Abschnitte aus ganzen
+ * Jahrzehnten ab 1450; sonst null (dann wird eigens gezählt).
+ */
+export function deriveFromOverview(ov, list) {
+  if (!ov || ov.counts?.length !== OVERVIEW.length || !list.length) return null;
+  const a0 = list[0][0];
+  const b1 = list.at(-1)[1];
+  if (a0 < DECADE_START || b1 > OVERVIEW_END) return null;
+  if (!list.every(([a, b]) => a % 10 === 0 && (b + 1) % 10 === 0)) return null;
+  const decade = (y) => ov.counts[1 + (y - DECADE_START) / 10] || 0;
+  const counts = list.map(([a, b]) => {
+    let n = 0;
+    for (let y = a; y <= b; y += 10) n += decade(y);
+    return n;
+  });
+  let before = (ov.before || 0) + ov.counts[0];
+  for (let y = DECADE_START; y < a0; y += 10) before += decade(y);
+  let after = ov.after || 0;
+  for (let y = b1 + 1; y <= OVERVIEW_END; y += 10) after += decade(y);
+  const out = { counts, before, after, total: ov.total, outside: before + after };
+  if (ov.dated != null) out.dated = ov.dated;
+  return out;
+}
+
+/**
  * Spuren (lanes): { id, short, basis, bestand, key, histogram, status, reason }
  *   basis      wonach die Quelle datiert (Anfangsdatum, Erscheinungsdatum …)
  *   bestand    Eintrag aus bestand.json: Hintergrund, Umfang, Kernzeitraum
@@ -142,6 +181,7 @@ export function createTimeline({ root, onSelect }) {
     <div class="tl-head">
       <h2 id="tl-heading">Zeitleiste</h2>
       <p class="tl-note">${DEFAULT_NOTE}</p>
+      <p class="tl-toggle-wrap" hidden><button type="button" class="tl-toggle" aria-expanded="true" aria-controls="tl-body">Zeitleiste ausblenden</button></p>
       <p class="tl-actions">
         <button type="button" class="linklike" data-tl="zoom">Auf Zeitraum vergrößern</button>
         <button type="button" class="linklike" data-tl="overview">Gesamte Zeitspanne zeigen</button>
@@ -152,6 +192,7 @@ export function createTimeline({ root, onSelect }) {
         ${SIZE_STEPS.map((s) => `<span class="tl-legend-item"><span class="tl-legend-bar" style="height:${s.height}px"></span>${s.label}</span>`).join('')}
       </p>
     </div>
+    <div class="tl-body" id="tl-body">
     <div class="tl-grid">
       <div class="tl-labels" aria-hidden="true"></div>
       <div class="tl-plot" tabindex="0" role="group" aria-labelledby="tl-heading" aria-describedby="tl-help">
@@ -167,7 +208,8 @@ export function createTimeline({ root, onSelect }) {
         <tbody></tbody>
       </table>
     </details>
-    <p id="tl-help" class="visually-hidden">Pfeiltasten wählen einen Zeitabschnitt, Umschalttaste und Pfeiltaste erweitern die Auswahl, die Eingabetaste übernimmt sie als Zeitraum der Suche.</p>`;
+    <p id="tl-help" class="visually-hidden">Pfeiltasten wählen einen Zeitabschnitt, Umschalttaste und Pfeiltaste erweitern die Auswahl, die Eingabetaste übernimmt sie als Zeitraum der Suche.</p>
+    </div>`;
 
   const labelsEl = root.querySelector('.tl-labels');
   const infoEl = root.querySelector('.tl-info');
@@ -178,7 +220,13 @@ export function createTimeline({ root, onSelect }) {
   const numbersBody = numbers.querySelector('tbody');
   const noteEl = root.querySelector('.tl-note');
   const legendEl = root.querySelector('.tl-legend');
+  const toggleWrap = root.querySelector('.tl-toggle-wrap');
+  const toggleBtn = toggleWrap.querySelector('button');
   let steps = STEPS;      // erlaubte Schrittweiten in Jahren
+  let note = DEFAULT_NOTE;
+  // Nach einer Suche zunächst eingeklappt; wer aufklappt, behält sie offen.
+  let collapsed = true;
+  let deferred = null;     // Zählung, die erst beim Aufklappen startet { token, fixed }
   const buttons = Object.fromEntries([...root.querySelectorAll('[data-tl]')].map((b) => [b.dataset.tl, b]));
 
   const cache = new Map();
@@ -240,12 +288,32 @@ export function createTimeline({ root, onSelect }) {
   function makeBins(win) {
     const span = win.end - win.start + 1;
     const maxBins = Math.max(12, Math.min(60, Math.floor((width || 600) / 9)));
-    const size = steps.find((s) => Math.ceil(span / s) <= maxBins) || steps.at(-1);
+    // Ohne eigenes Vergrößern nur Schritte aus ganzen Jahrzehnten: Dann lässt sich
+    // die Ansicht aus der Übersicht zusammenzählen (siehe deriveFromOverview).
+    const decadal = steps.filter((s) => s % 10 === 0);
+    const allowed = zoom || !decadal.length ? steps : decadal;
+    const size = allowed.find((s) => Math.ceil(span / s) <= maxBins) || allowed.at(-1);
     const start = Math.floor(win.start / size) * size;
     const end = Math.ceil((win.end + 1) / size) * size - 1;
     const list = [];
     for (let y = start; y <= end; y += size) list.push([y, y + size - 1]);
     return list;
+  }
+
+  /**
+   * Zählung einer Spur für die Abschnitte list: aus der Übersicht zusammengezählt,
+   * wo das genau geht (die Übersicht wird dafür abgewartet, statt doppelt zu
+   * fragen), sonst eigens bei der Quelle.
+   */
+  async function detailFor(lane, binsKey, list) {
+    const overview = lane.additive !== false ? cache.get(`${lane.id}|${lane.key}|overview`) : null;
+    if (overview) {
+      try {
+        const derived = deriveFromOverview(await overview, list);
+        if (derived) return derived;
+      } catch { /* dann eigens zählen */ }
+    }
+    return cached(lane, binsKey, list);
   }
 
   async function loadDetail() {
@@ -267,7 +335,7 @@ export function createTimeline({ root, onSelect }) {
     anchor = null;
     render();
     let pending = list.length;
-    await Promise.allSettled(list.map((lane) => cached(lane, binsKey, next)
+    await Promise.allSettled(list.map((lane) => detailFor(lane, binsKey, next)
       .then(
         (value) => { if (my === detailToken) { lane.detail = value; lane.error = null; } },
         (error) => { if (my === detailToken) { lane.detail = null; lane.error = error; } },
@@ -285,9 +353,9 @@ export function createTimeline({ root, onSelect }) {
    * mode: 'bestand' (Startseite) oder 'hits' (nach einer Suche).
    * window: festes Ansichtsfenster { start, end } statt der automatischen Spanne.
    */
-  async function update({ lanes: nextLanes, from, to, note = DEFAULT_NOTE, steps: nextSteps = STEPS, window: fixed = null, mode: nextMode = 'hits' }) {
+  async function update({ lanes: nextLanes, from, to, note: nextNote = DEFAULT_NOTE, steps: nextSteps = STEPS, window: fixed = null, mode: nextMode = 'hits' }) {
     range = { from, to };
-    noteEl.textContent = note;
+    note = nextNote;
     steps = nextSteps;
     const nextSignature = nextMode + '##' + nextLanes.map((l) => `${l.id}|${l.key || ''}|${l.histogram ? 1 : 0}|${l.reason || ''}`).join('||');
     if (nextSignature === signature) {
@@ -303,6 +371,19 @@ export function createTimeline({ root, onSelect }) {
     lanes = nextLanes.map((l) => ({ ...l, overview: null, detail: null, error: null }));
     zoom = null;
     bins = [];
+    // Eingeklappt: noch nichts zählen, erst beim Aufklappen (spart Anfragen).
+    if (mode === 'hits' && collapsed) {
+      deferred = { token: my, fixed };
+      loading = false;
+      render();
+      return;
+    }
+    deferred = null;
+    await load(my, fixed);
+  }
+
+  /** Übersicht, Fenster und Ansicht laden (Generation my). */
+  async function load(my, fixed) {
     loading = counted().length > 0;
     render();
     if (!fixed && counted().length) {
@@ -327,6 +408,7 @@ export function createTimeline({ root, onSelect }) {
         }
       });
     }
+    if (my !== token) return;
     auto = fixed || autoWindow();
     await loadDetail();
   }
@@ -335,6 +417,18 @@ export function createTimeline({ root, onSelect }) {
     range = { from, to };
     render();
   }
+
+  /** Nach einer Suche: Zeitleiste auf- oder zuklappen. Beim ersten Aufklappen wird gezählt. */
+  function setCollapsed(next) {
+    collapsed = next;
+    render();
+    if (!collapsed && deferred && deferred.token === token) {
+      const { fixed } = deferred;
+      deferred = null;
+      load(token, fixed);
+    }
+  }
+  toggleBtn.addEventListener('click', () => setCollapsed(!collapsed));
 
   /* ---------- Darstellung ---------- */
 
@@ -404,14 +498,34 @@ export function createTimeline({ root, onSelect }) {
     t.textContent = text;
   }
 
+  /** Nach einer Suche: Quelle ohne Treffer (schmale Zeile an ihrem Platz). */
+  const isThin = (lane) => mode === 'hits' && (lane.status?.()?.value === 0 || lane.detail?.total === 0);
+  const laneClass = (lane) => {
+    const c = [lane.selected === false ? 'is-off' : '', isThin(lane) ? 'is-thin' : ''].filter(Boolean).join(' ');
+    return c ? ` class="${c}"` : '';
+  };
+
   function render() {
+    const fold = mode === 'hits' && collapsed;
+    root.classList.toggle('is-collapsed', fold);
+    toggleWrap.hidden = mode !== 'hits';
+    toggleBtn.textContent = fold ? 'Zeitleiste zeigen' : 'Zeitleiste ausblenden';
+    toggleBtn.setAttribute('aria-expanded', String(!fold));
+    noteEl.textContent = fold ? COLLAPSED_NOTE : note;
     width = plot.clientWidth || width;
-    const height = lanes.length * (LANE_H + LANE_GAP) + AXIS_H;
+    // Höhe und Abstand je Zeile; Quellen ohne Treffer schmal.
+    const geo = lanes.map((l) => (isThin(l) ? { h: THIN_H, gap: THIN_GAP } : { h: LANE_H, gap: LANE_GAP }));
+    let acc = 0;
+    for (const g of geo) { g.y = acc; acc += g.h + g.gap; }
+    const plotH = Math.max(0, acc - (geo.at(-1)?.gap || 0));
+    const height = plotH + LANE_GAP + AXIS_H;
     root.style.setProperty('--lane-h', `${LANE_H}px`);
     root.style.setProperty('--lane-gap', `${LANE_GAP}px`);
+    root.style.setProperty('--thin-h', `${THIN_H}px`);
+    root.style.setProperty('--thin-gap', `${THIN_GAP}px`);
     root.dataset.mode = mode;
     legendEl.hidden = mode !== 'bestand';
-    setHtml(labelsEl, lanes.map((l) => `<div data-src="${esc(l.id)}"${l.selected === false ? ' class="is-off"' : ''}><span>${esc(l.short)}</span>${l.basis ? `<small>${esc(l.basis)}</small>` : ''}</div>`).join(''));
+    setHtml(labelsEl, lanes.map((l) => `<div data-src="${esc(l.id)}"${laneClass(l)}><span>${esc(l.short)}</span>${l.basis ? `<small>${esc(l.basis)}</small>` : ''}</div>`).join(''));
     setHtml(infoEl, lanes.map(laneInfo).join(''));
     svg.setAttribute('viewBox', `0 0 ${Math.max(width, 1)} ${height}`);
     svg.setAttribute('height', height);
@@ -423,8 +537,13 @@ export function createTimeline({ root, onSelect }) {
     const sel = hasBins ? selection() : null;
 
     lanes.forEach((lane, i) => {
-      const y0 = i * (LANE_H + LANE_GAP);
+      const y0 = geo[i].y;
       const g = el('g', { 'data-src': lane.id, ...(lane.selected === false ? { class: 'tl-off' } : {}) });
+      if (isThin(lane)) {
+        // Keine Treffer: nur eine Linie; rechts steht „keine Treffer“.
+        el('line', { x1: 0, x2: width, y1: y0 + THIN_H / 2 + 0.5, y2: y0 + THIN_H / 2 + 0.5, class: 'tl-base' }, g);
+        return;
+      }
       el('line', { x1: 0, x2: width, y1: y0 + LANE_H + 0.5, y2: y0 + LANE_H + 0.5, class: 'tl-base' }, g);
       if (!hasBins) {
         if (lane.histogram && loading && !lane.error) {
@@ -472,7 +591,6 @@ export function createTimeline({ root, onSelect }) {
     });
 
     if (hasBins) {
-      const plotH = lanes.length * (LANE_H + LANE_GAP) - LANE_GAP;
       // gewählter Zeitraum der Suche
       if (hasRange()) {
         const a = Math.max(range.from ?? firstYear(), firstYear());
@@ -559,7 +677,7 @@ export function createTimeline({ root, onSelect }) {
       main = 'zählt …';
     }
     if (lane.selected === false) title = `${title || lane.short} – nicht ausgewählt; unter „Quellen“ anhaken, um sie zu durchsuchen`;
-    return `<div data-src="${esc(lane.id)}"${lane.selected === false ? ' class="is-off"' : ''}${title ? ` title="${esc(title)}"` : ''}><span class="tl-main">${main}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    return `<div data-src="${esc(lane.id)}"${laneClass(lane)}${title ? ` title="${esc(title)}"` : ''}><span class="tl-main">${main}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   }
 
   function drawAxis(y) {

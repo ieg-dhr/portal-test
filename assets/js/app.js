@@ -243,8 +243,8 @@ function syncForm() {
   updateSettingsSummary();
 }
 
-/* Auf schmalen Bildschirmen stehen die Eingrenzungen nach einer Suche hinter einer
-   Zeile mit Zusammenfassung, damit die Treffer gleich sichtbar sind. */
+/* Nach einer Suche stehen die Eingrenzungen hinter einer Zeile mit Zusammenfassung,
+   damit die Treffer gleich sichtbar sind. */
 function updateSettingsSummary() {
   if (!settingsSummary) return;
   const field = fieldSelect && fieldSelect.value !== 'all' ? `in ${fieldSelect.selectedOptions[0]?.textContent.trim()}` : 'überall';
@@ -588,6 +588,9 @@ function refreshTimeline() {
           })
           : null,
         reason: counts ? '' : noDistributionReason(s, plan),
+        // Zählt die Quelle jeden Treffer in genau einem Abschnitt? Dann setzt die
+        // Zeitleiste die Ansicht aus ihrer Übersicht zusammen (eine Anfrage weniger).
+        additive: s.histogramAdditive !== false,
         status: () => ledgerCount(state.runs[s.id]),
       },
     };
