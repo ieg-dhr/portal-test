@@ -1,13 +1,14 @@
-# Proxy für die Friedensverträge, Kalliope, RADAR4Memory und Europeana
+# Proxy für die Friedensverträge, Kalliope, RADAR4Memory, Europeana und die Sozinianischen Briefwechsel
 
-Vier Quellen lassen sich nicht direkt aus dem Browser abfragen:
+Fünf Quellen lassen sich nicht direkt aus dem Browser abfragen:
 
 - **Europäische Friedensverträge der Vormoderne (IEG):** Das Portal stellt alle Verträge als eine Datei bereit (`https://friedensvertraege.ieg-mainz.de/data.json`), sendet dafür aber keine CORS-Header. Andere Websites dürfen sie deshalb nicht laden.
 - **Kalliope-Verbund:** Die SRU-Schnittstelle (`https://kalliope-verbund.info/sru`) sendet keine CORS-Header.
 - **RADAR4Memory:** Die Suche der Weboberfläche (`https://radar4memory.radar-service.eu/radar/ajax/searchEntities`) sendet keine CORS-Header.
 - **Europeana:** Die Search API erlaubt Abfragen aus dem Browser, verlangt aber einen API-Schlüssel, und Europeana bittet darum, ihn nicht in Websites oder Quelltext sichtbar zu machen. Der Worker hält ihn als geheime Variable.
+- **Sozinianische Briefwechsel:** Die GraphQL-Schnittstelle der Edition (`https://sozinianer.mni.thm.de/graphql`) sendet keine CORS-Header.
 
-Der Worker in diesem Ordner übernimmt alle vier. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
+Der Worker in diesem Ordner übernimmt alle fünf. Ohne ihn zeigt die Quellensuche für diese Quellen nur Links ins jeweilige Portal. Mit ihm zeigt sie die Trefferlisten.
 
 ## Einrichtung im Cloudflare-Dashboard (ohne Kommandozeile)
 
@@ -16,7 +17,7 @@ Der Worker in diesem Ordner übernimmt alle vier. Ohne ihn zeigt die Quellensuch
 3. **Edit code**, den Inhalt von `cloudflare-worker.js` vollständig einfügen und erneut **Deploy** wählen.
 4. Unter **Settings** → **Variables and Secrets** eine Variable `ALLOWED_ORIGINS` anlegen, Wert z. B. `https://ihr-name.github.io,http://localhost:4000`: die Adresse Ihrer GitHub-Pages-Seite ohne Pfad und ohne Schrägstrich am Ende. Speichern und neu deployen.
 5. Für Europeana am selben Ort mit **Add** eine Variable vom Typ **Secret** anlegen: Name `EUROPEANA_KEY`, Wert der API-Schlüssel von Europeana (erhältlich nach Anmeldung unter „Manage API key“ im Europeana-Konto). Als Secret ist der Wert danach auch im Dashboard nicht mehr lesbar. Speichern und neu deployen.
-6. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver`, `kalliope`, `r4m` **und** `europeana` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
+6. Die Adresse des Workers (etwa `https://quellensuche-proxy.ihr-konto.workers.dev`) in `_data/sources.yml` bei `friver`, `kalliope`, `r4m`, `europeana` **und** `sozinianer` unter `proxy:` eintragen und die Änderung zu GitHub hochladen. Wer nur einzelne dieser Quellen über den Proxy nutzen will, trägt die Adresse nur dort ein.
 
 Die Bezeichnungen im Cloudflare-Dashboard ändern sich gelegentlich; die Schritte bleiben im Kern gleich.
 
@@ -53,7 +54,8 @@ Die Adresse des Workers mit angehängtem `/friver/data.json` im Browser öffnen,
 - **Kalliope:** Er reicht unter `/kalliope/sru` nur Suchanfragen (`operation=searchRetrieve`) mit den Parametern `version`, `query`, `startRecord`, `maximumRecords` (höchstens 50) und `recordSchema` an die SRU-Schnittstelle weiter, nur lesend. Antwortet Kalliope nicht, versucht er es einmal erneut. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache, sodass wiederholte Suchen Kalliope nicht erneut belasten.
 - **RADAR4Memory:** Er reicht unter `/radar4memory/search` nur die Suche der Weboberfläche mit den Parametern `query`, `maxNumOfRecords` (10, 20, 50 oder 100), `selectedPage`, `offset` und `sort` (Publikationsdatum) weiter, nur lesend. Antwortet RADAR nicht, versucht er es einmal erneut; erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
 - **Europeana:** Er reicht unter `/europeana/search` nur Suchanfragen an die Search API weiter (Parameter `query`, `qf`, `rows`, `start`, `profile`, `facet`, Facettengrenzen, `sort`, `media`, `thumbnail`, `reusability`, `lang`) und hängt den Schlüssel aus `EUROPEANA_KEY` als Header `X-Api-Key` an. Die API wiederholt den Schlüssel in jeder Antwort (Feld `apikey`, Links `link` der Treffer); der Worker entfernt ihn, bevor die Antwort den Browser erreicht. Fehlt `EUROPEANA_KEY`, antwortet er mit einer Fehlermeldung, die im Abschnitt Europeana erscheint. Erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
-- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope, RADAR4Memory und Europeana im Cache von Cloudflare, eine Stunde lang. Damit auch Cloudflare keine Aufrufprotokolle anlegt, schaltet `wrangler.toml` die Workers Logs ab (`[observability] enabled = false`). Wer den Worker nur im Dashboard pflegt, prüft das unter **Settings** → **Observability**.
+- **Sozinianische Briefwechsel:** Er nimmt unter `/sozinianer/search` nur ein Suchwort (`q`, 3 bis 100 Zeichen) entgegen und stellt damit eine fest im Worker stehende Abfrage an die GraphQL-Schnittstelle der Edition: die Volltextsuche mit den Feldern, die die Trefferliste braucht. Andere Abfragen reicht er nicht weiter, nur lesend. Antwortet die Edition nicht, versucht er es einmal erneut; erfolgreiche Antworten hält Cloudflare eine Stunde im Cache.
+- Er protokolliert nichts. Gespeichert werden nur die Antworten von Kalliope, RADAR4Memory, Europeana und den Sozinianischen Briefwechseln im Cache von Cloudflare, eine Stunde lang. Damit auch Cloudflare keine Aufrufprotokolle anlegt, schaltet `wrangler.toml` die Workers Logs ab (`[observability] enabled = false`). Wer den Worker nur im Dashboard pflegt, prüft das unter **Settings** → **Observability**.
 - Cloudflare selbst verarbeitet als Betreiber die IP-Adressen der Anfragen. Die Seite „Quellen“ nennt das im Abschnitt „Datenschutz“.
 
 ## Hinweise zu den Friedensverträgen
@@ -64,4 +66,4 @@ Einfacher wäre es ohne Proxy: Sendet friedensvertraege.ieg-mainz.de für `data.
 
 ## Andere Infrastruktur
 
-Die Anfragen laufen über Cloudflare. Wenn das in Ihrer Einrichtung nicht gewünscht ist, eignet sich auch ein eigener kleiner Server: Er muss die vier Pfade wie der Worker weiterleiten und für Ihre Website den Header `Access-Control-Allow-Origin` setzen.
+Die Anfragen laufen über Cloudflare. Wenn das in Ihrer Einrichtung nicht gewünscht ist, eignet sich auch ein eigener kleiner Server: Er muss die fünf Pfade wie der Worker weiterleiten und für Ihre Website den Header `Access-Control-Allow-Origin` setzen.

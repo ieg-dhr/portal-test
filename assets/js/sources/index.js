@@ -14,6 +14,7 @@ import { friverSource } from './friedensvertraege.js';
 import { kalliopeSource } from './kalliope.js';
 import { radar4memorySource } from './radar4memory.js';
 import { rijksmuseumSource } from './rijksmuseum.js';
+import { sozinianerSource } from './sozinianer.js';
 import { zeitungsportalSource } from './zeitungsportal.js';
 
 export const allSources = [
@@ -29,5 +30,6 @@ export const allSources = [
   kalliopeSource,
   radar4memorySource,
   rijksmuseumSource,
+  sozinianerSource,
   zeitungsportalSource,
 ];

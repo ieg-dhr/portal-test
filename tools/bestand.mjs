@@ -278,6 +278,28 @@ async function friver() {
   return { start: 1450, step: 10, total: docs.length, before: 0, after: 0, counts };
 }
 
+/** Sozinianische Briefwechsel: Datum aller Briefe über die GraphQL-Schnittstelle der
+ *  Edition (eine Anfrage; Beilagen und Abbildungen zählen nicht eigens). */
+async function sozinianer() {
+  const p = new URLSearchParams({ query: '{communications{dateStart}}' });
+  const j = await json(`https://sozinianer.mni.thm.de/graphql?${p}`);
+  const letters = j.data?.communications || [];
+  if (!letters.length) throw new Error('Die Edition lieferte keine Briefe.');
+  const first = 1540;
+  const end = 1750;
+  const counts = new Array((end - first) / 10).fill(0);
+  let before = 0;
+  let after = 0;
+  for (const { dateStart } of letters) {
+    const y = parseInt(dateStart, 10);
+    if (!Number.isFinite(y)) continue;
+    if (y < first) before += 1;
+    else if (y >= end) after += 1;
+    else counts[Math.floor((y - first) / 10)] += 1;
+  }
+  return { start: first, step: 10, total: letters.length, before, after, counts };
+}
+
 let previous = {};
 try { previous = JSON.parse(await readFile(FILE, 'utf8')); } catch { /* erste Erzeugung */ }
 
@@ -294,6 +316,7 @@ const jobs = {
   ego,
   europeana,
   eured,
+  sozinianer,
 };
 const sources = {};
 const failed = [];

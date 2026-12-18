@@ -68,6 +68,14 @@
   enabled: true
   default_on: true
 
+- id: sozinianer   # Sozinianische Briefwechsel (AdW Mainz, Johannes a Lasco Bibliothek Emden)
+  enabled: true
+  default_on: true
+  # Derselbe Proxy wie bei den Friedensverträgen (siehe proxy/README.md): Die
+  # GraphQL-Schnittstelle der Edition erlaubt keine Abfragen aus dem Browser.
+  # Leer lassen: Die Seite verlinkt dann nur auf die Suche der Edition.
+  proxy: "https://portal-test.wuebbena.workers.dev"
+
 - id: zp           # Deutsches Zeitungsportal
   enabled: true
   default_on: true

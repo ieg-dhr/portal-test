@@ -57,6 +57,7 @@
   --c-kalliope: #613e28;       /* Sepia */
   --c-eured: #227a7a;          /* Grünspan */
   --c-rijks: #bc668e;          /* Krapplack */
+  --c-sozinianer: #1870cc;     /* Azurit */
   --c-zp: #a54a24;             /* Siena gebrannt */
   /* Forschungsdaten */
   --c-datacite: #418954;       /* Malachit */
@@ -78,6 +79,7 @@
 [data-src="kalliope"] { --c: var(--c-kalliope); }
 [data-src="r4m"] { --c: var(--c-r4m); }
 [data-src="rijks"] { --c: var(--c-rijks); }
+[data-src="sozinianer"] { --c: var(--c-sozinianer); }
 [data-src="zp"] { --c: var(--c-zp); }
 [data-src="ego"] { --c: var(--c-ego); }
 [data-src="eured"] { --c: var(--c-eured); }

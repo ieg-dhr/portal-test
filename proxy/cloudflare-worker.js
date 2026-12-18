@@ -24,9 +24,16 @@
 //    reicht nur Suchanfragen mit einer festen Liste von Parametern durch und entfernt
 //    den Schlüssel, den die API in jeder Antwort wiederholt („apikey“, Links „link“).
 //
+// 5. Sozinianische Briefwechsel (Pfad /sozinianer/search)
+//    Die Edition (sozinianer.de) hat eine GraphQL-Schnittstelle ohne Schlüssel,
+//    sendet aber keine CORS-Header. Der Worker nimmt nur ein Suchwort (q)
+//    entgegen und stellt damit eine fest vorgegebene Abfrage, die Volltextsuche
+//    der Edition; andere Abfragen reicht er nicht weiter.
+//
 // Der Worker antwortet nur Websites aus ALLOWED_ORIGINS. Er protokolliert
-// nichts; gespeichert werden nur Antworten von Kalliope, RADAR4Memory und
-// Europeana im Cache von Cloudflare (eine Stunde).
+// nichts; gespeichert werden nur Antworten von Kalliope, RADAR4Memory,
+// Europeana und den Sozinianischen Briefwechseln im Cache von Cloudflare
+// (eine Stunde).
 //
 // Einstellungen (Variablen des Workers):
 //   ALLOWED_ORIGINS = https://ihr-name.github.io,http://localhost:4000
@@ -74,6 +81,45 @@ const EUROPEANA_PARAMS = {
   lang: /^[a-z]{2}$/,
 };
 const EUROPEANA_MULTI = new Set(['qf', 'sort']);
+
+const SOZ_GRAPHQL = 'https://sozinianer.mni.thm.de/graphql';
+// Die einzige Abfrage, die der Worker stellt: Volltextsuche nach einem Wort mit den
+// Feldern, die die Trefferliste braucht. Gleich lautend in assets/js/sources/sozinianer.js.
+const SOZ_QUERY = 'query($p:String!){search(phrase:$p){letters{guid label occurrences reference{doctype status participants{type dateStart dateEnd dateType person{label normdata{guid prefix}} place{label}} attachedBy{dateStart letter{guid label}}}}}}';
+// Ein Suchwort mit 3 bis 100 Zeichen (kürzere beantwortet die Edition mit einem Fehler).
+const SOZ_TERM = /^[^\u0000-\u001f\u007f]{3,100}$/u;
+
+async function sozinianer(request, cors) {
+  if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
+  const search = new URL(request.url).searchParams;
+  for (const key of search.keys()) {
+    if (key !== 'q') return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
+  }
+  const terms = search.getAll('q');
+  const q = String(terms[0] || '').trim();
+  if (terms.length !== 1 || !SOZ_TERM.test(q)) return plain('Freigegeben ist nur ein Suchwort (q) mit 3 bis 100 Zeichen.', 400, cors);
+
+  // Die Schnittstelle nimmt Abfragen auch als GET an; so kann Cloudflare die Antwort cachen.
+  const params = new URLSearchParams({ query: SOZ_QUERY, variables: JSON.stringify({ p: q }) });
+  const init = {
+    headers: { Accept: 'application/json', 'User-Agent': 'Quellensuche-Proxy (Cloudflare Worker)' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 3600, '300-599': 0 } },
+  };
+  let upstream = null;
+  for (let attempt = 0; attempt < 2 && !upstream; attempt += 1) {
+    try {
+      const response = await fetch(`${SOZ_GRAPHQL}?${params}`, init);
+      if (response.status < 500 || attempt === 1) upstream = response;
+    } catch {
+      upstream = null;
+    }
+  }
+  if (!upstream) return plain('Die Sozinianischen Briefwechsel sind nicht erreichbar.', 502, cors);
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' },
+  });
+}
 
 async function europeana(request, cors, env) {
   if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
@@ -250,6 +296,7 @@ export default {
     if (url.pathname === '/kalliope/sru') return kalliope(request, cors);
     if (url.pathname === '/radar4memory/search') return radar4memory(request, cors);
     if (url.pathname === '/europeana/search') return europeana(request, cors, env);
+    if (url.pathname === '/sozinianer/search') return sozinianer(request, cors);
     return plain('Pfad nicht freigegeben.', 404, cors);
   },
 };

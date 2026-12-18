@@ -33,13 +33,15 @@ Europeana sucht wie DataCite in der Suchsprache Solr: alle eingegebenen Wörter,
 
 DataCite (Forschungsdaten) sucht nach allen eingegebenen Wörtern; `"…"` bildet eine Phrase, `*` kürzt am Wortende, `AND`, `OR` und `NOT` verknüpfen. Klammern, Doppelpunkte und andere Sonderzeichen entfernt die Seite, weil die Schnittstelle sie mit einem Fehler beantwortet.
 
+Die Sozinianischen Briefwechsel finden alle eingegebenen Wörter, auch als Wortteil (`Komet` findet auch „Kometen“), ohne auf Groß- und Kleinschreibung zu achten; `Muenster` findet auch „Münster“. Wörter unter drei Buchstaben und sehr häufige Wörter wie „von“ oder „und“ sucht die Edition nicht. Anführungszeichen, `*` und `AND`, `OR`, `NOT` wirken dort nicht. Gesucht wird in Brieftexten, Regesten und Registern; die Briefe sind oft lateinisch oder in alter Schreibweise, Regesten und Register deutsch.
+
 correspSearch (Briefe aus Editionen) kennt keine Suchwörter, sondern nur Personen und Orte aus Normdaten. Der Abschnitt sucht deshalb erst, wenn ein GND-Datensatz gewählt ist (siehe unten); ohne ihn schlägt er Personen zum Suchtext vor, zu denen es Briefe gibt.
 
 Im Zeitungsportal wird nur im Volltext gesucht. Die OCR historischer Drucke ist fehlerhaft; Trunkierung und Schreibvarianten (z. B. `Thür*` und `Tür*`) erhöhen die Trefferzahl.
 
 ## Personen und Orte aus der GND
 
-Beim Tippen ab drei Zeichen schlägt die Seite Personen, Orte und Körperschaften aus der Gemeinsamen Normdatei (GND) vor, abgefragt über [lobid-gnd](https://lobid.org/gnd) des hbz. Ein Vorschlag wird per Klick oder mit Pfeiltasten und Eingabetaste übernommen; Escape schließt die Liste. Dann sucht jede Quelle nach allen Namensformen des Datensatzes in lateinischer Schrift, das Archivportal-D, die DDB, die Friedensverträge und Kalliope zusätzlich nach der GND-Nummer. Für Petrus Stuyvesant etwa findet die Suche so auch „Peter“ und „Pieter Stuyvesant“. correspSearch sucht nur über den GND-Datensatz: bei Personen über die GND-Nummer, bei Orten über deren Verknüpfung mit GeoNames.
+Beim Tippen ab drei Zeichen schlägt die Seite Personen, Orte und Körperschaften aus der Gemeinsamen Normdatei (GND) vor, abgefragt über [lobid-gnd](https://lobid.org/gnd) des hbz. Ein Vorschlag wird per Klick oder mit Pfeiltasten und Eingabetaste übernommen; Escape schließt die Liste. Dann sucht jede Quelle nach allen Namensformen des Datensatzes in lateinischer Schrift, das Archivportal-D, die DDB, die Friedensverträge und Kalliope zusätzlich nach der GND-Nummer. Für Petrus Stuyvesant etwa findet die Suche so auch „Peter“ und „Pieter Stuyvesant“. correspSearch sucht nur über den GND-Datensatz: bei Personen über die GND-Nummer, bei Orten über deren Verknüpfung mit GeoNames. Die Sozinianischen Briefwechsel zeigen bei Personen die Briefe von und an die Person (über die GND-Nummer bei Absender:in und Empfänger:in) und die Einträge, in denen einer ihrer Familiennamen vorkommt; mit dem Feld „Person“ nur die Briefe von und an sie.
 
 Ohne gewählten Datensatz bietet der Abschnitt correspSearch bis zu vier Personen aus der GND zum Suchtext an, zu denen correspSearch Briefe kennt, mit der Zahl der Briefe. Ein Klick auf eine davon wählt sie wie ein Vorschlag unter dem Suchfeld, für alle Quellen. Im Abschnitt lässt sich dann einstellen, ob Briefe von und an die Person, nur von ihr oder nur an sie erscheinen, und aus welcher Art von Edition (online, gedruckt oder beides).
 
@@ -54,7 +56,7 @@ Die Einstellungen unter „Eingrenzen“ gelten für alle Quellen gleichzeitig. 
 
 ## Zeitleiste
 
-Die Zeitleiste zeigt auf der Startseite alle Quellen, nach einer Suche die ausgewählten, jeweils eine Zeile, alphabetisch nach dem Namen der Quelle; RADAR4Memory und DataCite stehen wie überall auf der Seite als Gruppe „Forschungsdaten“ am Ende. Unter dem Namen steht, wonach die Quelle datiert: Anfangsdatum (Archivportal-D, DDB), Erscheinungsdatum (Zeitungsportal), Laufzeit (Kalliope), Briefdatum (correspSearch), Jahr der Datierung (Europeana), Entstehungszeit (Rijksmuseum), Vertrags- oder Regelungsdatum (Friedensverträge, Religionsfrieden), bei EGO die behandelte Zeit. Die Jahre bedeuten also nicht in jeder Zeile dasselbe.
+Die Zeitleiste zeigt auf der Startseite alle Quellen, nach einer Suche die ausgewählten, jeweils eine Zeile, alphabetisch nach dem Namen der Quelle; RADAR4Memory und DataCite stehen wie überall auf der Seite als Gruppe „Forschungsdaten“ am Ende. Unter dem Namen steht, wonach die Quelle datiert: Anfangsdatum (Archivportal-D, DDB), Erscheinungsdatum (Zeitungsportal), Laufzeit (Kalliope), Briefdatum (correspSearch, Sozinianische Briefwechsel), Jahr der Datierung (Europeana), Entstehungszeit (Rijksmuseum), Vertrags- oder Regelungsdatum (Friedensverträge, Religionsfrieden), bei EGO die behandelte Zeit. Die Jahre bedeuten also nicht in jeder Zeile dasselbe.
 
 Auf der Startseite zeigt jede Zeile den Bestand der Quelle je Jahrzehnt als Farbstreifen: je dunkler, desto mehr Material in dieser Quelle. Quellen, die unter „Quellen“ nicht angehakt sind, erscheinen blass. Die Farbe vergleicht nur innerhalb einer Quelle. Wie groß eine Quelle insgesamt ist, zeigt die Höhe ihrer Zeile in vier Stufen: eine dünne Linie bis 10.000 Objekte, dann bis 1 Million, bis 10 Millionen und darüber ein breites Band; so wirkt eine kleine Edition nicht so gewichtig wie ein großes Portal. Die genaue Zahl steht rechts, darunter der Kernzeitraum, in dem 90 Prozent der datierten Objekte liegen. Wird ein Zeitraum gewählt, in der Zeitleiste oder in den Feldern „von“ und „bis“, steht rechts stattdessen eine Schätzung, wie viel vom Bestand hineinfällt; so ist vor der Suche zu sehen, welche Quellen für diesen Zeitraum überhaupt in Frage kommen. Ein Zeitraum, der in der Zeitleiste gewählt wird, gilt für die nächste Suche und steht danach auch in den Feldern „von“ und „bis“. RADAR4Memory und DataCite haben keine historische Datierung; ihre Zeilen sind schraffiert. Diese Zahlen werden nicht bei jedem Aufruf gezählt, sondern stammen aus einer gespeicherten Zählung (Stand {{ site.data.bestand.stand }}). Dieselben Zahlen zeigt ein schmaler Streifen unten in jedem Quellenschalter (1450 bis heute; außerhalb eines eingetragenen Zeitraums blass); der Hinweis beim Zeigen auf einen Schalter nennt Umfang, Kernzeitraum und die Schätzung für den Zeitraum.
 
@@ -69,7 +71,7 @@ Treffer ohne Jahresangabe tauchen in den Balken nicht auf; ihren Anteil zeigt de
 
 ## Zeitraum
 
-Der Zeitraum gilt für das Archivportal-D, Europeana (nach dem Jahr der Datierung), correspSearch (nach dem Briefdatum; Briefe mit Zeitspanne, wenn sie ihn berühren), den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit), die Religionsfrieden (nach dem Datum der Regelung) und das Zeitungsportal. EGO filtert nach den Jahrzehnten, die ein Eintrag behandelt; der Zeitraum wird dafür auf ganze Jahrzehnte erweitert. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory und DataCite kennen keinen Zeitraum; die Abschnitte weisen darauf hin.
+Der Zeitraum gilt für das Archivportal-D, Europeana (nach dem Jahr der Datierung), correspSearch (nach dem Briefdatum; Briefe mit Zeitspanne, wenn sie ihn berühren), den Culture Knowledge Graph (nach dem Anfangsjahr der Datierung), die DDB, die Friedensverträge, Kalliope (nach Entstehungszeit), die Religionsfrieden (nach dem Datum der Regelung), die Sozinianischen Briefwechsel (nach dem Briefdatum, Beilagen nach dem Datum ihres Briefs; Einträge ohne Datum fallen heraus) und das Zeitungsportal. EGO filtert nach den Jahrzehnten, die ein Eintrag behandelt; der Zeitraum wird dafür auf ganze Jahrzehnte erweitert. Beim Rijksmuseum wird er nur übernommen, wenn er genau ein Jahr, ein Jahrzehnt oder ein Jahrhundert umfasst. RADAR4Memory und DataCite kennen keinen Zeitraum; die Abschnitte weisen darauf hin.
 
 ## Filter und Optionen
 
@@ -128,6 +130,8 @@ Ist nur eine der beiden Quellen ausgewählt, zeigt sie ihren ganzen Bestand. Auc
 
 Ausgeblendet wird nur zwischen benachbarten Quellen: Europeana blendet aus, was über die DDB kommt, solange die DDB mitsucht. Archivgut, das über die DDB auch zu Europeana gelangt, kann daher doppelt erscheinen, wenn Archivportal-D und Europeana ohne die DDB suchen.
 
+Nicht ausgeblendet werden Briefe aus den Sozinianischen Briefwechseln, die correspSearch ebenfalls verzeichnet (derzeit die Korrespondenz Stanisław Lubienieckis). Mit einer GND-Person können sie in beiden Abschnitten erscheinen: bei correspSearch nur mit Absender:in, Empfänger:in und Datum, bei den Sozinianischen Briefwechseln mit Textausschnitten.
+
 ## Ergebnisse weiterverwenden
 
 „Geladene Treffer als CSV“ speichert alle bisher angezeigten Treffer aller Quellen in einer Tabelle (Semikolon-getrennt, UTF-8), die sich direkt in Excel oder LibreOffice öffnen lässt. Weitere Treffer laden Sie vorher mit „Weitere Treffer laden“.
@@ -150,4 +154,4 @@ Jede Suche hat eine eigene Adresse. Die Parameter lassen sich auch von Hand oder
 | `gnd` | GND-Nummer einer Person oder eines Orts | `gnd=118757660` |
 | `nur` | nur diese Quelle zeigen (die anderen werden trotzdem durchsucht) | `nur=kalliope` |
 
-Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `correspsearch` (correspSearch), `ddb` (Deutsche Digitale Bibliothek), `ego` (EGO), `eured` (Religionsfrieden), `europeana` (Europeana), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `zp` (Zeitungsportal), `datacite` (DataCite).
+Kürzel der Quellen: `apd` (Archivportal-D), `ckg` (Culture Knowledge Graph), `correspsearch` (correspSearch), `ddb` (Deutsche Digitale Bibliothek), `ego` (EGO), `eured` (Religionsfrieden), `europeana` (Europeana), `friver` (Friedensverträge), `kalliope` (Kalliope), `r4m` (RADAR4Memory), `rijks` (Rijksmuseum), `sozinianer` (Sozinianische Briefwechsel), `zp` (Zeitungsportal), `datacite` (DataCite).

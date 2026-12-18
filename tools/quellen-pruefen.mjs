@@ -1,6 +1,7 @@
 // Prüft jede Quelle mit einer Testsuche, so wie die Website sie stellt: mit
 // denselben Adaptern, den Einstellungen aus _data/sources.yml und, bei den
-// Friedensverträgen, Kalliope, RADAR4Memory und Europeana, über den eingetragenen Proxy.
+// Friedensverträgen, Kalliope, RADAR4Memory, Europeana und den Sozinianischen
+// Briefwechseln über den eingetragenen Proxy.
 //
 // Aufruf im Hauptordner des Repositorys (Node 20 oder neuer):
 //   npm install --prefix tools
@@ -39,6 +40,7 @@ const TESTS = {
   kalliope: 'Luther',
   r4m: 'Interview',
   rijks: 'Rembrandt',
+  sozinianer: 'Komet',
   zp: 'Luther',
 };
 
