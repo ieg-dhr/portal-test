@@ -49,7 +49,7 @@ bundle exec jekyll serve
 
 ### Farben
 
-Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Die acht Quellen sind in Abstufungen von Bordeaux, Rosé und warmem Grau gekennzeichnet. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`.
+Die Farben stammen aus dem Farbraum des Leibniz-Instituts für Europäische Geschichte (IEG): Bordeaux (`#8d1c3f`) für Links und Schaltflächen, warme Grautöne für Hintergrund und Linien. Jede Quelle hat eine eigene Farbe, benannt nach einem historischen Pigment (Ocker, Ultramarin, Graphit, Smalte, Grüne Erde, Preußischblau, Pergament, Sepia, Grünspan, Krapplack, Siena gebrannt, Malachit, Mauvein). Bordeaux ist keiner Quelle zugeordnet. Benachbarte Quellen unterscheiden sich in Farbton und Helligkeit, und jede Farbe hat mindestens 3 : 1 Kontrast zum Papierton. Alle Werte stehen als Variablen am Anfang von `assets/css/style.css`; eine neue Quelle braucht dort eine eigene Variable `--c-<id>` und eine Zeile `[data-src="<id>"]`.
 
 ## Friedensverträge, Kalliope und RADAR4Memory
 
