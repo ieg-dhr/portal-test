@@ -498,8 +498,18 @@ export function createTimeline({ root, onSelect }) {
     t.textContent = text;
   }
 
-  /** Nach einer Suche: Quelle ohne Treffer (schmale Zeile an ihrem Platz). */
-  const isThin = (lane) => mode === 'hits' && (lane.status?.()?.value === 0 || lane.detail?.total === 0);
+  /**
+   * Nach einer Suche: Quelle ganz ohne Treffer (schmale Zeile an ihrem Platz). Die
+   * Zählung je Abschnitt ignoriert den gewählten Zeitraum; liegt sie vor, entscheidet
+   * sie. Ist ein Zeitraum gewählt, kann eine Quelle außerhalb davon Treffer haben:
+   * Dann bleibt die Zeile voll, bis ihre Zählung da ist, und zeigt „keine im Zeitraum“.
+   */
+  const isThin = (lane) => {
+    if (mode !== 'hits') return false;
+    if (lane.histogram && lane.detail) return lane.detail.total === 0;
+    if (lane.histogram && hasRange()) return false;
+    return lane.status?.()?.value === 0;
+  };
   const laneClass = (lane) => {
     const c = [lane.selected === false ? 'is-off' : '', isThin(lane) ? 'is-thin' : ''].filter(Boolean).join(' ');
     return c ? ` class="${c}"` : '';
@@ -637,6 +647,9 @@ export function createTimeline({ root, onSelect }) {
         sub = span ? `${span[0]}–${span[1]}` : '';
         title = `${lane.short}: ${formatCount(data.total)} Einträge${span ? `, 90 % der datierten ${span[0]}–${span[1]}` : ''}`;
       }
+    } else if (isThin(lane)) {
+      main = 'keine <span class="tl-unit">Treffer</span>';
+      title = `${lane.short}: keine Treffer`;
     } else if (!lane.histogram) {
       const s = lane.status?.();
       if (s?.value === 0) main = 'keine <span class="tl-unit">Treffer</span>';
