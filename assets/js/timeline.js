@@ -2,7 +2,9 @@
 // oder Klicken wählt den Zeitraum der Suche.
 //
 // Startseite (mode 'bestand'): Bestand je Jahrzehnt als Farbstreifen; je dunkler,
-// desto mehr Material innerhalb dieser Quelle. Rechts stehen Umfang und
+// desto mehr Material innerhalb dieser Quelle. Die Höhe des Streifens zeigt in
+// vier Stufen, wie groß die Quelle insgesamt ist (SIZE_STEPS), damit eine kleine
+// Quelle nicht so gewichtig wirkt wie eine große. Rechts stehen Umfang und
 // Kernzeitraum (90 % der datierten Objekte), bei gewähltem Zeitraum eine
 // Schätzung, wie viel davon hineinfällt.
 //
@@ -29,6 +31,18 @@ const LANE_GAP = 10;
 const AXIS_H = 22;
 const CORE = 0.9;          // Kernzeitraum: Anteil der datierten Objekte
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// Startseite: Höhe des Farbstreifens (in px, höchstens LANE_H) nach dem Umfang der
+// Quelle. Die Mengen reichen über sechs Zehnerpotenzen (gut 100 bis rund 60 Mio.);
+// feste Stufen sind leichter zu lesen als eine stufenlose, logarithmische Höhe.
+// Die Zeilen selbst bleiben gleich hoch, damit Namen, Zahlen und Auswahl fluchten.
+export const SIZE_STEPS = [
+  { max: 1e4, height: 6, label: 'bis 10.000' },
+  { max: 1e6, height: 14, label: 'bis 1 Mio.' },
+  { max: 1e7, height: 22, label: 'bis 10 Mio.' },
+  { max: Infinity, height: 32, label: 'über 10 Mio.' },
+];
+const sizeStep = (total) => SIZE_STEPS.find((s) => total <= s.max) || SIZE_STEPS.at(-1);
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const binLabel = ([a, b]) => (a === b ? String(a) : `${a}–${b}`);
@@ -133,6 +147,10 @@ export function createTimeline({ root, onSelect }) {
         <button type="button" class="linklike" data-tl="overview">Gesamte Zeitspanne zeigen</button>
         <button type="button" class="linklike" data-tl="clear">Zeitraum aufheben</button>
       </p>
+      <p class="tl-legend" hidden>
+        <span class="tl-legend-title">Höhe der Zeile: Umfang der Quelle</span>
+        ${SIZE_STEPS.map((s) => `<span class="tl-legend-item"><span class="tl-legend-bar" style="height:${s.height}px"></span>${s.label}</span>`).join('')}
+      </p>
     </div>
     <div class="tl-grid">
       <div class="tl-labels" aria-hidden="true"></div>
@@ -159,7 +177,8 @@ export function createTimeline({ root, onSelect }) {
   const numbers = root.querySelector('.tl-numbers');
   const numbersBody = numbers.querySelector('tbody');
   const noteEl = root.querySelector('.tl-note');
-  let steps = STEPS;       // erlaubte Schrittweiten in Jahren
+  const legendEl = root.querySelector('.tl-legend');
+  let steps = STEPS;      // erlaubte Schrittweiten in Jahren
   const buttons = Object.fromEntries([...root.querySelectorAll('[data-tl]')].map((b) => [b.dataset.tl, b]));
 
   const cache = new Map();
@@ -362,17 +381,21 @@ export function createTimeline({ root, onSelect }) {
     return lane.bg.counts;
   }
 
-  /** Farbstreifen: Deckkraft nach Anteil am größten Abschnitt der Spur (Wurzel, damit Kleines sichtbar bleibt). */
-  function strip(g, counts, y0, base, span, dimOutside) {
+  /**
+   * Farbstreifen: Deckkraft nach Anteil am größten Abschnitt der Spur (Wurzel, damit
+   * Kleines sichtbar bleibt). h: Höhe des Streifens, mittig in der Zeile.
+   */
+  function strip(g, counts, y0, base, span, dimOutside, h = LANE_H) {
     const max = Math.max(...counts);
     if (!(max > 0)) return;
+    const top = y0 + (LANE_H - h) / 2;
     counts.forEach((c, j) => {
       if (!(c > 0)) return;
       const x0 = xOf(bins[j][0]);
       const x1 = xOf(bins[j][1] + 1);
       let opacity = base + span * Math.sqrt(c / max);
       if (dimOutside && isOutside(bins[j])) opacity *= 0.35;
-      el('rect', { x: x0, y: y0, width: x1 - x0, height: LANE_H, class: 'tl-strip', 'fill-opacity': opacity.toFixed(3) }, g);
+      el('rect', { x: x0, y: top, width: x1 - x0, height: h, class: 'tl-strip', 'fill-opacity': opacity.toFixed(3) }, g);
     });
   }
 
@@ -387,6 +410,7 @@ export function createTimeline({ root, onSelect }) {
     root.style.setProperty('--lane-h', `${LANE_H}px`);
     root.style.setProperty('--lane-gap', `${LANE_GAP}px`);
     root.dataset.mode = mode;
+    legendEl.hidden = mode !== 'bestand';
     setHtml(labelsEl, lanes.map((l) => `<div data-src="${esc(l.id)}"${l.selected === false ? ' class="is-off"' : ''}><span>${esc(l.short)}</span>${l.basis ? `<small>${esc(l.basis)}</small>` : ''}</div>`).join(''));
     setHtml(infoEl, lanes.map(laneInfo).join(''));
     svg.setAttribute('viewBox', `0 0 ${Math.max(width, 1)} ${height}`);
@@ -419,7 +443,8 @@ export function createTimeline({ root, onSelect }) {
         return;
       }
       if (mode === 'bestand') {
-        if (lane.detail?.counts.length === bins.length) strip(g, lane.detail.counts, y0, 0.07, 0.88, true);
+        const h = lane.bestand?.total ? sizeStep(lane.bestand.total).height : LANE_H;
+        if (lane.detail?.counts.length === bins.length) strip(g, lane.detail.counts, y0, 0.07, 0.88, true, h);
         else if (lane.error) message(g, y0, 'Zählung nicht verfügbar');
         else if (loading) el('rect', { x: 0, y: y0 + LANE_H - 4, width: Math.max(width * 0.25, 40), height: 3, class: 'tl-loading' }, g);
         return;

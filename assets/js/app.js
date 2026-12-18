@@ -555,7 +555,7 @@ function refreshHomeTimeline() {
     mode: 'bestand',
     from: state.from,
     to: state.to,
-    note: `Bestand je Jahrzehnt, Stand ${siteConfig.bestand.stand}: je dunkler, desto mehr Material in der Quelle. Rechts Umfang und Kernzeitraum mit 90 % der datierten Objekte, bei gewähltem Zeitraum eine Schätzung, wie viel hineinfällt. Ziehen oder Klicken wählt den Zeitraum der Suche.${off ? ' Blasse Zeilen: Quellen, die nicht ausgewählt sind.' : ''}${dedupeNote(rows.filter(({ lane }) => lane.selected))}`,
+    note: `Bestand je Jahrzehnt, Stand ${siteConfig.bestand.stand}: je dunkler, desto mehr Material in der Quelle; je höher die Zeile, desto größer die Quelle insgesamt. Rechts Umfang und Kernzeitraum mit 90 % der datierten Objekte, bei gewähltem Zeitraum eine Schätzung, wie viel hineinfällt. Ziehen oder Klicken wählt den Zeitraum der Suche.${off ? ' Blasse Zeilen: Quellen, die nicht ausgewählt sind.' : ''}${dedupeNote(rows.filter(({ lane }) => lane.selected))}`,
     steps: [10, 50, 100],
     // Fest auf die Neuzeit: Einzelne sehr frühe Datierungen (etwa im Culture KG)
     // würden die Ansicht sonst bis ins Mittelalter dehnen und vergröbern.

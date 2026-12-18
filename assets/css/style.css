@@ -653,6 +653,21 @@ legend {
 .tl-note { flex: 1 1 18rem; margin: 0; color: var(--ink-2); font-size: 0.92rem; }
 .tl-actions { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; }
 .tl-actions [hidden] { display: none; }
+/* Legende der Startseite: Höhe der Zeile nach Umfang der Quelle (SIZE_STEPS in timeline.js) */
+.tl-legend {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1.2rem;
+  margin: 0.5rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+.tl-legend[hidden] { display: none; }
+.tl-legend-title { color: var(--ink); font-weight: 600; }
+.tl-legend-item { display: inline-flex; align-items: center; gap: 0.45rem; font-variant-numeric: lining-nums; }
+.tl-legend-bar { display: inline-block; width: 1.8rem; background: var(--rule-strong); }
 
 .tl-grid {
   display: grid;
