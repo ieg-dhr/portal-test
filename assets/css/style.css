@@ -40,26 +40,27 @@
   --mark: #f1d4de;
   --danger: #9b2c1f;
 
-  /* Quellen: Bordeaux, Rosé, Pflaume, Rost, Ocker, Schokobraun, Taupe und Anthrazit.
-     In alphabetischer Folge wechseln Farbton und Helligkeit, damit Nachbarn sich
-     deutlich unterscheiden; jede Farbe hat mindestens 3,4 : 1 Kontrast zum Papierton. */
-  --c-apd: #a87232;
-  --c-ckg: #3e3f42;
-  --c-ddb: #8d1c3f;
-  --c-friver: #877c70;
-  --c-kalliope: #5a3820;
-  --c-r4m: #663a6a;
-  --c-datacite: #3f5f8a;
-  --c-rijks: #c55d7d;
-  --c-zp: #a3432a;
-  /* Dazu zwei kühlere Töne für EGO (Oliv) und EuReD (Petrol), damit sie sich von
-     ihren Nachbarn DDB, Friedensverträge, RADAR4Memory und Rijksmuseum abheben. */
-  --c-ego: #5f6b3c;
-  --c-eured: #2f6a73;
-  /* correspSearch: Tintenblau-Violett, zwischen Archivportal-D (Ocker) und Culture KG (Anthrazit). */
-  --c-correspsearch: #55519a;
-  /* Europeana: kräftiges Blau, zwischen EGO (Oliv) und Friedensverträgen (Taupe). */
-  --c-europeana: #1d6b9e;
+  /* Quellen: je ein historisches Pigment, in der Reihenfolge der Seite.
+     Bordeaux bleibt der Bedienung vorbehalten (Links, Schaltflächen, Fokus) und ist
+     keiner Quelle zugeordnet. In alphabetischer Folge wechseln Farbton und Helligkeit,
+     damit Nachbarn sich deutlich unterscheiden (Farbabstand in OKLab mindestens 14,6,
+     zwischen zwei beliebigen Quellen mindestens 7,1). Jede Farbe hat mindestens 3 : 1
+     Kontrast zum Papierton, wie WCAG für Grafik verlangt; am knappsten Ocker mit 3,2 : 1.
+     Die Farben färben nur Flächen, Linien und Balken, keinen Text. */
+  --c-apd: #b07a20;            /* Ocker */
+  --c-correspsearch: #4151a8;  /* Ultramarin */
+  --c-ckg: #43484e;            /* Graphit */
+  --c-ddb: #8274ba;            /* Smalte */
+  --c-ego: #677236;            /* Grüne Erde */
+  --c-europeana: #11597e;      /* Preußischblau */
+  --c-friver: #857869;         /* Pergament */
+  --c-kalliope: #613e28;       /* Sepia */
+  --c-eured: #227a7a;          /* Grünspan */
+  --c-rijks: #bc668e;          /* Krapplack */
+  --c-zp: #a54a24;             /* Siena gebrannt */
+  /* Forschungsdaten */
+  --c-datacite: #418954;       /* Malachit */
+  --c-r4m: #783f89;            /* Mauvein */
 
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
