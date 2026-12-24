@@ -24,17 +24,17 @@ Aufsichtsbehörde: Ministerium für Wissenschaft, Weiterbildung und Gesundheit d
 
 ## Verantwortlich für journalistisch-redaktionelle Inhalte gemäß § 18 Abs. 2 Medienstaatsvertrag (MStV)
 
-Th. Wübbena  
+Thorsten Wübbena  
 E-Mail: [digital@ieg-mainz.de](mailto:digital@ieg-mainz.de)  
 Anschrift wie oben
 
 ## Konzeption und Umsetzung
 
-Th. Wübbena, DH Lab des IEG. Fragen und Hinweise zu dieser Seite bitte an [digital@ieg-mainz.de](mailto:digital@ieg-mainz.de).
+Thorsten Wübbena, DH Lab des IEG. Fragen und Hinweise zu dieser Seite bitte an [digital@ieg-mainz.de](mailto:digital@ieg-mainz.de).
 
 ## Hosting
 
-Die Seite wird über GitHub Pages bereitgestellt, einen Dienst der GitHub, Inc. (USA). Die Anfragen an Kalliope, RADAR4Memory und die Europäischen Friedensverträge laufen über einen Proxy bei Cloudflare, Inc. (USA). Was dabei mit Ihren Daten geschieht, steht in der [Datenschutzerklärung]({{ '/datenschutz/' | relative_url }}).
+Die Seite wird über GitHub Pages bereitgestellt, einen Dienst der GitHub, Inc. (USA). Die Anfragen an die Europäischen Friedensverträge, Europeana, Kalliope, RADAR4Memory und die Sozinianischen Briefwechsel laufen über einen Proxy bei Cloudflare, Inc. (USA). Was dabei mit Ihren Daten geschieht, steht in der [Datenschutzerklärung]({{ '/datenschutz/' | relative_url }}).
 
 ## Inhalte aus anderen Portalen
 

@@ -169,7 +169,7 @@ Die Search API kennt keine Freitextsuche über alle Felder. Standardmäßig frag
 
 ## Sozinianische Briefwechsel
 
-[Sozinianische Briefwechsel und Inedita digital](https://sozinianer.de/) ist eine Edition der Akademie der Wissenschaften und der Literatur | Mainz und der Johannes a Lasco Bibliothek Emden, gefördert von der DFG. Sie umfasst rund 2.250 Briefe von 1545 bis 1744 mit Beilagen und Abbildungen, in den Teilkorpora Stanisław Lubieniecki, Martin Ruarus, Fausto Sozzini und Lelio Sozzini. Edition und Forschungsdaten stehen unter CC BY 4.0.
+[Sozinianische Briefwechsel und Inedita digital](https://sozinianer.de/) ist eine Edition der Akademie der Wissenschaften und der Literatur \| Mainz und der Johannes a Lasco Bibliothek Emden, gefördert von der DFG. Sie umfasst rund 2.250 Briefe von 1545 bis 1744 mit Beilagen und Abbildungen, in den Teilkorpora Stanisław Lubieniecki, Martin Ruarus, Fausto Sozzini und Lelio Sozzini. Edition und Forschungsdaten stehen unter CC BY 4.0.
 
 Abgefragt wird die GraphQL-Schnittstelle der Edition (`https://sozinianer.mni.thm.de/graphql`) mit ihrer Volltextsuche. Sie durchsucht Brieftexte, Regesten und Register, findet auch Wortteile, achtet nicht auf Groß- und Kleinschreibung und liefert alle Treffer auf einmal. Wörter unter drei Zeichen beantwortet sie mit einem Fehler, mehrere Wörter verknüpft sie nicht verlässlich. Die Seite fragt deshalb jedes Wort einzeln ab (bis zu fünf, ohne sehr häufige wie „von“ oder „und“) und behält die Einträge, die alle Wörter enthalten; ein Wort ohne jeden Treffer nennt der Abschnitt. Facetten (Art, Korrespondenz, Bearbeitungsstand), Sortierung, weitere Seiten und die Zeitleiste rechnen mit den geladenen Treffern, ohne weitere Anfrage.
 

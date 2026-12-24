@@ -37,7 +37,7 @@ Bei einer Suche schickt Ihr Browser die Suchanfrage direkt an die Schnittstellen
 - Deutsche Digitale Bibliothek (auch für Archivportal-D und Deutsches Zeitungsportal)
 - Culture Knowledge Graph von NFDI4Culture
 - correspSearch (Berlin-Brandenburgische Akademie der Wissenschaften); hier geht statt des Suchbegriffs die GND-Nummer der gewählten oder vorgeschlagenen Personen bzw. die GeoNames-Kennung eines gewählten Orts an den Dienst
-- EGO | Europäische Geschichte Online (IEG), sofern unter „Quellen“ ausgewählt
+- EGO \| Europäische Geschichte Online (IEG), sofern unter „Quellen“ ausgewählt
 - Europäische Religionsfrieden Digital (Server der Universitäts- und Landesbibliothek Darmstadt)
 - Rijksmuseum Amsterdam
 - Europeana (Europeana Foundation, Den Haag), aber nur für Vorschaubilder direkt; die Suche selbst geht über den Proxy (siehe unten)
