@@ -25,6 +25,8 @@ Einen Vermerk im Seitenfuß und unter „Quellen“ setzt der Eintrag `credit` i
 
 ## Rechtliches
 
+- Code (Website, Proxy in `proxy/`, Skripte in `tools/`): [MIT-Lizenz](LICENSE), © Leibniz Institute of European History – IEG.
+- Texte der Website: Sie fallen nicht unter die MIT-Lizenz; es gilt, was im Impressum unter „Urheberrecht und Lizenzen“ steht.
 - DDB-API: Anwendungen sollen mit „Powered by Deutsche Digitale Bibliothek“ gekennzeichnet sein; der Seitenfuß enthält diesen Hinweis als Text. Das offizielle Logo finden Sie in den [API-Nutzungsbedingungen](https://www.deutsche-digitale-bibliothek.de/content/terms/api).
 - Metadaten und Abbildungen unterliegen den Bedingungen der jeweiligen Einrichtung.
 - Schriften: Bitter (© The Bitter Project Authors) und Source Sans 3 (© Adobe), beide unter der SIL Open Font License 1.1, Lizenztexte in `assets/fonts/`.

@@ -49,4 +49,4 @@ Die Treffer und weitere Verweise führen zu externen Websites. Auf deren Inhalte
 - Die vom IEG erstellten Texte dieser Seite unterliegen dem deutschen Urheberrecht. Soweit nicht anders gekennzeichnet, dürfen sie für nichtkommerzielle Zwecke genutzt werden, bei Zitaten gemäß § 51 UrhG.
 - Für Metadaten und Abbildungen in den Treffern gelten die Bedingungen der jeweiligen Einrichtungen (siehe [Quellen]({{ '/quellen/' | relative_url }}#nutzungsbedingungen)).
 - Schriften: Bitter (© The Bitter Project Authors) und Source Sans 3 (© Adobe), beide unter der SIL Open Font License 1.1.
-- Der Quellcode liegt [auf GitHub]({{ site.repository_url }}).
+- Der Quellcode liegt [auf GitHub]({{ site.repository_url }}) und steht unter der MIT-Lizenz.
