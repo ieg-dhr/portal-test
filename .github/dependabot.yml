@@ -1,0 +1,15 @@
+# Dependabot schlägt Aktualisierungen als Pull Request vor. Die Actions sind auf
+# einen Commit festgelegt (Versionsnummer als Kommentar dahinter); Dependabot
+# ändert beides zusammen.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: npm
+    directory: /tools
+    schedule:
+      interval: monthly

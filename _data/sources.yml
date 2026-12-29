@@ -5,30 +5,38 @@
 #   enabled:    false blendet die Quelle komplett aus
 #   default_on: false lässt sie anwählbar, aber beim Start abgewählt
 #   group:      forschungsdaten stellt sie in die eigene Gruppe „Forschungsdaten“
+#   hosts:      Adressen, die der Adapter direkt aus dem Browser abfragt. Nur diese und
+#               die Proxy-Adressen erlaubt die Content Security Policy der Seite
+#               (_layouts/default.html); fehlt eine, blockiert der Browser die Abfrage.
 #
 # Neue Quellen: Adapter in assets/js/sources/ anlegen, in
 # assets/js/sources/index.js eintragen und hier ergänzen (siehe README).
 
 - id: apd          # Archivportal-D
   enabled: true
+  hosts: ["https://api.deutsche-digitale-bibliothek.de"]
   default_on: true
 
 - id: correspsearch  # correspSearch (BBAW): Briefe aus gedruckten und digitalen Editionen
   enabled: true
+  hosts: ["https://correspsearch.net"]
   # Sucht nur mit einer GND-Person oder einem GND-Ort; ohne schlägt der Abschnitt
   # passende Personen vor. Beim Start ausgewählt.
   default_on: true
 
 - id: ckg          # Culture Knowledge Graph (NFDI4Culture)
   enabled: true
+  hosts: ["https://nfdi4culture.de"]
   default_on: true
 
 - id: ddb          # Deutsche Digitale Bibliothek
   enabled: true
+  hosts: ["https://api.deutsche-digitale-bibliothek.de"]
   default_on: true
 
 - id: ego          # EGO | Europäische Geschichte Online (IEG)
   enabled: true
+  hosts: ["https://www.ieg-ego.eu"]
   # Beiträge und Medien, keine Quellen im engeren Sinn; trotzdem beim Start ausgewählt.
   default_on: true
 
@@ -62,10 +70,12 @@
 
 - id: eured        # Europäische Religionsfrieden Digital (Kurzname „Religionsfrieden“)
   enabled: true
+  hosts: ["https://exist.ulb.tu-darmstadt.de"]
   default_on: true
 
 - id: rijks        # Rijksmuseum Amsterdam
   enabled: true
+  hosts: ["https://data.rijksmuseum.nl", "https://id.rijksmuseum.nl"]
   default_on: true
 
 - id: sozinianer   # Sozinianische Briefwechsel (AdW Mainz, Johannes a Lasco Bibliothek Emden)
@@ -78,6 +88,7 @@
 
 - id: zp           # Deutsches Zeitungsportal
   enabled: true
+  hosts: ["https://api.deutsche-digitale-bibliothek.de"]
   default_on: true
 
 # ---------- Gruppe „Forschungsdaten“ ----------
@@ -93,5 +104,6 @@
 
 - id: datacite     # DataCite: Forschungsdaten mit DOI aus vielen Repositorien
   enabled: true
+  hosts: ["https://api.datacite.org"]
   default_on: true
   group: forschungsdaten

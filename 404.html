@@ -1,0 +1,20 @@
+---
+layout: page
+title: Seite nicht gefunden
+permalink: /404.html
+description: "Diese Adresse gibt es in der Quellensuche nicht."
+sitemap: false
+---
+
+<h1>Seite nicht gefunden</h1>
+
+<p>Unter dieser Adresse gibt es in der Quellensuche nichts. Vielleicht ist der Link veraltet oder die Adresse unvollständig.</p>
+
+<ul>
+  <li><a href="{{ '/' | relative_url }}">Zur Suche</a></li>
+  <li><a href="{{ '/quellen/' | relative_url }}">Quellen und Schnittstellen</a></li>
+  <li><a href="{{ '/hilfe/' | relative_url }}">Hilfe zur Suche</a></li>
+</ul>
+{% if site.contact_email != "" %}
+<p>Hat Sie ein Link auf dieser Website hierher geführt, freuen wir uns über einen Hinweis an <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>.</p>
+{% endif %}

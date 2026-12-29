@@ -165,6 +165,42 @@ const settingsToggle = $('#settings-toggle');
 const settingsSummary = $('#settings-summary');
 const emptyEl = $('#empty-sources');
 
+/* ---------- Tastaturfokus ---------- */
+
+/** Woran sich ein Bedienelement nach einem Neuaufbau wiederfinden lässt. */
+function focusKey(el) {
+  const d = el.dataset;
+  const attr = (name, value) => `[data-${name}="${CSS.escape(value)}"]`;
+  if (el.id) return `#${CSS.escape(el.id)}`;
+  if (d.option) return attr('option', d.option);
+  // Ein Filter wechselt beim Anklicken zwischen Facette und aktivem Filter: gleiches Feld, gleicher Wert.
+  if (d.field) return attr('field', d.field) + attr('value', d.value);
+  if (d.gnd) return attr('gnd', d.gnd);
+  if (d.goto) return attr('goto', d.goto);
+  if (d.link) return attr('link', d.link);
+  if (d.action) return attr('action', d.action);
+  return null;
+}
+
+/**
+ * Bereich neu aufbauen, ohne den Fokus zu verlieren: Wird das Element mit dem Fokus
+ * dabei ersetzt, bekommt ihn sein Nachfolger, sonst das Element aus fallback. Ohne
+ * das begänne die Tabulatortaste wieder am Seitenanfang.
+ */
+function keepFocus(root, render, fallback) {
+  const before = document.activeElement;
+  const inside = before && before !== root && root.contains(before);
+  const key = inside ? focusKey(before) : null;
+  render();
+  // Unverändert, oder render() hat den Fokus selbst gesetzt.
+  if (!inside || (document.activeElement && document.activeElement !== document.body)) return;
+  // Der Nachfolger kann in einem eingeklappten Bereich liegen und den Fokus nicht annehmen.
+  for (const target of [key && root.querySelector(key), fallback?.()]) {
+    target?.focus({ preventScroll: true });
+    if (target && document.activeElement === target) return;
+  }
+}
+
 /* ---------- Formular ---------- */
 
 function buildToggles() {
@@ -700,11 +736,13 @@ async function runSource(id, append) {
         run.totalPending = false;
         renderSection(id);
         renderLedger();
+        updateDoneMessage();
       }).catch(() => {
         if (state.runs[id] !== run) return;
         run.totalPending = false;
         renderSection(id);
         renderLedger();
+        updateDoneMessage();
       });
       result.facetsPromise?.then((facets) => {
         if (state.runs[id] !== run) return;
@@ -727,6 +765,8 @@ async function runSource(id, append) {
     if (append) run.moreError = error;
     else Object.assign(run, { status: 'error', error });
     renderSection(id);
+    // Während des Ladens war der Knopf gesperrt und hat den Fokus abgegeben.
+    if (append && document.activeElement === document.body) $(`#src-${id} [data-action="more"]`)?.focus({ preventScroll: true });
     renderLedger();
     announceProgress();
   }
@@ -736,7 +776,22 @@ function announceProgress() {
   const runs = activeSources().map((s) => state.runs[s.id]).filter(Boolean);
   if (runs.some((r) => r.status === 'loading')) return;
   const failed = runs.filter((r) => r.status === 'error').length;
-  statusEl.textContent = `Suche nach „${state.q}“ abgeschlossen.${failed ? ` ${failed} Quelle${failed > 1 ? 'n' : ''} nicht erreichbar.` : ''}`;
+  const found = runs.filter((r) => r.status === 'done' && (r.total > 0 || r.items.length));
+  const sum = found.reduce((n, r) => n + (r.total ?? r.items.length), 0);
+  // Untergrenze: Eine Quelle schätzt, zählt noch oder konnte nicht zählen.
+  const atLeast = found.some((r) => r.totalApprox || r.total == null);
+  const result = sum
+    ? `${atLeast ? 'mindestens ' : ''}${formatCount(sum)} Treffer in ${found.length} von ${runs.length} Quellen`
+    : 'keine Treffer';
+  doneMessage = `Suche nach „${state.q}“ abgeschlossen: ${result}.${failed ? ` ${failed} Quelle${failed > 1 ? 'n' : ''} nicht erreichbar.` : ''}`;
+  statusEl.textContent = doneMessage;
+}
+
+let doneMessage = '';
+
+/** Zahl nachtragen, wenn eine Quelle erst nach dem Abschluss fertig zählt und die Meldung noch steht. */
+function updateDoneMessage() {
+  if (doneMessage && statusEl.textContent === doneMessage) announceProgress();
 }
 
 /* ---------- Trefferübersicht (linke Spalte) ---------- */
@@ -771,16 +826,17 @@ function renderLedger() {
   const dupFill = ({ count, dup }) => (dup
     ? `<span class="ledger-dup-fill" style="--w:${scale(count.value + dup.n) - scale(count.value)};--d:var(--c-${dup.of})"></span>`
     : '');
-  ledgerEl.innerHTML = rows.map(({ s, run, count, dup }, i) => `${startsGroup(active, i) ? `
+  const html = rows.map(({ s, run, count, dup }, i) => `${startsGroup(active, i) ? `
     <li class="ledger-group">${esc(GROUPS[groupOf(s)])}</li>` : ''}
     <li class="ledger-row${count.value === 0 ? ' is-zero' : ''}${state.focus === s.id ? ' is-focus' : ''}${dup ? ' has-dup' : ''}" data-src="${s.id}" data-status="${run?.status || 'loading'}">
-      <a href="#src-${s.id}"${state.focus === s.id ? ' aria-current="true"' : ''} title="${state.focus === s.id ? 'Wieder alle Quellen zeigen' : `Nur ${esc(s.name)} zeigen`}">
+      <a href="#src-${s.id}" data-link="${s.id}"${state.focus === s.id ? ' aria-current="true"' : ''} title="${state.focus === s.id ? 'Wieder alle Quellen zeigen' : `Nur ${esc(s.name)} zeigen`}">
         <span class="ledger-name">${esc(s.short)}</span>
         <span class="ledger-count">${esc(count.text)}</span>
         <span class="ledger-bar" aria-hidden="true"><span style="--w:${scale(count.value)}"></span>${dupFill({ count, dup })}</span>
       </a>${dup ? `
       <button type="button" class="ledger-dup" data-goto="${dup.of}" title="Diese Treffer stehen unter ${esc(byId[dup.of].name)}. Zum Abschnitt springen">+ ${formatCount(dup.n)} unter ${esc(byId[dup.of].short)}</button>` : ''}
     </li>`).join('');
+  keepFocus(ledgerEl, () => { ledgerEl.innerHTML = html; });
   applyFocus();
   updateDupBadges();
   timeline.refresh();
@@ -872,7 +928,14 @@ ledgerEl.addEventListener('click', (event) => {
 for (const el of [focusBar, emptyEl]) {
   el.addEventListener('click', (event) => {
     const button = event.target.closest('[data-focus]');
-    if (button) setFocus(button.dataset.focus || null);
+    if (!button) return;
+    const id = button.dataset.focus || null;
+    const before = state.focus;
+    setFocus(id);
+    // Der Knopf verschwindet mit dem Klick: weiter bei der Überschrift der Quelle bzw.
+    // bei der Zeile in „Treffer je Quelle“, von der aus sie allein gezeigt wurde.
+    const next = id ? document.getElementById(`h-${id}`) : $(`[data-link="${before}"]`, ledgerEl);
+    next?.focus({ preventScroll: true });
   });
 }
 
@@ -921,9 +984,18 @@ function headCountText(run) {
 
 let dupFocus = null;
 
-function renderSection(id, { focusNew = false } = {}) {
+/** Quellen, deren Filter auf schmalen Bildschirmen aufgeklappt sind. */
+const facetsOpen = new Set();
+
+/** Beschriftungen der aktiven Filter, solange die Facetten einer neuen Abfrage noch fehlen. */
+const filterLabels = new Map();
+
+function renderSection(id, options = {}) {
   const el = document.getElementById(`src-${id}`);
-  if (!el) return;
+  if (el) keepFocus(el, () => drawSection(el, id, options), () => $(`#h-${id}`, el));
+}
+
+function drawSection(el, id, { focusNew = false } = {}) {
   const src = byId[id];
   const run = state.runs[id];
   el.setAttribute('aria-busy', run?.status === 'loading' || run?.loadingMore ? 'true' : 'false');
@@ -934,8 +1006,8 @@ function renderSection(id, { focusNew = false } = {}) {
     <h2 id="h-${id}" tabindex="-1">${esc(src.name)}</h2>
     <p class="source-count">${esc(headCountText(run))}</p>
     <p class="source-links">
-      <a href="${esc(safeUrl(run?.portalUrl) || src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
-      ${run?.apiUrl ? `<a href="${esc(run.apiUrl)}" target="_blank" rel="noopener">${esc(run.apiUrlLabel || 'API-Anfrage')}</a>` : ''}
+      <a data-link="portal" href="${esc(safeUrl(run?.portalUrl) || src.portalUrl(state.q))}" target="_blank" rel="noopener">${esc(portalLabel)}</a>
+      ${run?.apiUrl ? `<a data-link="api" href="${esc(run.apiUrl)}" target="_blank" rel="noopener">${esc(run.apiUrlLabel || 'API-Anfrage')}</a>` : ''}
       ${run?.apiQuery ? `<button type="button" class="linklike" data-action="copy-query">${esc(run.apiQueryLabel)}</button>` : ''}
     </p>`;
 
@@ -1004,25 +1076,38 @@ function renderControls(src, run) {
   const facetLabel = (field, value) => {
     const f = run?.facets?.find((x) => x.field === field);
     const v = f?.values.find((x) => x.value === value);
-    return { group: f?.activeLabel || f?.label || field, label: v?.label || value };
+    // Während der neuen Abfrage fehlen die Facetten: Beschriftung von vorher weiterzeigen.
+    const key = JSON.stringify([src.id, field, value]);
+    const before = filterLabels.get(key);
+    const label = { group: f?.activeLabel || f?.label || before?.group || 'Filter', label: v?.label || before?.label || value };
+    if (f) filterLabels.set(key, label);
+    return label;
   };
   const activeHtml = active.length
     ? `<div class="filters-active">${active.map((f, i) => {
       const l = facetLabel(f.field, f.value);
-      return `<button type="button" class="chip chip-active" data-action="unfilter" data-index="${i}" aria-label="Filter entfernen: ${esc(l.group)} ${esc(l.label)}">${esc(l.group)}: ${esc(l.label)} <span aria-hidden="true">×</span></button>`;
+      return `<button type="button" class="chip chip-active" data-action="unfilter" data-index="${i}" data-field="${esc(f.field)}" data-value="${esc(f.value)}" aria-label="Filter entfernen: ${esc(l.group)} ${esc(l.label)}">${esc(l.group)}: ${esc(l.label)} <span aria-hidden="true">×</span></button>`;
     }).join('')}</div>`
     : '';
 
   let facetsHtml = '';
   if (run?.status === 'done' && run.facets?.length) {
-    facetsHtml = run.facets.map((f) => {
+    const labels = [];
+    const groups = run.facets.map((f) => {
       const values = f.values.filter((v) => !active.some((a) => a.field === f.field && a.value === v.value));
       if (!values.length) return '';
+      labels.push(f.label);
       return `<div class="facet">
         <span class="facet-label">${esc(f.label)}</span>
         ${values.map((v) => `<button type="button" class="chip" data-action="filter" data-field="${esc(f.field)}" data-value="${esc(v.value)}">${esc(v.label)} <span class="chip-count">${formatCount(v.count)}</span></button>`).join('')}
       </div>`;
     }).join('');
+    // Auf schmalen Bildschirmen eingeklappt (style.css), sonst stünden die Treffer weit unten.
+    const open = facetsOpen.has(src.id);
+    if (groups) {
+      facetsHtml = `<button type="button" class="facets-toggle" data-action="facets" aria-expanded="${open}" aria-controls="facets-${src.id}"><span class="facets-toggle-label">Filtern</span> <span class="facets-toggle-names">nach ${esc(labels.join(', '))}</span></button>
+        <div id="facets-${src.id}" class="facets${open ? ' is-open' : ''}">${groups}</div>`;
+    }
   } else if (run?.status === 'done' && run.facetsPending) {
     facetsHtml = '<p class="facet-pending">Datenfeeds werden gezählt …</p>';
   }
@@ -1128,6 +1213,12 @@ sectionsEl.addEventListener('click', async (event) => {
   if (action === 'retry') runSource(id, false);
   if (action === 'choose-entity') selectEntity({ id: target.dataset.gnd, name: target.dataset.name });
   if (action === 'dup-goto') gotoSource(target.dataset.of);
+  if (action === 'facets') {
+    const open = !facetsOpen.has(id);
+    if (open) facetsOpen.add(id); else facetsOpen.delete(id);
+    target.setAttribute('aria-expanded', String(open));
+    document.getElementById(`facets-${id}`)?.classList.toggle('is-open', open);
+  }
   if (action === 'dup-show' || action === 'dup-hide') {
     const option = byId[id].support?.duplicates?.option;
     if (!option) return;
@@ -1140,8 +1231,11 @@ sectionsEl.addEventListener('click', async (event) => {
   if (action === 'filter') {
     const field = target.dataset.field;
     // Facetten mit single: true erlauben nur einen Wert (z. B. eine Schreibweise statt des Suchworts).
-    if (state.runs[id]?.facets?.find((f) => f.field === field)?.single) {
-      state.filters[id] = state.filters[id].filter((f) => f.field !== field);
+    const facet = state.runs[id]?.facets?.find((f) => f.field === field);
+    if (facet?.single) state.filters[id] = state.filters[id].filter((f) => f.field !== field);
+    if (facet) {
+      const value = facet.values.find((v) => v.value === target.dataset.value);
+      filterLabels.set(JSON.stringify([id, field, target.dataset.value]), { group: facet.activeLabel || facet.label, label: value?.label || target.dataset.value });
     }
     state.filters[id].push({ field, value: target.dataset.value });
     writeUrl(true);

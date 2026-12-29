@@ -493,9 +493,29 @@ export function createTimeline({ root, onSelect }) {
     });
   }
 
+  /**
+   * Text in einer Zeile der Zeitleiste. Reicht die Breite nicht (schmale Bildschirme),
+   * steht er kleiner in zwei Zeilen; was auch dann nicht passt, endet mit „…“. Der volle
+   * Text steht als Hinweis am Element und in der Tabelle „Zahlen je Quelle“.
+   */
   function message(g, y0, text) {
     const t = el('text', { x: 6, y: y0 + LANE_H / 2 + 5, class: 'tl-msg' }, g);
     t.textContent = text;
+    const room = width - 8;
+    if (t.getComputedTextLength() <= room) return;
+    const words = text.split(' ');
+    const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+    const longest = (pair) => Math.max(...pair.map((s) => s.length));
+    const lines = splits.length ? splits.reduce((a, b) => (longest(b) < longest(a) ? b : a)) : [text];
+    t.textContent = '';
+    t.classList.add('is-small');
+    lines.forEach((line, i) => {
+      const y = lines.length === 1 ? y0 + LANE_H / 2 + 4 : y0 + LANE_H / 2 - 3 + i * 14;
+      const span = el('tspan', { x: 6, y }, t);
+      span.textContent = line;
+      for (let n = line.length - 1; n > 0 && span.getComputedTextLength() > room; n -= 1) span.textContent = `${line.slice(0, n).trimEnd()}…`;
+    });
+    el('title', {}, t).textContent = text;
   }
 
   /**

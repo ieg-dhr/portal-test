@@ -2,6 +2,7 @@
 layout: page
 title: Quellen
 permalink: /quellen/
+description: "Welche Portale die Quellensuche abfragt, über welche Schnittstellen das geschieht und was sich bei jeder Quelle eingrenzen lässt."
 ---
 
 # Quellen und Schnittstellen
@@ -27,6 +28,15 @@ Die Quellensuche hat keinen eigenen Server und keinen eigenen Index. Jede Suche 
 | DataCite | REST-API (JSON) | nein | nein |
 
 Die Forschungsdaten stehen auf der Seite in einer eigenen Gruppe: Es sind keine Quellen im engeren Sinn, sondern veröffentlichte Ergebnisse historischer Arbeit, etwa Datenbanken, Transkriptionen, Register oder Interviews.
+
+<div class="toc-rail" markdown="1">
+<nav class="toc" aria-labelledby="toc-title" markdown="1">
+<p id="toc-title">Inhalt</p>
+
+* Inhalt
+{:toc}
+</nav>
+</div>
 
 ## Gemeinsame Eingrenzungen
 
@@ -197,7 +207,7 @@ Die Metadaten der DDB-API stehen unter CC0; für Digitalisate gelten die Rechtea
 
 Die Quellensuche entsteht im DH Lab des [Leibniz-Instituts für Europäische Geschichte (IEG)](https://www.ieg-mainz.de/) in Mainz, das digitale Methoden für die historische Forschung entwickelt. Aus der Arbeit des DH Lab berichtet [sein Blog](https://dhlab.hypotheses.org/).
 {% if site.repository_url != "" %}
-Der Quellcode liegt [auf GitHub]({{ site.repository_url }}). Die README dort beschreibt den Aufbau der Seite und wie sich eine weitere Quelle anbinden lässt.
+Der Quellcode liegt [auf GitHub]({{ site.repository_url }}). Die README dort beschreibt, wie sich eine weitere Quelle anbinden lässt.
 {% endif %}{% if site.contact_email != "" or site.repository_url != "" %}
 **Rückmeldungen:** Fehler, fehlende oder falsche Treffer und Wünsche nach weiteren Quellen nehmen wir gern entgegen{% if site.contact_email != "" %}, per E-Mail an [{{ site.contact_email }}](mailto:{{ site.contact_email }}){% endif %}{% if site.repository_url != "" %}{% if site.contact_email != "" %} oder{% endif %} als [Issue auf GitHub]({{ site.repository_url }}/issues){% endif %}. Am meisten hilft der Link zu der Suche, bei der etwas nicht stimmt („Link zur Suche kopieren“).
 {% endif %}

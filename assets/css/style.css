@@ -205,7 +205,6 @@ main {
 .search-row {
   display: flex;
   gap: 0.6rem;
-  max-width: 52rem;
 }
 
 /* Suchfeld mit GND-Vorschlägen */
@@ -273,7 +272,6 @@ main {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.15rem 0.5rem;
-  max-width: 52rem;
   margin: 0.6rem 0 0;
   padding: 0.45rem 0.7rem;
   border-left: 3px solid var(--accent);
@@ -311,7 +309,6 @@ button[type="submit"]:hover,
   flex-wrap: wrap;
   gap: 0.8rem 2rem;
   margin-top: 0.9rem;
-  max-width: 52rem;
 }
 
 fieldset {
@@ -360,8 +357,8 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 
-/* Quellen: Raster aus gleich breiten Feldern (8 Quellen ergeben 4 × 2 oder 2 × 4,
-   nie eine einzelne Quelle allein in der letzten Zeile). Die Quellenfarbe steht als
+/* Quellen: Raster aus gleich breiten und gleich hohen Feldern (12 Quellen ergeben
+   2 × 6, 3 × 4 oder 6 × 2, nie eine einzelne Quelle allein in der letzten Zeile). Die Quellenfarbe steht als
    Randstreifen links wie in „Treffer je Quelle“ und in der Zeitleiste. */
 .sources { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 0.8rem; flex-basis: 100%; }
 .sources legend { grid-column: 1; margin: 0; padding: 0; }
@@ -370,7 +367,7 @@ legend {
 .toggles {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.4rem;
 }
 .toggle {
@@ -378,6 +375,7 @@ legend {
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  min-height: 3.2rem;   /* Platz für den Zusatz „ohne …“, damit alle Felder gleich hoch sind */
   padding: 0.35rem 0.55rem;
   border: 1px solid var(--rule);
   border-left: 4px solid var(--c);
@@ -455,7 +453,7 @@ legend {
 
 /* ---------- Startseite ---------- */
 
-.intro { max-width: 52rem; padding-block: 0 2rem; }
+.intro { padding-block: 0 2rem; }
 .intro h2 {
   font-family: var(--serif);
   font-weight: 600;
@@ -579,12 +577,13 @@ legend {
   background: repeating-linear-gradient(-45deg, var(--d) 0 1.5px, color-mix(in srgb, var(--d) 22%, transparent) 1.5px 3.5px);
 }
 .ledger-row { position: relative; }
-.ledger-row.has-dup a { padding-bottom: 1.6rem; }
+.ledger-row.has-dup a { padding-bottom: 1.95rem; }
 .ledger-dup {
   position: absolute;
   left: calc(4px + 0.7rem);
-  bottom: 0.4rem;
+  bottom: 0.25rem;
   max-width: calc(100% - 4px - 1rem);
+  min-height: 24px;     /* Mindestgröße für Zeigerziele (WCAG 2.2, 2.5.8) */
   padding: 0;
   border: 0;
   background: none;
@@ -762,6 +761,7 @@ legend {
 .tl-pending { fill: var(--accent); fill-opacity: 0.18; }
 .tl-hover { fill: var(--ink); fill-opacity: 0.06; }
 .tl-msg { font: 0.82rem var(--sans); fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.tl-msg.is-small { font-size: 0.74rem; }
 .tl-axis line { stroke: var(--rule-strong); stroke-width: 1; }
 .tl-axis text { font: 12.5px var(--sans); fill: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tl-loading { fill: var(--c); fill-opacity: 0.5; animation: tl-sweep 1.2s ease-in-out infinite; }
@@ -900,6 +900,9 @@ legend {
 }
 .opt-note { color: var(--ink-2); font-style: italic; }
 
+/* Facetten: auf schmalen Bildschirmen hinter „Filtern“ eingeklappt */
+.facets { display: grid; gap: 0.5rem; }
+.facets-toggle { display: none; }
 .facet { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; }
 .facet-label { color: var(--ink-2); margin-right: 0.25rem; }
 .facet-pending { margin: 0; color: var(--ink-2); font-style: italic; }
@@ -1094,6 +1097,27 @@ mark {
   max-width: 46rem;
   padding-block: 1.5rem 1rem;
 }
+/* Inhaltsverzeichnis: über dem Text, bei genug Breite mitlaufend rechts daneben */
+.toc {
+  margin: 1.5rem 0;
+  padding: 0.8rem 1rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+}
+.toc p { margin: 0 0 0.4rem; font-weight: 600; }
+.toc ul { margin: 0; padding: 0; list-style: none; columns: 2 14rem; column-gap: 1.5rem; }
+.toc li { break-inside: avoid; }
+.toc a { display: block; padding: 0.13rem 0; color: var(--ink); text-decoration-color: var(--rule-strong); }
+.toc a:hover { color: var(--accent); }
+@media (min-width: 72rem) {
+  .prose { position: relative; }
+  .toc-rail { position: absolute; top: 2rem; bottom: 0; left: calc(46rem + 3rem); width: 18rem; }
+  .toc { position: sticky; top: 1rem; margin: 0; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .toc ul { columns: auto; }
+}
+
 .prose h1 {
   font-family: var(--serif);
   font-weight: 620;
@@ -1215,12 +1239,23 @@ mark {
 
 /* ---------- Schmale Bildschirme ---------- */
 
+@media (max-width: 66rem) {
+  .toggles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (max-width: 56rem) {
-  .results { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  /* Kein Raster: Die Leiste mit den Quellen haftet nur innerhalb ihres Rahmens oben,
+     und der soll die ganze Trefferliste sein. */
+  .results { display: block; }
   .has-results .search-heading {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
-  .ledger-wrap {
+  .ledger-wrap { display: contents; }
+  .ledger {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1228,16 +1263,12 @@ mark {
     padding-block: 0.4rem;
     margin-inline: calc(-1 * clamp(1rem, 3vw, 2rem));
     padding-inline: clamp(1rem, 3vw, 2rem);
+    border-top: 0;
     border-bottom: 1px solid var(--rule);
   }
-  .ledger-heading, .ledger-actions { display: none; }
-  .ledger {
-    display: flex;
-    gap: 0.4rem;
-    overflow-x: auto;
-    border-top: 0;
-    scrollbar-width: thin;
-  }
+  .ledger-heading { display: none; }
+  .ledger-actions { flex-flow: row wrap; gap: 0 1.2rem; margin: 0.5rem 0 0.9rem; }
+  .ledger-actions button { min-height: 1.8rem; }
   .ledger-row { flex: 0 0 auto; }
   .ledger-group { flex: 0 0 auto; align-self: center; padding: 0 0.2rem 0 0.6rem; border-bottom: 0; }
   .ledger-row a {
@@ -1264,6 +1295,24 @@ mark {
 
 @media (max-width: 40rem) {
   .toggles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facets-toggle {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    text-align: left;
+    cursor: pointer;
+  }
+  .facets-toggle::after { content: "+"; margin-left: auto; font-weight: 600; }
+  .facets-toggle[aria-expanded="true"]::after { content: "–"; }
+  .facets-toggle-label { font-weight: 600; }
+  .facets-toggle-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+  .facets:not(.is-open) { display: none; }
   .tl-grid { grid-template-columns: 6rem minmax(0, 1fr) 3.8rem; }
   .tl-labels small, .tl-info small, .tl-unit { display: none; }
 }
@@ -1284,12 +1333,11 @@ mark {
 }
 
 @media print {
-  .site-head nav, .search, .ledger-wrap, .source-controls, .source-foot, .skip, .tl-actions, .dup-actions { display: none !important; }
+  .site-head nav, .toc-rail, .search, .ledger-wrap, .source-controls, .source-foot, .skip, .tl-actions, .dup-actions { display: none !important; }
   .results { display: block; }
   .source { border: 0; padding: 0; break-inside: avoid-page; }
   body { background: #fff; }
 }
 
 /* Zeitleiste des Gesamtbestands auf der Startseite */
-.home-timeline { max-width: 52rem; }
 .home-timeline .timeline { margin-bottom: 2rem; }

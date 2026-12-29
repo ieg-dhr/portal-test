@@ -3,7 +3,11 @@
 // Friedensverträgen, Kalliope, RADAR4Memory, Europeana und den Sozinianischen
 // Briefwechseln über den eingetragenen Proxy.
 //
-// Aufruf im Hauptordner des Repositorys (Node 20 oder neuer):
+// Geprüft wird dabei auch, ob jede abgefragte Adresse in _data/sources.yml steht (hosts,
+// proxy): Nur diese erlaubt die Content Security Policy der Seite. Im Browser wäre eine
+// fehlende Adresse gesperrt, ohne dass die Schnittstelle selbst einen Fehler meldet.
+//
+// Aufruf im Hauptordner des Repositorys (Node 22.22, 24.15 oder neuer):
 //   npm install --prefix tools
 //   node tools/quellen-pruefen.mjs [--bericht pruefbericht.md]
 //
@@ -20,7 +24,7 @@ import { JSDOM } from 'jsdom';
 import { parse } from 'yaml';
 import { allSources } from '../assets/js/sources/index.js';
 import { planFor } from '../assets/js/lib/scope.js';
-import { formatCount, safeUrl } from '../assets/js/lib/util.js';
+import { SourceError, formatCount, safeUrl } from '../assets/js/lib/util.js';
 
 // Kalliope (XML) und RADAR4Memory (HTML) lesen ihre Antworten mit DOMParser,
 // den es in Node nicht gibt.
@@ -71,12 +75,28 @@ const ids = sources.map((s) => s.id);
 const owner = (process.env.GITHUB_REPOSITORY_OWNER || 'ieg-dhr').toLowerCase();
 const origin = process.env.SITE_ORIGIN || `https://${owner}.github.io`;
 const proxies = [...new Set(sources.map((s) => String(s.config.proxy || '').replace(/\/+$/, '')).filter(Boolean))];
+const originOf = (url) => { try { return new URL(url).origin; } catch { return ''; } };
+const allowedHosts = new Set([
+  'https://lobid.org', // GND, siehe _layouts/default.html
+  ...sources.flatMap((s) => [...(s.config.hosts || []), s.config.proxy, s.config.data_url]).filter(Boolean).map(originOf),
+]);
+function checkHost(url) {
+  const host = originOf(url);
+  if (allowedHosts.has(host)) return;
+  throw new SourceError(`Die Adresse ${host} fehlt in _data/sources.yml (hosts); der Browser sperrt die Abfrage.`);
+}
 const nativeFetch = globalThis.fetch;
-globalThis.fetch = (url, init = {}) => {
-  if (!proxies.some((p) => String(url).startsWith(p))) return nativeFetch(url, init);
-  const headers = new Headers(init.headers || {});
-  headers.set('Origin', origin);
-  return nativeFetch(url, { ...init, headers });
+globalThis.fetch = async (url, init = {}) => {
+  checkHost(url);
+  let options = init;
+  if (proxies.some((p) => String(url).startsWith(p))) {
+    const headers = new Headers(init.headers || {});
+    headers.set('Origin', origin);
+    options = { ...init, headers };
+  }
+  const response = await nativeFetch(url, options);
+  checkHost(response.url || url); // auch nach einer Weiterleitung
+  return response;
 };
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });

@@ -2,6 +2,7 @@
 layout: page
 title: Datenschutz
 permalink: /datenschutz/
+description: "Welche Daten bei der Quellensuche an GitHub, Cloudflare, lobid-gnd und die abgefragten Portale gehen und welche Rechte Sie haben."
 ---
 
 # Datenschutzerklärung
@@ -10,7 +11,7 @@ Diese Erklärung gilt für die Quellensuche. Für die Website des IEG unter www.
 
 ## Kurz gefasst
 
-Die Quellensuche setzt keine Cookies, speichert nichts in Ihrem Browser, zählt keine Besuche und bindet weder Videos noch Karten oder Dienste sozialer Netzwerke ein. Es gibt keine Formulare und keine Anmeldung. Personenbezogen ist nur, was bei jeder Verbindung im Internet anfällt: Ihre IP-Adresse, zusammen mit der aufgerufenen Adresse und Ihrer Suchanfrage. Diese Angaben erhalten die unten genannten Dienste. Das IEG selbst speichert keine Daten über die Nutzung der Seite.
+Die Quellensuche setzt keine Cookies, speichert nichts in Ihrem Browser, zählt keine Besuche und bindet weder Videos noch Karten oder Dienste sozialer Netzwerke ein. Außer der Suche selbst gibt es keine Formulare und keine Anmeldung. Personenbezogen ist nur, was bei jeder Verbindung im Internet anfällt: Ihre IP-Adresse, zusammen mit der aufgerufenen Adresse und Ihrer Suchanfrage. Diese Angaben erhalten die unten genannten Dienste. Das IEG selbst speichert keine Daten über die Nutzung der Seite.
 
 ## Verantwortliche Stelle
 
@@ -47,7 +48,7 @@ Die Portale erhalten dabei Ihre IP-Adresse und die Suchanfrage, wie bei einem Be
 
 ### Suche über den Proxy bei Cloudflare
 
-Kalliope, RADAR4Memory, die Europäischen Friedensverträge und die Sozinianischen Briefwechsel erlauben keine Abfragen direkt aus dem Browser; Europeana verlangt einen Schlüssel, der nicht in der Website stehen soll. Diese Anfragen gehen deshalb an einen Proxy, einen Cloudflare Worker, der sie weiterreicht. Dabei verarbeitet Cloudflare, Inc. (USA) in seinen Rechenzentren in Europa und den USA Ihre IP-Adresse und, bei Kalliope, RADAR4Memory, Europeana und den Sozinianischen Briefwechseln, die Suchanfrage ([Datenschutzerklärung von Cloudflare](https://www.cloudflare.com/privacypolicy/)). Bei den Friedensverträgen lädt der Proxy nur die Datendatei mit allen Verträgen; gesucht wird darin allein in Ihrem Browser, die Suchanfrage verlässt ihn nicht. Der Proxy reicht Ihre IP-Adresse nicht an die Portale weiter und legt keine Protokolle an. Die Antworten von Kalliope, RADAR4Memory, Europeana und den Sozinianischen Briefwechseln hält Cloudflare eine Stunde im Zwischenspeicher, ohne Ihre IP-Adresse.
+Kalliope, RADAR4Memory, die Europäischen Friedensverträge und die Sozinianischen Briefwechsel erlauben keine Abfragen direkt aus dem Browser; Europeana verlangt einen Schlüssel, der nicht in der Website stehen soll. Diese Anfragen gehen deshalb an einen Proxy, einen Cloudflare Worker, der sie weiterreicht. Dabei verarbeitet Cloudflare, Inc. (USA) in seinen Rechenzentren in Europa und den USA Ihre IP-Adresse und, bei Kalliope, RADAR4Memory, Europeana und den Sozinianischen Briefwechseln, die Suchanfrage ([Datenschutzerklärung von Cloudflare](https://www.cloudflare.com/privacypolicy/)). Bei den Friedensverträgen lädt der Proxy nur die Datendatei mit allen Verträgen; gesucht wird darin allein in Ihrem Browser, die Suchanfrage verlässt ihn nicht. Der Proxy reicht Ihre IP-Adresse nicht an die Portale weiter und legt keine Protokolle an. Zum Schutz vor Überlastung zählt er mit einer Funktion von Cloudflare, wie viele Anfragen innerhalb einer Minute von einer IP-Adresse kommen, und weist weitere vorübergehend ab. Die Antworten von Kalliope, RADAR4Memory, Europeana und den Sozinianischen Briefwechseln hält Cloudflare eine Stunde im Zwischenspeicher, ohne Ihre IP-Adresse.
 
 ### Vorschläge aus der GND: lobid-gnd
 

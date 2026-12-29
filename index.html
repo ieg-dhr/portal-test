@@ -121,7 +121,7 @@ layout: default
   Zeitleiste, keine Quellen). Die Import-Map hängt die Kennung an jedes Modul.
 {% endcomment %}
 {%- assign v = site.time | date: '%s' %}
-<script type="importmap">{"imports": {
+<script type="importmap" nonce="{{ v }}">{"imports": {
 {%- assign sep = "" %}
 {%- for f in site.static_files %}{% if f.extname == ".js" and f.path contains "/assets/js/" %}
   {{ sep }}"{{ f.path | relative_url }}": "{{ f.path | relative_url }}?v={{ v }}"{% assign sep = "," %}

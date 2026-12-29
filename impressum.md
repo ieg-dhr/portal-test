@@ -2,6 +2,7 @@
 layout: page
 title: Impressum
 permalink: /impressum/
+description: "Anbieter, Verantwortliche, Hosting und Lizenzen der Quellensuche des Leibniz-Instituts für Europäische Geschichte (IEG)."
 ---
 
 # Impressum

@@ -229,12 +229,13 @@ export const dataciteSource = {
     const url = `${API}?${params}`;
     const restricted = options.fach !== 'alle' || (options.art !== 'alle' && !valuesOf(filters, 'type').length);
     const [main, unrestricted, inR4m] = await Promise.allSettled([
-      fetchJSON(url, { signal, timeout: 30000 }),
+      // DataCite antwortet zeitweise erst nach einer halben Minute.
+      fetchJSON(url, { signal, timeout: 50000 }),
       page === 1 && restricted
-        ? fetchJSON(`${API}?${dataciteParams({ q, options: {}, filters: filters.filter((f) => f.field !== 'type'), global, restricted: false, r4m: hiding ? 'hide' : null, size: 0, facets: false })}&disable-facets=false&facets=resourceTypes`, { signal, timeout: 20000 })
+        ? fetchJSON(`${API}?${dataciteParams({ q, options: {}, filters: filters.filter((f) => f.field !== 'type'), global, restricted: false, r4m: hiding ? 'hide' : null, size: 0, facets: false })}&disable-facets=false&facets=resourceTypes`, { signal, timeout: 15000 })
         : null,
       page === 1 && hiding
-        ? fetchJSON(`${API}?${dataciteParams({ q, options, filters, global, r4m: 'only', size: 0, facets: false })}`, { signal, timeout: 20000 })
+        ? fetchJSON(`${API}?${dataciteParams({ q, options, filters, global, r4m: 'only', size: 0, facets: false })}`, { signal, timeout: 15000 })
         : null,
     ]);
     if (main.status === 'rejected') throw main.reason;

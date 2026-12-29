@@ -15,3 +15,17 @@ keep_vars = true
 # Observability lässt sich prüfen, dass die Protokollierung aus ist.
 [observability]
 enabled = false
+
+# Begrenzung der Anfragen: je Absender (IP-Adresse) und Quelle höchstens 120 in
+# 60 Sekunden. Eine Suche stellt je Quelle meist eine bis drei Anfragen; das reicht
+# auch für einen Seminarraum hinter einer gemeinsamen Adresse. Cloudflare zählt je
+# Rechenzentrum und nicht auf die Anfrage genau. namespace_id ist eine selbst
+# gewählte Zahl, die im Cloudflare-Konto nur einmal vorkommen darf.
+# Braucht wrangler 4.36 oder neuer.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "4101"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60

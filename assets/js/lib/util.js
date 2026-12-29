@@ -46,6 +46,8 @@ export class SourceError extends Error {
   }
 }
 
+const TOO_MANY = 'Zu viele Anfragen in kurzer Zeit. Bitte in einer Minute erneut versuchen.';
+
 function combineSignals(signal, timeout) {
   const timeoutSignal = AbortSignal.timeout ? AbortSignal.timeout(timeout) : undefined;
   if (!signal) return timeoutSignal;
@@ -71,6 +73,7 @@ export async function fetchJSON(url, { signal, timeout = 30000, ...init } = {}) 
   }
   const text = await response.text();
   if (!response.ok) {
+    if (response.status === 429) throw new SourceError(TOO_MANY, { status: 429 });
     if (/Proxy nicht freigegeben/.test(text)) throw new SourceError(text.trim(), { status: response.status });
     const hint = response.status === 401 || response.status === 403
       ? 'Die Quelle verlangt eine Anmeldung.'
@@ -102,6 +105,7 @@ export async function fetchText(url, { signal, timeout = 30000, ...init } = {}) 
   }
   const text = await response.text();
   if (!response.ok) {
+    if (response.status === 429) throw new SourceError(TOO_MANY, { status: 429 });
     if (/Proxy nicht freigegeben|nicht freigegeben/.test(text)) throw new SourceError(text.trim(), { status: response.status });
     const hint = response.status >= 500
       ? 'Die Quelle meldet einen Serverfehler. Oft hilft es, die Suche zu wiederholen.'

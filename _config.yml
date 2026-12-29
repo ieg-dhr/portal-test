@@ -5,7 +5,7 @@
 
 title: DH Lab Quellensuche
 tagline: Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten mit einer Anfrage durchsuchen
-description: Föderierte Suche im Archivportal-D, in den Briefeditionen von correspSearch, im Culture Knowledge Graph, in der Deutschen Digitalen Bibliothek, im Deutschen Zeitungsportal, in EGO – Europäische Geschichte Online, in Europeana, in den Europäischen Friedensverträgen der Vormoderne und den Europäischen Religionsfrieden Digital, im Kalliope-Verbund und im Rijksmuseum sowie in den Forschungsdaten von RADAR4Memory und DataCite.
+description: "Eine Suchanfrage an Archive, Bibliotheken, Zeitungen, Museen und Forschungsdaten zugleich: DDB, Archivportal-D, Europeana, Kalliope, Rijksmuseum und weitere."
 lang: de
 
 # Vermerk im Seitenfuß und unter „Quellen“, z. B. credit: "Name 2026".
@@ -20,9 +20,11 @@ contact_email: digital@ieg-mainz.de
 repository_url: https://github.com/ieg-dhr/portal-test
 
 # Vorschau für geteilte Links (Open Graph, Twitter/X, Mastodon, Messenger),
-# erzeugt von jekyll-seo-tag. Das Vorschaubild gilt für alle Seiten.
+# erzeugt von jekyll-seo-tag. Das Vorschaubild gilt für alle Seiten; eine eigene
+# Beschreibung setzt jede Seite in ihrem Kopf (description), sonst gilt die obige.
 plugins:
   - jekyll-seo-tag
+  - jekyll-sitemap   # sitemap.xml für Suchmaschinen
 defaults:
   - scope:
       path: ""
@@ -49,6 +51,8 @@ navigation:
     url: /hilfe/
 
 markdown: kramdown
+kramdown:
+  toc_levels: 2..2   # Inhaltsverzeichnis der Textseiten: nur Hauptabschnitte
 
 exclude:
   - README.md

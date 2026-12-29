@@ -38,6 +38,15 @@
 // Einstellungen (Variablen des Workers):
 //   ALLOWED_ORIGINS = https://ihr-name.github.io,http://localhost:4000
 //   EUROPEANA_KEY   = API-Schlüssel von Europeana (als Secret, nicht als Text)
+//   RATE_LIMITER    = Begrenzung der Anfragen (Rate Limiting Binding, siehe
+//                     wrangler.toml). Fehlt es, arbeitet der Worker ohne Begrenzung.
+//
+// ALLOWED_ORIGINS hält nur andere Websites ab: Außerhalb eines Browsers lässt sich
+// der Origin-Header beliebig setzen. Gegen Skripte, die den Proxy und damit das
+// Kontingent des Europeana-Schlüssels verbrauchen, hilft deshalb RATE_LIMITER.
+
+/** Ist der Parameter freigegeben und sein Wert zulässig? (hasOwn: „constructor“ ist kein Eintrag.) */
+const allowed = (rules, name, value) => Object.hasOwn(rules, name) && rules[name].test(value);
 
 const FRIVER_DATA = 'https://friedensvertraege.ieg-mainz.de/data.json';
 
@@ -127,7 +136,7 @@ async function europeana(request, cors, env) {
   if (!key) return plain('Im Proxy ist kein Europeana-Schlüssel hinterlegt (Variable EUROPEANA_KEY).', 503, cors);
   const params = new URLSearchParams();
   for (const [name, value] of new URL(request.url).searchParams) {
-    if (!EUROPEANA_PARAMS[name]?.test(value)) return plain(`Parameter nicht freigegeben: ${name}`, 400, cors);
+    if (!allowed(EUROPEANA_PARAMS, name, value)) return plain(`Parameter nicht freigegeben: ${name}`, 400, cors);
     if (EUROPEANA_MULTI.has(name)) params.append(name, value);
     else params.set(name, value);
   }
@@ -166,7 +175,7 @@ async function passThrough(request, cors, { base, rules, accept, contentType, na
   if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
   const params = new URLSearchParams();
   for (const [key, value] of new URL(request.url).searchParams) {
-    if (!rules[key]?.test(value)) return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
+    if (!allowed(rules, key, value)) return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
     params.set(key, value);
   }
   const init = {
@@ -195,8 +204,8 @@ async function radar4memory(request, cors) {
   });
 }
 
-function corsHeaders(origin, allowed) {
-  if (!allowed) return { Vary: 'Origin' };
+function corsHeaders(origin, originOk) {
+  if (!originOk) return { Vary: 'Origin' };
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -235,7 +244,7 @@ async function kalliope(request, cors) {
   if (request.method !== 'GET') return plain('Nur Leseanfragen erlaubt.', 405, cors);
   const params = new URLSearchParams();
   for (const [key, value] of new URL(request.url).searchParams) {
-    if (!SRU_PARAMS[key]?.test(value)) return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
+    if (!allowed(SRU_PARAMS, key, value)) return plain(`Parameter nicht freigegeben: ${key}`, 400, cors);
     params.set(key, value);
   }
   if (params.get('operation') !== 'searchRetrieve' || !params.get('query')) {
@@ -265,6 +274,39 @@ async function kalliope(request, cors) {
   });
 }
 
+/**
+ * Absender für die Begrenzung: die IP-Adresse, bei IPv6 nur das /64-Netz, weil ein
+ * Anschluss darin beliebig viele Adressen hat.
+ */
+function clientKey(request) {
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return groups.slice(0, 4).join(':');
+}
+
+/** Zu viele Anfragen dieses Absenders an diesen Pfad? Ohne Binding oder bei Störung: nein. */
+async function tooMany(request, env, path) {
+  if (typeof env.RATE_LIMITER?.limit !== 'function') return false;
+  try {
+    const { success } = await env.RATE_LIMITER.limit({ key: `${clientKey(request)}|${path}` });
+    return !success;
+  } catch {
+    return false;
+  }
+}
+
+const ROUTES = {
+  '/friver/data.json': friver,
+  '/kalliope/sru': kalliope,
+  '/radar4memory/search': radar4memory,
+  '/europeana/search': europeana,
+  '/sozinianer/search': sozinianer,
+};
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -291,12 +333,11 @@ export default {
       return plain(`Diese Website ist für den Proxy nicht freigegeben.${detail}`, 403, { ...cors, 'Access-Control-Allow-Origin': '*' });
     }
 
-    const url = new URL(request.url);
-    if (url.pathname === '/friver/data.json') return friver(request, cors);
-    if (url.pathname === '/kalliope/sru') return kalliope(request, cors);
-    if (url.pathname === '/radar4memory/search') return radar4memory(request, cors);
-    if (url.pathname === '/europeana/search') return europeana(request, cors, env);
-    if (url.pathname === '/sozinianer/search') return sozinianer(request, cors);
-    return plain('Pfad nicht freigegeben.', 404, cors);
+    const path = new URL(request.url).pathname;
+    if (!Object.hasOwn(ROUTES, path)) return plain('Pfad nicht freigegeben.', 404, cors);
+    if (await tooMany(request, env, path)) {
+      return plain('Zu viele Anfragen in kurzer Zeit. Bitte in einer Minute erneut versuchen.', 429, { ...cors, 'Retry-After': '60' });
+    }
+    return ROUTES[path](request, cors, env);
   },
 };

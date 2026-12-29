@@ -2,9 +2,19 @@
 layout: page
 title: Hilfe
 permalink: /hilfe/
+description: "Suchbegriffe, Personen und Orte aus der GND, Zeitleiste, Filter, doppelte Treffer und Export: So funktioniert die Quellensuche."
 ---
 
 # Hilfe zur Suche
+
+<div class="toc-rail" markdown="1">
+<nav class="toc" aria-labelledby="toc-title" markdown="1">
+<p id="toc-title">Inhalt</p>
+
+* Inhalt
+{:toc}
+</nav>
+</div>
 
 ## Suchbegriffe
 
@@ -75,7 +85,7 @@ Der Zeitraum gilt für das Archivportal-D, Europeana (nach dem Jahr der Datierun
 
 ## Filter und Optionen
 
-Unter der Überschrift jeder Quelle stehen Facetten wie Sparte, Zeitung oder Datenfeed. Ein Klick filtert nur diese Quelle; die anderen bleiben unverändert. Aktive Filter erscheinen hervorgehoben und lassen sich mit einem Klick wieder entfernen. Ein neuer Suchbegriff setzt alle Filter zurück; eine Änderung nur am Zeitraum behält sie bei.
+Unter der Überschrift jeder Quelle stehen Facetten wie Sparte, Zeitung oder Datenfeed. Auf schmalen Bildschirmen sind sie hinter „Filtern“ eingeklappt. Ein Klick filtert nur diese Quelle; die anderen bleiben unverändert. Aktive Filter erscheinen hervorgehoben und lassen sich mit einem Klick wieder entfernen. Ein neuer Suchbegriff setzt alle Filter zurück; eine Änderung nur am Zeitraum behält sie bei.
 
 ## Quellen auswählen
 
