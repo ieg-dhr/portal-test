@@ -54,7 +54,7 @@ jobs:
             gh issue edit "$nr" --body-file pruefbericht.md
           else
             gh issue create --title "Quellenprüfung: Mindestens eine Quelle antwortet nicht" \
-              --label quellenpruefung --body-file pruefbericht.md
+              --label quellenpruefung --assignee wuebbena --body-file pruefbericht.md
           fi
 
       - name: Offenes Issue schließen
